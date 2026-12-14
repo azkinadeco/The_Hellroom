@@ -32,7 +32,7 @@ export function normalFromTexture(tex, strength = 2.0) {
 // how glossy each surface texture is (0 = matt). Polished floors pick up a
 // sheen of the light around them at grazing angles.
 export const GLOSS = {
-  floor_tile: 0.55, hosp_floor: 0.6, marble: 0.6, mall_floor: 0.45, pool_floor: 0.7, pool_wall: 0.45, lift_wall: 0.6,
+  floor_tile: 0.55, hosp_floor: 0.6, marble: 0.6, mall_floor: 0.45, pool_floor: 0.28, pool_wall: 0.24, lift_wall: 0.6,
   floor_classroom: 0.3, paving: 0.1, gallery_wall: 0.1, cell_wall: 0.15, hosp_wall: 0.2, mall_wall: 0.25, wall_hall: 0.15,
 };
 // relief strength per texture (sobel scale)

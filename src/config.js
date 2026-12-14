@@ -78,7 +78,7 @@ export const DIFFICULTY = {
 // Test rooms in the main menu (Ruang Uji): every map playable, resident
 // override and invulnerability. Pilih Bab itself stays unlocked in order. Set to false for the public release.
 export const DEV_ROOMS = true;
-export const VERSION = '2.00';
+export const VERSION = '2.01';
 
 // Level definitions. Every level has exactly ONE resident. Layouts are
 // generated from the seed so every run of a level is identical.
@@ -120,8 +120,8 @@ export const LEVELS = [
   {
     id: 5, code: 'BAB V', name: 'Kolam Pualam',
     subtitle: 'Lima lantai keramik putih di sekeliling kolam yang sudah dikuras. Airnya masih ada. Hanya saja di tempat yang salah.',
-    tint: [0.92, 1.0, 1.04], fogColor: 0x0c1416, grade: [0.96, 1.02, 1.05], seed: 3112, layout: 'poolrooms', arch: 'pool', size: [28, 26], floors: 5, theme: 'pool', clean: true, rail: 'parapet', railColor: 0xe9eef0, railCap: 0x5aa6b8, seeAll: true, seeNear: 1, sparseFixtures: true,
-    lightsOff: 0.04, flicker: 0.04, fog: 0.028,
+    tint: [0.64, 0.72, 0.70], fogColor: 0x060a0b, grade: [0.88, 0.94, 0.92], seed: 3112, layout: 'poolrooms', arch: 'pool', size: [28, 26], floors: 5, theme: 'pool', clean: false, grime: 1.45, rail: 'parapet', railColor: 0x6f7a76, railCap: 0x3a5c62, seeAll: true, seeNear: 1, sparseFixtures: true,
+    lightsOff: 0.36, flicker: 0.22, fog: 0.048,
     fuses: 4, keys: 1, batteries: 4, notes: 3, erasers: 7,
     entities: [{ type: 'centipede' }], hallTheme: 'hall',
   },
@@ -152,7 +152,7 @@ const ENDLESS_LOOK = {
   school: { arch: 'school', rail: 'parapet', dress: 'school', tint: [1.02, 0.95, 0.8], fogColor: 0x080806, grade: [1.03, 1.0, 0.94] },
   hospital: { arch: 'hospital', rail: 'bars', dress: 'hospital', tint: [0.92, 1.0, 0.93], fogColor: 0x050806, grade: [0.97, 1.02, 0.98], textures: ['hosp_floor', 'hosp_floor', 'ceiling_tile', 'hosp_wall', 'hosp_wall'] },
   detention: { arch: 'detention', rail: 'bars', tint: [0.82, 0.92, 1.04], fogColor: 0x05070a, grade: [0.94, 0.99, 1.06], textures: ['floor_tile', 'floor_tile', 'ceiling_tile', 'cell_wall', 'cell_wall'] },
-  pool: { arch: 'pool', rail: 'parapet', theme: 'pool', tint: [0.92, 1.0, 1.04], fogColor: 0x0c1416, grade: [0.96, 1.02, 1.05], clean: true, railColor: 0xe9eef0, railCap: 0x5aa6b8 },
+  pool: { arch: 'pool', rail: 'parapet', theme: 'pool', tint: [0.64, 0.72, 0.70], fogColor: 0x060a0b, grade: [0.88, 0.94, 0.92], clean: false, grime: 1.45, railColor: 0x6f7a76, railCap: 0x3a5c62 },
   museum: { arch: 'museum', rail: 'parapet', clean: true, tint: [1.06, 0.94, 0.78], fogColor: 0x0a0705, grade: [1.05, 0.99, 0.92], railColor: 0xd9d4c8, railCap: 0x6b5a3e, textures: ['marble', 'marble', 'ceiling_tile', 'gallery_wall', 'gallery_wall'] },
   backroom: { arch: 'backroom', rail: 'parapet', theme: 'backroom', tint: [1.05, 1.0, 0.72], fogColor: 0x0b0a05, grade: [1.04, 1.02, 0.88], clean: true, railColor: 0xc9b98a, railCap: 0x8a7a4a },
 };

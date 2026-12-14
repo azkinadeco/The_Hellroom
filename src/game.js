@@ -262,7 +262,7 @@ export class Game {
     this.scene.background = new THREE.Color(fogC);
     const tint = def.tint || [1, 0.98, 0.9];
     bakeUniforms.uBakeTint.value.setRGB(tint[0], tint[1], tint[2]);
-    bakeUniforms.uGrime.value = def.grime ?? ({ detention: 1.35, hospital: 1.1, school: 1.0, backroom: 0.9, pool: 0.8, mall: 0.7, museum: 0.65 }[def.arch] ?? 1);
+    bakeUniforms.uGrime.value = def.grime ?? ({ detention: 1.35, pool: 1.45, hospital: 1.1, school: 1.0, backroom: 0.9, mall: 0.7, museum: 0.65 }[def.arch] ?? 1);
     bakeUniforms.uFH.value = FH;
     // how much hangs in the air here
     this.haze = def.haze ?? ({ pool: 1.0, detention: 0.9, hospital: 0.8, school: 0.65, backroom: 0.6, museum: 0.55, mall: 0.5 }[def.arch] ?? 0.7);

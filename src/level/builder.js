@@ -228,8 +228,9 @@ export function buildLevel(gen, assets, def, ctx = {}) {
   for (const m of buildArchitecture({ map, gen, def, field, roomById, openAbove, noFloor, noCeil, FH, texFor }).meshes) root.add(m);
 
   const tex = (k) => { const t = T[k]; if (!t) console.warn('missing texture', k); return t || T.wall_hall; };
+  const POOL_DARK = { pool_floor: 0x6c7873, pool_wall: 0x7a8681, pool_ceiling: 0x5a6460 };
   const mkMat = (map_, key) => {
-    const src = new THREE.MeshLambertMaterial({ map: map_ });
+    const src = new THREE.MeshLambertMaterial({ map: map_, color: POOL_DARK[key] ?? 0xffffff });
     if (!NORMALS.has(key)) NORMALS.set(key, key === 'pool_water' ? null : normalFromTexture(map_, RELIEF[key] ?? 1.6));
     src.normalMap = NORMALS.get(key);
     src.userData.gloss = GLOSS[key] || 0;

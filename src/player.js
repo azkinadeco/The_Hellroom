@@ -327,29 +327,29 @@ export class Player {
         for (const m of this.avatarBakeMats) m.userData.bake.value.set(base, b[1]);
       }
     }
-    // Smoothly turn character body toward movement direction (or camera yaw when standing still)
+    // Smoothly turn character body toward movement direction (natural turning inertia)
     const sp = this.vel.length();
     if (!knocked) {
       let targetYaw = this.yaw;
-      if (sp > 0.35) targetYaw = Math.atan2(-this.vel.x, -this.vel.y);
+      if (sp > 0.30) targetYaw = Math.atan2(-this.vel.x, -this.vel.y);
       let dy = angleWrap(targetYaw - (this.bodyYaw ?? this.yaw));
-      this.bodyYaw = (this.bodyYaw ?? this.yaw) + dy * Math.min(1, dt * 11);
+      this.bodyYaw = (this.bodyYaw ?? this.yaw) + dy * (1 - Math.exp(-10 * dt));
       this.avatar.rotation.y = this.bodyYaw;
     }
-    // Choose animation clip cleanly (Idle, Walk, Run, Crouch, CrouchWalk, Hide, Knock)
+    // Smooth 60fps animation state machine with natural crossfades
     if (knocked) {
-      this.playAnim('Knock', 1.35, 0.05, true);
+      this.playAnim('Knock', 1.15, 0.06, true);
     } else if (this.hidden || this.entering) {
-      this.playAnim('Hide', 1.0, 0.14);
+      this.playAnim('Hide', 1.0, 0.22);
     } else if (this.crouched) {
-      if (sp > 0.25) this.playAnim('CrouchWalk', clamp(sp / PLAYER.crouch, 0.65, 1.4), 0.16);
-      else this.playAnim('Crouch', 1.0, 0.2);
-    } else if (this.sprinting && sp > PLAYER.walk * 0.85) {
-      this.playAnim('Run', clamp(sp / PLAYER.sprint, 0.8, 1.45), 0.14);
-    } else if (sp > 0.25) {
-      this.playAnim('Walk', clamp(sp / PLAYER.walk, 0.6, 1.45), 0.16);
+      if (sp > 0.22) this.playAnim('CrouchWalk', clamp(sp / PLAYER.crouch, 0.72, 1.35), 0.22);
+      else this.playAnim('Crouch', 1.0, 0.26);
+    } else if (this.sprinting && sp > PLAYER.walk * 0.82) {
+      this.playAnim('Run', clamp(sp / PLAYER.sprint, 0.85, 1.32), 0.20);
+    } else if (sp > 0.22) {
+      this.playAnim('Walk', clamp(sp / PLAYER.walk, 0.68, 1.35), 0.22);
     } else {
-      this.playAnim('Idle', 1.0, 0.22);
+      this.playAnim('Idle', 1.0, 0.28);
     }
     if (this.mixer) this.mixer.update(dt);
   }
