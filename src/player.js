@@ -313,7 +313,8 @@ export class Player {
   _updateAvatar(dt, allowShow, game = null) {
     if (!this.avatar) return;
     const knocked = !this.alive;
-    const show = (allowShow && this.tps && !this.hidden && !this.peekDoor && !this.zooming && !this.lookLock) || (knocked && this.tps && !this.lookLock);
+    const killCam = !!(game && game.deathCam);
+    const show = killCam || (allowShow && this.tps && !this.hidden && !this.peekDoor && !this.zooming && !this.lookLock) || (knocked && this.tps && !this.lookLock);
     this.avatar.visible = show;
     if (!show) return;
     this.avatar.position.set(this.pos.x, this.y || 0, this.pos.z);
@@ -321,10 +322,10 @@ export class Player {
     // in dark corridors without ever glowing unnaturally or turning pitch-black
     if (game && game.field && this.avatarBakeMats && this.avatarBakeMats.length) {
       this.avatarBakeT = (this.avatarBakeT || 0) - dt;
-      if (this.avatarBakeT <= 0) {
+      if (this.avatarBakeT <= 0 || killCam) {
         this.avatarBakeT = 0.08;
         const b = game.field.sample(this.pos.x, (this.y || 0) + 1.35, this.pos.z, null, null, null, null);
-        const base = Math.max(0.12, b[0] * 0.95 + 0.08);
+        const base = Math.max(killCam ? 0.42 : 0.12, b[0] * 0.95 + 0.08);
         for (const m of this.avatarBakeMats) m.userData.bake.value.set(base, b[1]);
       }
     }
@@ -335,8 +336,8 @@ export class Player {
       if (sp > 0.30) targetYaw = Math.atan2(-this.vel.x, -this.vel.y);
       let dy = angleWrap(targetYaw - (this.bodyYaw ?? this.yaw));
       this.bodyYaw = (this.bodyYaw ?? this.yaw) + dy * (1 - Math.exp(-10 * dt));
-      this.avatar.rotation.y = this.bodyYaw;
     }
+    this.avatar.rotation.y = this.bodyYaw ?? this.yaw;
     // Smooth 60fps animation state machine with natural crossfades
     if (knocked) {
       this.playAnim('Knock', 1.15, 0.06, true);
@@ -356,6 +357,7 @@ export class Player {
   }
 
   _applyCamera(dt, world = null, game = null) {
+    if (game && game.deathCam) return;
     const targetEye = this.hidden ? (hideOf(this.hidden).eye ?? 1.55) : this.crouched ? PLAYER.eyeCrouch : PLAYER.eye;
     this.eye = damp(this.eye, targetEye, 10, dt);
     const bobAmt = this.hidden ? 0 : Math.min(this.moving, 1.4) * (this.sprinting ? 0.055 : 0.035) * (this.bobScale ?? 1);
