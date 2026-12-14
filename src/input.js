@@ -56,9 +56,10 @@ export class Input {
     });
     addEventListener('mousedown', (e) => {
       if (!this.enabled || this.touch) return;
+      if (e.target && e.target.closest && e.target.closest('#btn-cam-toggle')) return;
       if (document.pointerLockElement !== this.canvas) { this.lock(); return; }
       if (e.button === 0) this.pressed.add('interact');
-      if (e.button === 2) this.pressed.add('throw');
+      if (e.button === 2) this.pressed.add('cameraView');
     });
     addEventListener('contextmenu', (e) => e.preventDefault());
     if (this.touch) this._bindTouch();

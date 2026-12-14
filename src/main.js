@@ -80,6 +80,11 @@ let noteFromArchive = false;
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 const ui = {
+  onCameraChange(mode) {
+    save.settings.cameraView = mode;
+    persist();
+    syncQuickOptions();
+  },
   faceFlash(kind) {
     const el = $('scare-face');
     el.style.backgroundImage = `url('assets/ui/portraits/${kind}.jpg')`;
@@ -691,7 +696,51 @@ function readSettings() {
   s.fov = +$('set-fov').value; $('set-fov-val').textContent = s.fov + '°'; s.bob = $('set-bob').checked; s.calm = $('set-calm').checked; s.bigText = $('set-big').checked; s.vibrate = $('set-vib').checked; s.assist = $('set-assist').checked; s.fps = $('set-fps').checked; s.noiseMeter = $('set-noisemeter').checked; s.awareArrow = $('set-awarrow').checked; s.mic = $('set-mic').checked; s.micSens = +$('set-micsens').value; $('set-micsens-val').textContent = Math.round(s.micSens * 100) + '%'; s.hudScale = +$('set-hud').value; $('set-hud-val').textContent = Math.round(s.hudScale * 100) + '%'; s.scare = $('set-scare').value; s.cameraView = $('set-cam').value; s.fpsCap = $('set-cap').checked ? 30 : 0; s.crouchMode = $('set-crouch').value; s.sprintMode = $('set-sprint').value; s.soundRing = $('set-ring').checked; s.bright = +$('set-bright').value; $('set-bright-val').textContent = Math.round(s.bright * 100) + '%'; s.autoRes = $('set-autores').checked;
   persist();
   if (game) game.applySettings();
+  syncQuickOptions();
 }
+function syncQuickOptions() {
+  const s = save.settings;
+  const cam = s.cameraView || 'fps';
+  const scr = s.screen || 'vhs';
+  for (const b of document.querySelectorAll('[data-quick-cam]')) b.classList.toggle('on', b.dataset.quickCam === cam);
+  for (const b of document.querySelectorAll('[data-quick-screen]')) b.classList.toggle('on', b.dataset.quickScreen === scr);
+  const camBtn = $('btn-cam-toggle'), camLbl = $('hud-cam-label');
+  if (camBtn) camBtn.classList.toggle('on', cam === 'tps');
+  if (camLbl) camLbl.textContent = cam === 'tps' ? 'TPS' : 'FPS';
+}
+for (const b of document.querySelectorAll('[data-quick-cam]')) {
+  b.addEventListener('click', () => {
+    audio.init(); audio.click();
+    save.settings.cameraView = b.dataset.quickCam;
+    const sel = $('set-cam'); if (sel) sel.value = save.settings.cameraView;
+    persist();
+    if (game) game.applySettings();
+    syncQuickOptions();
+  });
+}
+for (const b of document.querySelectorAll('[data-quick-screen]')) {
+  b.addEventListener('click', () => {
+    audio.init(); audio.click();
+    save.settings.screen = b.dataset.quickScreen;
+    const sel = $('set-screen'); if (sel) sel.value = save.settings.screen;
+    document.body.classList.toggle('clear-screen', save.settings.screen === 'clear');
+    persist();
+    if (game) game.applySettings();
+    syncQuickOptions();
+  });
+}
+{
+  const camBtn = $('btn-cam-toggle');
+  if (camBtn) {
+    const triggerCam = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (game && game.state === 'playing') input.pressed.add('cameraView');
+    };
+    camBtn.addEventListener('click', triggerCam);
+    camBtn.addEventListener('touchstart', triggerCam, { passive: false });
+  }
+}
+syncQuickOptions();
 for (const id of ['set-sens', 'set-vol', 'set-quality', 'set-screen', 'set-cam', 'set-inv', 'set-subs', 'set-voice', 'set-fov', 'set-bob', 'set-calm', 'set-big', 'set-vib', 'set-assist', 'set-fps', 'set-autores', 'set-bright', 'set-ring', 'set-crouch', 'set-sprint', 'set-cap', 'set-scare', 'set-hud', 'set-mic', 'set-micsens', 'set-noisemeter', 'set-awarrow']) $(id).addEventListener('input', readSettings);
 
 document.addEventListener('click', (e) => {

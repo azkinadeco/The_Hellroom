@@ -156,8 +156,9 @@ export class Player {
       game.settings.cameraView = game.settings.cameraView === 'tps' ? 'fps' : 'tps';
       const sel = document.getElementById('set-cam');
       if (sel) sel.value = game.settings.cameraView;
+      if (game.ui && game.ui.onCameraChange) game.ui.onCameraChange(game.settings.cameraView);
       game.audio.click();
-      game.hud.toast(game.settings.cameraView === 'tps' ? 'Kamera: Third-Person (TPS)' : 'Kamera: First-Person (FPS)', 1.8);
+      game.hud.toast(game.settings.cameraView === 'tps' ? 'Kamera: Orang Ketiga (TPS)' : 'Kamera: Orang Pertama (FPS)', 1.8);
     }
     this.tps = game.settings.cameraView === 'tps';
 

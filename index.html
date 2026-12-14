@@ -47,6 +47,22 @@
         <button data-go="archive">Arsip</button>
         <button data-go="rooms" id="btn-rooms-text" class="dev-item">Ruang Uji</button>
       </nav>
+      <div class="title-quick" aria-label="Pilihan awal kamera dan tampilan">
+        <div class="tq-group">
+          <span class="tq-lbl">Kamera</span>
+          <div class="tq-pills">
+            <button type="button" class="tq-btn" data-quick-cam="fps">Orang Pertama (FPS)</button>
+            <button type="button" class="tq-btn" data-quick-cam="tps">Orang Ketiga (TPS)</button>
+          </div>
+        </div>
+        <div class="tq-group">
+          <span class="tq-lbl">Mode Visual</span>
+          <div class="tq-pills">
+            <button type="button" class="tq-btn" data-quick-screen="clear">Realistik</button>
+            <button type="button" class="tq-btn" data-quick-screen="vhs">Radio Rusak</button>
+          </div>
+        </div>
+      </div>
     </div>
     <nav class="title-icons">
       <button data-go="settings" class="ibtn" aria-label="Pengaturan" title="Pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -165,7 +181,7 @@
       </label>
       <p class="setting-note dim"><b>Tinggi</b> dan <b>Ultra HD</b> menambahkan bayangan kontak, noda dan retakan di permukaan, genangan, kabut lantai, berkas senter, dan sarang laba-laba. Pilih <b>Rendah</b> kalau permainan tersendat.</p>
       <label class="row">Tampilan layar
-        <select id="set-screen"><option value="vhs">Kaset VHS 1996</option><option value="clear">Jernih HD (tanpa efek rusak)</option></select>
+        <select id="set-screen"><option value="vhs">Radio Rusak (VHS 1996)</option><option value="clear">Realistik (Jernih HD)</option></select>
       </label>
       <p class="setting-note dim">Pilih <b>Jernih HD</b> kalau efek layar rusak membuatmu pusing. Garis, getaran, noise, dan kedip layar akan dihilangkan.</p>
       <label class="row">Sudut kamera
@@ -308,6 +324,10 @@
     <div class="hud-guide" id="hud-guide"></div>
     <div class="obj-wp" id="obj-wp"></div>
     <div class="hud-tr"><span id="hud-mode">SP</span> <span class="batt"><i id="hud-batt"></i></span> <span id="hud-batt-pct">100%</span></div>
+    <button type="button" id="btn-cam-toggle" class="hud-cam-btn" aria-label="Ubah Kamera FPS/TPS" title="Ubah Kamera (Klik Kanan / K)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span id="hud-cam-label">FPS</span>
+    </button>
     <div class="hud-bl" id="hud-obj"></div>
     <div class="crosshair" id="crosshair"></div>
     <svg class="keyhole-mask" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill-rule="evenodd" d="M-400 -400 H400 V400 H-400 Z M-11.66 -4 L-17 40 H17 L11.66 -4 A19 19 0 1 0 -11.66 -4 Z"/></svg>
