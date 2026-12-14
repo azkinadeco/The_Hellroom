@@ -32,6 +32,7 @@ export const MODEL_KEYS = [
   'pipe_bundle', 'fuse_cabinet', 'poster_a', 'poster_b', 'poster_c', 'cctv_camera', 'emergency_light', 'exit_sign',
   'entity_spider', 'entity_clock', 'entity_weaver', 'entity_echo', 'entity_squid',
   'entity_pale', 'entity_gaper', 'entity_shade', 'entity_eyes', 'entity_centipede',
+  'player_girl',
 ];
 export const TEXTURE_KEYS = ['floor_tile', 'floor_classroom', 'wall_hall', 'wall_classroom', 'ceiling_tile', 'stain_decal',
   'pool_floor', 'pool_wall', 'pool_ceiling', 'pool_water', 'mall_floor', 'mall_wall', 'mall_ceiling', 'bk_wallpaper', 'bk_carpet', 'bk_ceiling', 'paving', 'hosp_floor', 'hosp_wall', 'forest_ground', 'forest_wall', 'lift_wall', 'asphalt', 'house_wall', 'marble', 'gallery_wall', 'cell_wall'];

@@ -168,6 +168,10 @@
         <select id="set-screen"><option value="vhs">Kaset VHS 1996</option><option value="clear">Jernih HD (tanpa efek rusak)</option></select>
       </label>
       <p class="setting-note dim">Pilih <b>Jernih HD</b> kalau efek layar rusak membuatmu pusing. Garis, getaran, noise, dan kedip layar akan dihilangkan.</p>
+      <label class="row">Sudut kamera
+        <select id="set-cam"><option value="fps">Orang Pertama (FPS)</option><option value="tps">Orang Ketiga (Third-Person / TPS)</option></select>
+      </label>
+      <p class="setting-note dim">Pilih <b>Third-Person (TPS)</b> untuk melihat karakter utamamu berjalan, berlari, dan berjongkok. Bisa juga diganti langsung saat main dengan tombol <b>K</b> (atau tombol <b>TPS</b> di HP).</p>
       <label class="row">Jongkok (keyboard)
         <select id="set-crouch"><option value="toggle">Tekan sekali (ganti)</option><option value="hold">Tahan</option></select>
       </label>
@@ -235,6 +239,7 @@
           <tr><td>T</td><td>Ketuk dinding (memancing penghuni)</td></tr>
           <tr><td>B (tahan)</td><td>Menoleh ke belakang sambil lari</td></tr>
           <tr><td>Y</td><td>Radio saku (berdesis saat penghuni dekat)</td></tr>
+          <tr><td>K</td><td>Ganti kamera Orang Pertama (FPS) / Orang Ketiga (TPS)</td></tr>
           <tr><td>Jongkok + E di pintu</td><td>Ganjal / lepas ganjal pintu</td></tr>
           <tr><td>Tab</td><td>Tujuan</td></tr>
           <tr><td>M</td><td>Denah (R: ganti lantai)</td></tr>
@@ -425,6 +430,7 @@
       <button class="tbtn" data-action="leanRight" aria-label="Condong kanan" title="Condong kanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v16"/><path d="M13 8l4 4-4 4"/><path d="M17 12h-6"/></svg></button>
       <button class="tbtn" data-action="radio" aria-label="Radio saku" title="Radio saku"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="2"/><path d="M8 8l8-5"/><circle cx="12" cy="14" r="2.5"/></svg></button>
       <button class="tbtn" data-action="lookBack" aria-label="Menoleh ke belakang" title="Menoleh ke belakang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg></button>
+      <button class="tbtn" data-action="cameraView" aria-label="Kamera FPS/TPS" title="Kamera FPS/TPS" style="font-size:13px;font-weight:bold;">TPS</button>
     </div>
     <button class="tbtn pausebtn" data-action="pause" aria-label="Jeda" title="Jeda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
   </div>

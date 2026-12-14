@@ -117,6 +117,7 @@ export class Game {
     this.vhs.uniforms.uClean.value = this.clear ? 1 : 0;
     document.body.classList.toggle('clear-screen', this.clear);
     this.baseFov = s.fov || 72;
+    this.player.tps = s.cameraView === 'tps';
     // your microphone: only when switched on in the settings (the browser asks for permission once)
     if (!this.mic) this.mic = new Mic();
     if (s.mic && !this.mic.active && !this.mic.starting) this.mic.start().then((ok) => { if (!ok) this.hud.toast('Mikrofon tidak bisa dipakai (izin ditolak atau tidak tersedia).', 3); });
@@ -267,6 +268,8 @@ export class Game {
     this.start = start;
 
     const p = this.player;
+    p.attachAvatar(this.assets, this.scene);
+    p.tps = this.settings.cameraView === 'tps';
     p.spawn(start.x, start.z, start.yaw);
     p.battery = 100; p.flashlight = false; p.nightVision = false;
     p.water = this.gen.water; p.y = 0;

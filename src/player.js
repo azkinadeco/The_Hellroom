@@ -27,6 +27,13 @@ export class Player {
     this.alive = true;
     this.lookLock = null;      // forced look target (jumpscare)
     this.inventory = { fuses: 0, keys: 0 };
+    this.tps = false;
+    this.avatar = null;
+    this.mixer = null;
+    this.actions = {};
+    this.curAnim = null;
+    this.bodyYaw = 0;
+    this.camDist = 0;
 
     // flashlight
     this.light = new THREE.SpotLight(0xfff2d8, 0, 22, 0.5, 0.55, 1.6);
@@ -39,13 +46,52 @@ export class Player {
     scene.add(camera);
   }
 
+  attachAvatar(assets, scene) {
+    if (this.avatar || !assets || !assets.models || !assets.models.player_girl) return;
+    const root = assets.models.player_girl;
+    root.traverse((o) => {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    root.visible = false;
+    scene.add(root);
+    this.avatar = root;
+    this.mixer = new THREE.AnimationMixer(root);
+    this.actions = {};
+    for (const clip of assets.animations.player_girl || []) {
+      this.actions[clip.name] = this.mixer.clipAction(clip);
+    }
+    this.curAnim = null;
+  }
+
+  playAnim(name, speed = 1, fade = 0.18) {
+    const a = this.actions[name];
+    if (!a) return;
+    if (this.curAnim !== a) {
+      a.reset();
+      a.setLoop(THREE.LoopRepeat, Infinity);
+      a.play();
+      if (this.curAnim) this.curAnim.crossFadeTo(a, fade, false);
+      this.curAnim = a;
+    }
+    a.timeScale = speed;
+  }
+
   spawn(x, z, yaw) {
     this.pos.set(x, 0, z); this.y = 0;
-    this.yaw = yaw; this.pitch = 0;
+    this.yaw = yaw; this.pitch = 0; this.bodyYaw = yaw;
     this.vel.set(0, 0);
     this.crouched = false; this.hidden = null; this.alive = true; this.lookLock = null;
     this.stamina = PLAYER.staminaMax; this.breath = PLAYER.breathMax; this.fear = 0;
     this.eye = PLAYER.eye;
+    this.camDist = 0;
+    if (this.avatar) {
+      this.avatar.position.set(x, 0, z);
+      this.avatar.rotation.y = yaw;
+    }
   }
 
   forward() { return new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
@@ -69,6 +115,15 @@ export class Player {
     }
 
     // ----- toggles -----
+    if (input.consume('cameraView') && this.alive && !this.hidden) {
+      game.settings.cameraView = game.settings.cameraView === 'tps' ? 'fps' : 'tps';
+      const sel = document.getElementById('set-cam');
+      if (sel) sel.value = game.settings.cameraView;
+      game.audio.click();
+      game.hud.toast(game.settings.cameraView === 'tps' ? 'Kamera: Third-Person (TPS)' : 'Kamera: First-Person (FPS)', 1.8);
+    }
+    this.tps = game.settings.cameraView === 'tps';
+
     if (input.consume('flashlight') && this.alive) {
       if (this.battery > 0) { this.flashlight = !this.flashlight; game.audio.click(); if (this.flashlight && this.hidden) game.hint('leak', 'Cahaya senter bocor dari celah tempat sembunyi: penghuni yang lewat akan melihatnya. Matikan lagi kalau ada yang mendekat.', 5); }
       else game.hud.toast('Baterai habis');
@@ -117,7 +172,8 @@ export class Player {
     if (this.hidden || !this.alive || this.locked) {
       this.vel.set(0, 0);
       this.moving = 0;
-      this._applyCamera(dt);
+      this._updateAvatar(dt, false);
+      this._applyCamera(dt, world, game);
       return;
     }
 
@@ -132,7 +188,8 @@ export class Player {
       this.yaw = this.peekBase + clamp(angleWrap(this.yaw - this.peekBase), -0.45, 0.45);
       this.pitch = clamp(this.pitch, -0.3, 0.25);
       this.vel.set(0, 0); this.moving = 0; this.lean = 0;
-      this._applyCamera(dt);
+      this._updateAvatar(dt, false);
+      this._applyCamera(dt, world, game);
       return;
     }
     // a look over the shoulder while you keep running the same way
@@ -206,10 +263,38 @@ export class Player {
       }
     } else this.bob = damp(this.bob, Math.round(this.bob / Math.PI) * Math.PI, 6, dt);
     this.sprinting = sprinting;
-    this._applyCamera(dt);
+    this._updateAvatar(dt, true);
+    this._applyCamera(dt, world, game);
   }
 
-  _applyCamera(dt) {
+  _updateAvatar(dt, allowShow) {
+    if (!this.avatar) return;
+    const show = allowShow && this.tps && !this.hidden && !this.peekDoor && !this.zooming && this.alive && !this.lookLock;
+    this.avatar.visible = show;
+    if (!show) return;
+    this.avatar.position.set(this.pos.x, this.y || 0, this.pos.z);
+    // Smoothly turn character body toward movement direction (or camera yaw when standing still)
+    const sp = this.vel.length();
+    let targetYaw = this.yaw;
+    if (sp > 0.35) targetYaw = Math.atan2(-this.vel.x, -this.vel.y);
+    let dy = angleWrap(targetYaw - (this.bodyYaw ?? this.yaw));
+    this.bodyYaw = (this.bodyYaw ?? this.yaw) + dy * Math.min(1, dt * 11);
+    this.avatar.rotation.y = this.bodyYaw;
+    // Choose animation clip cleanly
+    if (this.crouched) {
+      if (sp > 0.25) this.playAnim('CrouchWalk', clamp(sp / PLAYER.crouch, 0.65, 1.4), 0.16);
+      else this.playAnim('Crouch', 1.0, 0.2);
+    } else if (this.sprinting && sp > PLAYER.walk * 0.85) {
+      this.playAnim('Run', clamp(sp / PLAYER.sprint, 0.8, 1.45), 0.14);
+    } else if (sp > 0.25) {
+      this.playAnim('Walk', clamp(sp / PLAYER.walk, 0.6, 1.45), 0.16);
+    } else {
+      this.playAnim('Idle', 1.0, 0.22);
+    }
+    if (this.mixer) this.mixer.update(dt);
+  }
+
+  _applyCamera(dt, world = null, game = null) {
     const targetEye = this.hidden ? (hideOf(this.hidden).eye ?? 1.55) : this.crouched ? PLAYER.eyeCrouch : PLAYER.eye;
     this.eye = damp(this.eye, targetEye, 10, dt);
     const bobAmt = this.hidden ? 0 : Math.min(this.moving, 1.4) * (this.sprinting ? 0.055 : 0.035) * (this.bobScale ?? 1);
@@ -222,6 +307,42 @@ export class Player {
       c.rotation.set(this.pitch, this.yaw, 0);
       return;
     }
+    const useTps = this.tps && !this.hidden && !this.zooming && this.alive && !this.lookLock && !(game && game.deathT >= 0);
+    if (useTps) {
+      const lookYaw = this.yaw + (this.back || 0) * Math.PI * 0.92;
+      const lookPitch = clamp(this.pitch * (1 - (this.back || 0)), -0.65, 0.72);
+      const pivotY = (this.y || 0) + (this.crouched ? 1.02 : 1.46) + by * 0.4;
+      const shoulder = 0.28 + (this.lean || 0) * 0.65;
+      const rightX = Math.cos(lookYaw) * shoulder, rightZ = -Math.sin(lookYaw) * shoulder;
+      const backX = Math.sin(lookYaw) * Math.cos(lookPitch);
+      const backY = -Math.sin(lookPitch);
+      const backZ = Math.cos(lookYaw) * Math.cos(lookPitch);
+      let wantDist = 2.05;
+      // Ray-march against walls so TPS camera NEVER clips through walls or doors
+      if (world && world.map) {
+        const px = this.pos.x, pz = this.pos.z;
+        for (let r = 0.35; r <= wantDist; r += 0.15) {
+          const tx = px + rightX * Math.min(1, r / 0.8) + backX * r;
+          const tz = pz + rightZ * Math.min(1, r / 0.8) + backZ * r;
+          const [qx, qz] = world.collide(tx, tz, 0.22);
+          if (!world.map.los(px, pz, tx, tz) || Math.hypot(qx - tx, qz - tz) > 0.04) {
+            wantDist = Math.max(0.32, r - 0.18);
+            break;
+          }
+        }
+      }
+      this.camDist = damp(this.camDist || wantDist, wantDist, 16, dt);
+      const cx = this.pos.x + rightX * Math.min(1, this.camDist / 0.8) + backX * this.camDist;
+      const cy = clamp(pivotY + 0.14 + backY * this.camDist, (this.y || 0) + 0.35, (this.y || 0) + 2.75);
+      const cz = this.pos.z + rightZ * Math.min(1, this.camDist / 0.8) + backZ * this.camDist;
+      c.position.set(cx, cy, cz);
+      c.rotation.set(lookPitch, lookYaw, 0);
+      // Place flashlight slightly forward of the camera in TPS so it lights the corridor ahead of the character
+      this.light.position.set(0.22, -0.18, -Math.max(0.1, this.camDist * 0.65));
+      return;
+    }
+    this.camDist = 0;
+    this.light.position.set(0.32, -0.28, -0.05);
     if (this.hidden) {
       c.position.set(this.hidden.camX, this.eye, this.hidden.camZ);
     } else {

@@ -178,6 +178,7 @@ export class HUD {
       if (tb.nightvision) tb.nightvision.classList.toggle('on', !!p.nightVision);
       if (tb.crouch) tb.crouch.classList.toggle('on', !!p.crouched);
       if (tb.map) tb.map.classList.toggle('on', !!(g.automap && g.automap.open));
+      if (tb.cameraView) tb.cameraView.classList.toggle('on', !!p.tps);
     }
 
     this.updateRing(dt);
