@@ -295,18 +295,20 @@ for m in keep_meshes:
                     d = seg_dist(p, *bone_segs[bn])
                     bias = 1.8 if bn == "Head" else 1.0
                     w[bn] = bias / (d * d * d + 0.00025)
-            elif abs(p.x) > 0.145 and d_arm < d_torso * 1.15 and p.z > 0.80:
+            elif p.z > 0.84 and ((p.z > 1.02 and abs(p.x) > 0.145) or abs(p.x) > 0.205) and d_arm < d_torso * 1.15:
                 cands = [f"Shoulder_{side}", f"UpperArm_{side}", f"Forearm_{side}", f"Hand_{side}"]
-                if abs(p.x) < 0.19:
+                if abs(p.x) < 0.19 and p.z > 1.15:
                     cands.append("Chest")
                 for bn in cands:
                     d = seg_dist(p, *bone_segs[bn])
                     w[bn] = 1.0 / (d * d * d + 0.00025)
             elif p.z < 0.86:
-                cands = ["Pelvis", f"Thigh_{side}"]
+                cands = [f"Thigh_{side}", f"Shin_{side}"]
+                if p.z > 0.72:
+                    cands.append("Pelvis")
                 for bn in cands:
                     d = seg_dist(p, *bone_segs[bn])
-                    w[bn] = 1.0 / (d * d * d + 0.0005)
+                    w[bn] = 1.0 / (d * d * d + 0.0004)
             else:
                 cands = ["Pelvis", "Spine", "Chest", f"Shoulder_{side}"]
                 for bn in cands:
