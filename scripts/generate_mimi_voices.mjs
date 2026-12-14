@@ -111,8 +111,8 @@ async function main() {
   const pending = targets.filter((c) => FORCE || !fs.existsSync(path.join(OUT_DIR, `${c.id}.mp3`)));
   const totalChars = pending.reduce((sum, c) => sum + c.tts.length, 0);
 
-  console.log(`The Hellroom — ElevenLabs Protagonist Voice Generator`);
-  console.log(`Voice: Jessica Premade (${MIMI_VOICE_ID}) · Model: eleven_multilingual_v2`);
+  console.log(`The Hellroom — ElevenLabs Horror Voice Generator`);
+  console.log(`Voice: Lily Somber Horror (${MIMI_VOICE_ID}) · Model: eleven_multilingual_v2`);
   console.log(`Output: ${OUT_DIR}`);
   console.log(`Clips: ${pending.length} to generate / ${targets.length} total (${totalChars} chars)`);
 

@@ -1,8 +1,8 @@
-// In-game Protagonist Voiceover & Vocal System (ElevenLabs Jessica — Multilingual v2)
-// Routes through the game's unlocked WebAudio AudioContext (audio.ctx) so delayed monologues,
-// note readings, breathing, panting & scares NEVER get blocked by browser autoplay policies.
-// Two non-overlapping channels: 'dialogue' and 'breath', paired with WCAG #hud-voice-subtitle.
-import { VOICE_BY_ID, MIMI_AUDIO_DIR } from './voice-script.js';
+// In-game Protagonist Voiceover & Horror Vocal System (Gemini 2.5 Flash TTS — Leda)
+// STRICTLY SINGLE-CHANNEL (one human vocal tract): dialogue, breathing, panting, and screams
+// NEVER overlap or double-play. Higher priority cleanly interrupts lower priority.
+// Routes through the game's unlocked WebAudio AudioContext (audio.ctx -> audio.master).
+import { VOICE_BY_ID, MIMI_AUDIO_DIR, MIMI_AUDIO_EXT } from './voice-script.js';
 
 export class VoiceManager {
   constructor(audioEngine = null) {
@@ -11,14 +11,13 @@ export class VoiceManager {
     this.subtitles = true;
     this.masterVol = 0.8;
     this.voiceVol = 1.0;
-    this.channels = {
-      dialogue: { src: null, gain: null, htmlAudio: null, clip: null, priority: 0, token: 0 },
-      breath:   { src: null, gain: null, htmlAudio: null, clip: null, priority: 0, token: 0 },
-    };
+    // Single vocal tract — a person can never speak and pant at the exact same time
+    this.active = { src: null, gain: null, htmlAudio: null, clip: null, priority: 0, token: 0 };
     this.bufferCache = new Map();   // id -> Promise<AudioBuffer | null>
     this.cooldowns = new Map();     // key -> timestamp (ms)
     this.playedOnce = new Set();    // per-level one-shot memory
     this.pendingTimers = new Set(); // active setTimeout handles
+    this.lastEndedAt = 0;
     this.subEl = null;
     this.subTimer = null;
     this.paused = false;
@@ -49,13 +48,11 @@ export class VoiceManager {
   setVolume(master, voice = this.voiceVol) {
     this.masterVol = Math.max(0, Math.min(1, master));
     this.voiceVol = Math.max(0, Math.min(1, voice));
-    for (const [name, ch] of Object.entries(this.channels)) {
-      if (ch.gain && this.audioEngine?.ctx) {
-        ch.gain.gain.setTargetAtTime(this._webGain(name), this.audioEngine.ctx.currentTime, 0.05);
-      }
-      if (ch.htmlAudio) {
-        ch.htmlAudio.volume = this._htmlVol(name);
-      }
+    if (this.active.gain && this.audioEngine?.ctx && this.active.clip) {
+      this.active.gain.gain.setTargetAtTime(this._webGain(this.active.clip.channel), this.audioEngine.ctx.currentTime, 0.05);
+    }
+    if (this.active.htmlAudio && this.active.clip) {
+      this.active.htmlAudio.volume = this._htmlVol(this.active.clip.channel);
     }
   }
 
@@ -78,18 +75,18 @@ export class VoiceManager {
     this.paused = false;
     this.playedOnce.clear();
     this.cooldowns.clear();
+    this.lastEndedAt = 0;
     this.clearTimers();
     this.stopAll();
   }
 
   _webGain(channel = 'dialogue') {
-    // Routed into audio.master (which already applies masterVol + dynamics compressor)
-    const base = channel === 'breath' ? 0.95 : 1.35;
+    const base = channel === 'breath' ? 1.05 : 1.35;
     return Math.max(0, Math.min(2.0, this.voiceVol * base));
   }
 
   _htmlVol(channel = 'dialogue') {
-    const base = channel === 'breath' ? 0.85 : 1.0;
+    const base = channel === 'breath' ? 0.88 : 1.0;
     return Math.max(0, Math.min(1, this.masterVol * this.voiceVol * base));
   }
 
@@ -101,7 +98,7 @@ export class VoiceManager {
     this.subEl.textContent = text;
     this.subEl.classList.toggle('breath', !!isBreath);
     this.subEl.classList.add('show');
-    this.subTimer = setTimeout(() => this.hideSubtitle(), Math.max(1800, durMs));
+    this.subTimer = setTimeout(() => this.hideSubtitle(), Math.max(1600, durMs));
   }
 
   hideSubtitle() {
@@ -109,9 +106,8 @@ export class VoiceManager {
     if (this.subEl) this.subEl.classList.remove('show');
   }
 
-  stopChannel(channelName) {
-    const ch = this.channels[channelName];
-    if (!ch) return;
+  stopChannel(_channelName) {
+    const ch = this.active;
     ch.token = ++this._tokenSeq;
     if (ch.src) {
       try { ch.src.onended = null; ch.src.stop(); ch.src.disconnect(); } catch {}
@@ -127,24 +123,19 @@ export class VoiceManager {
     ch.htmlAudio = null;
     ch.clip = null;
     ch.priority = 0;
-    if (channelName === 'dialogue') this.hideSubtitle();
+    this.hideSubtitle();
   }
 
   stopAll() {
     this.paused = false;
     this.clearTimers();
-    this.stopChannel('dialogue');
-    this.stopChannel('breath');
-    this.hideSubtitle();
+    this.stopChannel('all');
   }
 
   pause() {
     this.paused = true;
-    // WebAudio AudioContext is suspended by audio.suspend(); also pause any fallback HTMLAudio
-    for (const ch of Object.values(this.channels)) {
-      if (ch.htmlAudio && !ch.htmlAudio.paused) {
-        try { ch.htmlAudio.pause(); } catch {}
-      }
+    if (this.active.htmlAudio && !this.active.htmlAudio.paused) {
+      try { this.active.htmlAudio.pause(); } catch {}
     }
   }
 
@@ -152,16 +143,14 @@ export class VoiceManager {
     this.paused = false;
     const ctx = this.audioEngine?.ctx;
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-    for (const ch of Object.values(this.channels)) {
-      if (ch.htmlAudio && ch.htmlAudio.paused && ch.clip) {
-        ch.htmlAudio.play().catch(() => {});
-      }
+    if (this.active.htmlAudio && this.active.htmlAudio.paused && this.active.clip) {
+      this.active.htmlAudio.play().catch(() => {});
     }
   }
 
   _loadBuffer(id, ctx) {
     if (this.bufferCache.has(id)) return this.bufferCache.get(id);
-    const url = `${MIMI_AUDIO_DIR}/${id}.mp3`;
+    const url = `${MIMI_AUDIO_DIR}/${id}.${MIMI_AUDIO_EXT}`;
     const p = fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -185,14 +174,19 @@ export class VoiceManager {
     }
   }
 
-  _isChannelBusy(ch) {
-    if (ch.src) return true;
-    if (ch.htmlAudio && !ch.htmlAudio.paused && !ch.htmlAudio.ended) return true;
+  _isBusy() {
+    const ch = this.active;
+    if (ch.clip && (ch.src || ch.token)) {
+      if (ch.src) return true;
+      if (ch.htmlAudio && !ch.htmlAudio.paused && !ch.htmlAudio.ended) return true;
+      // Still decoding async buffer
+      if (ch.clip) return true;
+    }
     return false;
   }
 
   /**
-   * Play a voice clip by ID.
+   * Play a voice clip by ID on the single vocal channel.
    * @param {string} id - Clip ID from VOICE_CLIPS
    * @param {object} opts - { once?: boolean, cooldown?: number (sec), categoryCooldown?: number (sec), delay?: number (sec) }
    */
@@ -207,9 +201,10 @@ export class VoiceManager {
     const catKey = 'cat:' + clip.category;
     if (opts.categoryCooldown && (this.cooldowns.get(catKey) || 0) > now) return false;
 
-    const chName = clip.channel === 'breath' ? 'breath' : 'dialogue';
-    const ch = this.channels[chName];
-    if (this._isChannelBusy(ch) && clip.priority < ch.priority) return false;
+    // Single-channel priority gate: never overlap; only strictly higher priority may interrupt
+    if (this._isBusy() && clip.priority <= this.active.priority) return false;
+    // Brief natural breathing gap after a clip finishes for non-urgent sounds
+    if (!this._isBusy() && clip.priority < 8 && now - this.lastEndedAt < 400) return false;
 
     if (opts.once) this.playedOnce.add(id);
     if (opts.cooldown) this.cooldowns.set(id, now + opts.cooldown * 1000);
@@ -217,20 +212,18 @@ export class VoiceManager {
 
     const run = async () => {
       if (!this.enabled || this.paused) return;
-      if (this._isChannelBusy(ch) && clip.priority < ch.priority) return;
+      if (this._isBusy() && clip.priority <= this.active.priority) return;
 
-      this.stopChannel(chName);
+      this.stopChannel('all');
+      const ch = this.active;
       const myToken = ++this._tokenSeq;
       ch.token = myToken;
       ch.clip = clip;
       ch.priority = clip.priority;
 
-      const isBreath = chName === 'breath';
-      const dlgActive = this._isChannelBusy(this.channels.dialogue);
-      const estMs = Math.max(2400, Math.min(11000, clip.tts.length * 72));
-      if (!isBreath || !dlgActive) {
-        this.showSubtitle(clip.sub, estMs, isBreath);
-      }
+      const isBreath = clip.channel === 'breath';
+      const estMs = Math.max(2000, Math.min(11000, clip.tts.length * 72));
+      this.showSubtitle(clip.sub, estMs, isBreath);
 
       const ctx = this._ctx();
       if (ctx) {
@@ -245,15 +238,19 @@ export class VoiceManager {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const gain = ctx.createGain();
-        gain.gain.value = this._webGain(chName);
+        gain.gain.value = this._webGain(clip.channel);
         src.connect(gain).connect(this._dest(ctx));
+        // Subtle dark hallway reverb so voice blends naturally into the haunted building
+        if (this.audioEngine && this.audioEngine.verbIn) {
+          const wet = ctx.createGain();
+          wet.gain.value = clip.channel === 'breath' ? 0.08 : 0.16;
+          gain.connect(wet).connect(this.audioEngine.verbIn);
+        }
 
         ch.src = src;
         ch.gain = gain;
-        const durMs = Math.round(buf.duration * 1000) + 450;
-        if (!isBreath || !this._isChannelBusy(this.channels.dialogue)) {
-          this.showSubtitle(clip.sub, durMs, isBreath);
-        }
+        const durMs = Math.round(buf.duration * 1000) + 350;
+        this.showSubtitle(clip.sub, durMs, isBreath);
 
         src.onended = () => {
           if (ch.token === myToken) {
@@ -261,6 +258,7 @@ export class VoiceManager {
             ch.gain = null;
             ch.clip = null;
             ch.priority = 0;
+            this.lastEndedAt = performance.now();
           }
         };
         try {
@@ -273,16 +271,13 @@ export class VoiceManager {
       }
 
       // Fallback to HTMLAudioElement if WebAudio context isn't available yet
-      const url = `${MIMI_AUDIO_DIR}/${id}.mp3`;
+      const url = `${MIMI_AUDIO_DIR}/${id}.${MIMI_AUDIO_EXT}`;
       const el = new window.Audio(url);
-      el.volume = this._htmlVol(chName);
+      el.volume = this._htmlVol(clip.channel);
       ch.htmlAudio = el;
       el.addEventListener('loadedmetadata', () => {
         if (ch.token === myToken && isFinite(el.duration) && el.duration > 0) {
-          const ms = Math.round(el.duration * 1000) + 450;
-          if (!isBreath || !this._isChannelBusy(this.channels.dialogue)) {
-            this.showSubtitle(clip.sub, ms, isBreath);
-          }
+          this.showSubtitle(clip.sub, Math.round(el.duration * 1000) + 350, isBreath);
         }
       });
       el.addEventListener('ended', () => {
@@ -290,6 +285,7 @@ export class VoiceManager {
           ch.htmlAudio = null;
           ch.clip = null;
           ch.priority = 0;
+          this.lastEndedAt = performance.now();
         }
       });
       el.play().catch((err) => {
