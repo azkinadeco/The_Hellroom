@@ -316,13 +316,15 @@ export class Player {
     this.avatar.visible = show;
     if (!show) return;
     this.avatar.position.set(this.pos.x, this.y || 0, this.pos.z);
-    // Sample native room light field so Freya matches actual ceiling lights (no fake glow in dark rooms)
+    // Sample native room light field with a soft bounce floor so Laura stays legible
+    // in dark corridors without ever glowing unnaturally or turning pitch-black
     if (game && game.field && this.avatarBakeMats && this.avatarBakeMats.length) {
       this.avatarBakeT = (this.avatarBakeT || 0) - dt;
       if (this.avatarBakeT <= 0) {
         this.avatarBakeT = 0.08;
         const b = game.field.sample(this.pos.x, (this.y || 0) + 1.35, this.pos.z, null, null, null, null);
-        for (const m of this.avatarBakeMats) m.userData.bake.value.set(b[0], b[1]);
+        const base = Math.max(0.12, b[0] * 0.95 + 0.08);
+        for (const m of this.avatarBakeMats) m.userData.bake.value.set(base, b[1]);
       }
     }
     // Smoothly turn character body toward movement direction (or camera yaw when standing still)
