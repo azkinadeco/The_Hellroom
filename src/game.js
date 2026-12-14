@@ -37,8 +37,8 @@ const CUES = { growl: 'Geraman curiga', sniff: 'Sesuatu mengendus udara',
 const DEATHS = new Map();
 
 export class Game {
-  constructor({ canvas, assets, audio, input, hud, settings, ui }) {
-    this.assets = assets; this.audio = audio; this.input = input; this.hud = hud; this.settings = settings; this.ui = ui;
+  constructor({ canvas, assets, audio, voice, input, hud, settings, ui }) {
+    this.assets = assets; this.audio = audio; this.voice = voice || null; this.input = input; this.hud = hud; this.settings = settings; this.ui = ui;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene();
@@ -134,6 +134,11 @@ export class Game {
     this.input.sensitivity = s.sens;
     this.input.invertY = s.invertY;
     this.audio.setVolume(s.volume);
+    if (this.voice) {
+      this.voice.setVolume(s.volume, 1);
+      this.voice.setEnabled(s.voice !== false);
+      this.voice.setSubtitles(s.subs !== false);
+    }
     this.resize();
   }
   // The director. Stress builds while something is close or chasing and
@@ -312,6 +317,14 @@ export class Game {
     this.liftRide = null; this.slideRide = null; p.locked = false; this.liftDir = 1;
     this.met = this.met || new Set();
     this.input.resetToggles();
+    this._midVoiceDone = false;
+    this._seenResVoice = false;
+    this._hideBreathT = 4;
+    this._fearVoiceT = 6;
+    if (this.voice && !def.training) {
+      const enterClip = def.endless ? 'endless_enter' : (def.id >= 1 && def.id <= 6 ? `bab${def.id}_enter` : null);
+      if (enterClip) this.voice.play(enterClip, { delay: 1.6, once: true });
+    }
 
     // entities spawn far from the player, preferring hallways
     const [sx, sz] = this.map.cellOf(start.x, start.z);
@@ -460,7 +473,7 @@ export class Game {
         R.L2 = (this.built.lifts || []).find((q) => q.x === R.L.x && q.z === R.L.z) || R.L;
         R.L2.set(0);
         this.audio.liftDing();
-        if (R.to !== R.asked) this.schedule(0.6, () => this.hud.caption(`…lift berhenti di Lantai ${R.to + 1}. Kamu menekan ${R.asked + 1}.`, 3.5));
+        if (R.to !== R.asked) this.schedule(0.6, () => { this.hud.caption(`…lift berhenti di Lantai ${R.to + 1}. Kamu menekan ${R.asked + 1}.`, 3.5); if (this.voice) this.voice.play('lift_wrong', { cooldown: 25 }); });
         R.t2 = 0;
       }
     } else {
@@ -561,6 +574,7 @@ export class Game {
     if (!this.chasers.has(e) && this.player.alive) { this.marks.push({ k: this.floorK, x: this.player.pos.x, z: this.player.pos.z, t: this.time, kind: e.kind }); if (this.marks.length > 12) this.marks.shift(); if (this.automap) this.automap.dirty = true; }
     if (!this.chasers.has(e)) {
       this.chasers.add(e); this.stats.spotted++; this.audio.stinger(); this.input.rumble(180, 0.7);
+      if (this.voice) this.voice.playRandom(['fear_2', 'scare_1', 'scare_2'], { categoryCooldown: 10 });
       // the call: any other resident within 25 m that is not busy comes to where you were seen
       const p = this.player;
       for (const o of this.entities) if (o !== e && !this.chasers.has(o) && o.setState && o.form !== 'statue' && !['attack', 'locker', 'chase'].includes(o.state) && o.distTo(p.pos) < 25) {
@@ -573,7 +587,7 @@ export class Game {
     if (this.chasers.delete(e) && this.player.alive) {
       this.graceT = this.diff.grace; this.quietT = 0; this.stats.escapes = (this.stats.escapes || 0) + 1;
       // relief, when the last hunter has lost you
-      if (!this.chasers.size && this.state === 'playing') { this.audio.exhale(); this.hud.caption('— lolos —', 1.6); this.relief = 1; }
+      if (!this.chasers.size && this.state === 'playing') { this.audio.exhale(); this.hud.caption('— lolos —', 1.6); this.relief = 1; if (this.voice) this.voice.playRandom(['relief_1', 'relief_2', 'relief_3'], { delay: 0.5, categoryCooldown: 12 }); }
     }
   }
   // Pacing: after an escape patrols wander off for a while; after a long quiet
@@ -913,6 +927,7 @@ export class Game {
       }
     }
     this.audio.jumpscare(); this.audio.impact();
+    if (this.voice) this.voice.playRandom(['scare_1', 'scare_2', 'scare_3'], { cooldown: 2 });
     this.audio.sting(entity.kind, entity.pos);
     this.input.rumble(800, 1);
     this.schedule(0.22, () => this.input.rumble(260, 0.9)); this.schedule(0.58, () => this.input.rumble(300, 1));
@@ -949,6 +964,7 @@ export class Game {
         p.yaw = L.viewYaw; p.pitch = h.look || 0;
         p.flashlight = false;
         this.hud.toast(this.input.touch ? 'Tahan tombol NAPAS saat ada yang mendekat' : `Tahan ${this.input.keyName('breath').toUpperCase()} untuk menahan napas`, 2.5);
+        if (this.voice) this.voice.play('hide_enter', { cooldown: 22 });
       } else {
         p.hidden = null;
         p.pos.x = L.x + Math.sin(L.rot) * h.exit; p.pos.z = L.z + Math.cos(L.rot) * h.exit;
@@ -971,7 +987,10 @@ export class Game {
       const tp = TAPES[this.def.id];
       if (this.onTape) this.onTape(this.def.id);
       this.audio.pickup();
-      if (tp) this.ui.showNote(tp.title, tp.body);
+      if (tp) {
+        this.ui.showNote(tp.title, tp.body);
+        if (this.voice && this.def.id >= 1 && this.def.id <= 6) this.voice.play(`tape_${this.def.id}`, { delay: 0.35 });
+      }
       return;
     }
     if (it.type === 'eraser' && p.inventory.erasers >= 3) { this.hud.toast('Tanganmu sudah penuh (maks. 3 penghapus)'); return; }
@@ -984,7 +1003,8 @@ export class Game {
       p.inventory.fuses++;
       const total = p.inventory.fuses + this.fusesInstalled;
       this.hud.toast(`Sekring ditemukan (${total}/${this.def.fuses})` + (total >= this.def.fuses ? ' — bawa ke kotak panel' : ''));
-    } else if (it.type === 'key') { p.inventory.keys++; this.hud.toast('Kunci ruangan ditemukan'); }
+      if (this.voice) this.voice.play(total >= this.def.fuses ? 'pickup_fuse_last' : 'pickup_fuse_1', { cooldown: 12 });
+    } else if (it.type === 'key') { p.inventory.keys++; this.hud.toast('Kunci ruangan ditemukan'); if (this.voice) this.voice.play('pickup_key', { cooldown: 12 }); }
     else if (it.type === 'eraser') {
       p.inventory.erasers++;
       if (this.hintsSeen.has('eraser')) this.hud.toast('Penghapus papan diambil');
@@ -1009,6 +1029,9 @@ export class Game {
     if (!it.read) { it.read = true; this.stats.notes++; if (!this.def.endless && this.onNoteRead) this.onNoteRead(this.def.id + ':' + idx); }
     this.audio.pickup();
     this.ui.showNote(n.title, n.body);
+    if (this.voice && !this.def.endless && this.def.id >= 1 && this.def.id <= 6) {
+      this.voice.play(`note_${this.def.id}_${idx}`, { delay: 0.25 });
+    }
   }
 
   // Seating fuses takes a moment per fuse, with the panel crackling and sparking (a little noise);
@@ -1018,6 +1041,7 @@ export class Game {
     if (this.powered || this.installing) return;
     if (p.inventory.fuses <= 0) { this.hud.toast(`Butuh ${this.def.fuses - this.fusesInstalled} sekring lagi`); return; }
     this.installing = { t: 0, need: Math.min(2.6, 0.9 + 0.55 * p.inventory.fuses), x: p.pos.x, z: p.pos.z, spark: 0 };
+    if (this.voice) this.voice.play('fuse_install', { cooldown: 18 });
     this.hint('install', 'Memasang sekring butuh waktu dan panelnya berderak. Tetap di tempat sampai selesai, atau menjauh untuk membatalkan.', 5);
   }
   updateInstall(dt) {
@@ -1046,6 +1070,7 @@ export class Game {
       this.powered = true;
       this.audio.powerUp();
       this.hud.toast('Listrik menyala! Pintu darurat terbuka.', 3.5);
+      if (this.voice) this.voice.play('power_on', { delay: 0.4, once: true });
       // alarm: every entity converges on the panel
       setTimeout(() => this.emitNoise(fb.x, fb.z, 40, 'alert'), 1500);
       const sign = [];
@@ -1109,7 +1134,7 @@ export class Game {
   }
 
   tryExit() {
-    if (!this.powered) { this.audio.doorLocked(this.gen.exit); this.hud.toast('Tidak ada listrik. Pasang semua sekring di kotak panel.'); return; }
+    if (!this.powered) { this.audio.doorLocked(this.gen.exit); this.hud.toast('Tidak ada listrik. Pasang semua sekring di kotak panel.'); if (this.voice) this.voice.play('exit_locked', { cooldown: 18 }); return; }
     if (this.busy || this.exitOpening) return;
     // the last stretch: the emergency door takes a few seconds to unbolt, its alarm wakes the whole floor
     const need = this.def.training ? 0 : ({ mudah: 2, normal: 3, sulit: 3.5, mimpi: 4 })[this.diffKey] ?? 3;
@@ -1137,6 +1162,7 @@ export class Game {
     this.winT = 0;
     this.audio.doorCreak({ x: this.gen.exit.x, y: 1.2, z: this.gen.exit.z }, true);
     this.audio.setAmbience(false);
+    if (this.voice && !this.def.training) this.voice.play('level_clear', { once: true });
   }
 
   // called by the player on every footfall: broken glass underfoot
@@ -1384,9 +1410,16 @@ export class Game {
     if (this.metT <= 0 && p.alive) {
       this.metT = 0.4;
       for (const e of this.entities) {
-        if (this.met.has(e.kind) || e.distTo(p.pos) > 22 || !this.isSeenByPlayer(e)) continue;
-        this.met.add(e.kind);
-        if (this.onMeet && this.onMeet(e.kind)) { this.hud.caption(`📁 Arsip Penghuni baru: ${(ENTITY_INFO[e.kind] || {}).name}`, 3); this.hud.meetCard(e.kind, (ENTITY_INFO[e.kind] || {}).name || ''); }
+        if (e.distTo(p.pos) <= 22 && this.isSeenByPlayer(e)) {
+          if (!this._seenResVoice && this.voice && !this.def.endless && this.def.id >= 1 && this.def.id <= 6) {
+            this._seenResVoice = true;
+            this.voice.play(`bab${this.def.id}_resident`, { once: true });
+          }
+          if (!this.met.has(e.kind)) {
+            this.met.add(e.kind);
+            if (this.onMeet && this.onMeet(e.kind)) { this.hud.caption(`📁 Arsip Penghuni baru: ${(ENTITY_INFO[e.kind] || {}).name}`, 3); this.hud.meetCard(e.kind, (ENTITY_INFO[e.kind] || {}).name || ''); }
+          }
+        }
       }
     }
     this.updateFilm(dt, zoom);
@@ -1413,6 +1446,30 @@ export class Game {
     const chase = this.chasers.size > 0 ? 1 : 0;
     danger = Math.max(danger, chase * 0.55);
     this.danger = damp(this.danger, danger, 3, dt);
+    if (this.voice && p.alive && this.state === 'playing' && !this.def.training) {
+      // Mid-level exploration monologue when calm
+      if (!this._midVoiceDone && this.time > 38 && danger < 0.25 && !chase && !p.hidden && !this.def.endless && this.def.id >= 1 && this.def.id <= 6) {
+        this._midVoiceDone = true;
+        this.voice.play(`bab${this.def.id}_mid`, { once: true });
+      }
+      // Nervous hiding breaths when hidden and not holding breath
+      if (p.hidden && !p.holdingBreath) {
+        this._hideBreathT -= dt;
+        if (this._hideBreathT <= 0) {
+          this._hideBreathT = 9 + Math.random() * 6;
+          this.voice.playRandom(['breath_calm_1', 'breath_calm_2'], { categoryCooldown: 8 });
+        }
+      }
+      // Scared whispers when a resident is very close or fear is high
+      if (danger > 0.65 || p.fear > 0.72) {
+        this._fearVoiceT -= dt;
+        if (this._fearVoiceT <= 0) {
+          this._fearVoiceT = 16 + Math.random() * 10;
+          const pool = p.hidden ? ['fear_3', 'fear_1'] : ['fear_1', 'fear_4'];
+          this.voice.playRandom(pool, { categoryCooldown: 14 });
+        }
+      }
+    }
     if (this.graceT > 0) this.graceT -= dt;
     this.direct(dt, danger, chase);
     // listening: crouched (or hidden) and still for a second, the building quietens and footsteps stand out
@@ -1434,6 +1491,7 @@ export class Game {
           this.lastNearMiss = this.time; this.stats.nearMisses = (this.stats.nearMisses || 0) + 1;
           p.fear = Math.max(p.fear, 0.9); this.audio.heartbeat(1); this.input.rumble(140, 0.5);
           this.hud.caption('…nyaris', 1.4);
+          if (this.voice) this.voice.play('relief_2', { delay: 0.4, categoryCooldown: 14 });
           this.hint('nearmiss', 'Nyaris. Ia lewat tepat di sebelahmu tanpa melihat. Tunggu langkahnya menjauh sebelum bergerak.', 5);
         }
       }
@@ -1661,7 +1719,7 @@ export class Game {
         for (const e of this.entities) e.onNoise(fx, fz, 1, 'alert');
       });
     } else if (kind === 'blackout') {
-      this.schedule(4.2, () => { this.blackoutT = 14; this.audio.doorSlam({ x: this.player.pos.x + 10, y: 2, z: this.player.pos.z }); });
+      this.schedule(4.2, () => { this.blackoutT = 14; this.audio.doorSlam({ x: this.player.pos.x + 10, y: 2, z: this.player.pos.z }); if (this.voice) this.voice.play('blackout', { cooldown: 25 }); });
     }
   }
 

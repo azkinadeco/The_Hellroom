@@ -90,7 +90,7 @@ export class Anomalies {
       if (along === 0) p.pos.x += shift; else p.pos.z += shift;
       this.prev = [p.pos.x, p.pos.z];
       L.count++;
-      if (L.count === 2) g.hud.caption('…lorong ini terasa familiar.', 3);
+      if (L.count === 2) { g.hud.caption('…lorong ini terasa familiar.', 3); if (g.voice) g.voice.play('loop_mall', { cooldown: 30 }); }
       if (L.count === MAX_LOOPS) g.audio.whisper({ x: p.pos.x, y: 1.5, z: p.pos.z }, 0.35);
       break;
     }

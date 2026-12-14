@@ -119,8 +119,9 @@ export class Interactor {
           if (p.inventory.keys > 0) {
             p.inventory.keys--; d.locked = false; g.audio.doorLocked({ x: d.x, y: 1, z: d.z });
             g.hud.toast('Pintu terbuka dengan kunci');
+            if (g.voice) g.voice.play('door_unlock', { cooldown: 8 });
             g.doorSys.open(d, 'player', p.pos);
-          } else { g.audio.doorLocked({ x: d.x, y: 1, z: d.z }); g.hud.toast('Terkunci. Kuncinya pasti ada di suatu ruangan.'); }
+          } else { g.audio.doorLocked({ x: d.x, y: 1, z: d.z }); g.hud.toast('Terkunci. Kuncinya pasti ada di suatu ruangan.'); if (g.voice) g.voice.play('door_locked', { cooldown: 14 }); }
           break;
         }
         if (p.crouched && !d.target) { g.wedgeDoor(d); break; }

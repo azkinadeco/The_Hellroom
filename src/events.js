@@ -86,6 +86,7 @@ export class OddEvents {
         g.schedule(0.35, () => { g.glitch = 0; });
         g.audio.crack({ x: G.x, y: 1.4, z: G.z });
         g.stats.ghosts = (g.stats.ghosts || 0) + 1;
+        if (g.voice) g.voice.play('ghost_seen', { cooldown: 25 });
       }
     }
   }
@@ -100,7 +101,7 @@ const KINDS = {
     if (!c.length) return false;
     const d = c[Math.floor(Math.random() * c.length)], pos = { x: d.x, y: 1.2, z: d.z };
     d.byPlayer = false;
-    if (d.target) { d.target = 0; g.audio.doorCreak(pos, false); g.schedule(0.5, () => g.audio.doorSlam(pos)); }
+    if (d.target) { d.target = 0; g.audio.doorCreak(pos, false); g.schedule(0.5, () => { g.audio.doorSlam(pos); if (g.voice) g.voice.play('scare_4', { cooldown: 35 }); }); }
     else { d.target = 1; g.audio.doorCreak(pos, true); }
     return true;
   },

@@ -589,3 +589,41 @@ body.touch .meters { right: auto; left: 50%; transform: translateX(-50%); bottom
 .meet-card small { display: block; font-size: 14px; letter-spacing: .2em; color: #e0645a; }
 .meet-card b { font-size: 24px; }
 @keyframes mcflip { from { transform: rotateY(90deg); filter: brightness(3); } to { transform: none; filter: none; } }
+
+/* Protagonist voiceover WCAG subtitle ticker (#hud-voice-subtitle) */
+.voice-sub {
+  position: fixed;
+  left: 50%;
+  bottom: 112px;
+  transform: translateX(-50%);
+  z-index: 45;
+  max-width: min(760px, 88vw);
+  padding: 6px 16px;
+  border-radius: 4px;
+  background: rgba(8, 8, 10, 0.78);
+  border-left: 3px solid rgba(232, 196, 90, 0.85);
+  color: #f7f4e4;
+  font-family: 'Special Elite', 'VT323', monospace;
+  font-size: 18px;
+  line-height: 1.38;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.voice-sub.show { opacity: 1; }
+.voice-sub.breath {
+  font-style: italic;
+  color: #d7d2be;
+  border-left-color: rgba(180, 180, 170, 0.55);
+  font-size: 16px;
+}
+body.big-text .voice-sub { font-size: 24px; bottom: 124px; }
+body.big-text .voice-sub.breath { font-size: 20px; }
+@media (max-width: 900px) {
+  .voice-sub { bottom: 96px; font-size: 16px; padding: 5px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-sub { transition: none; }
+}

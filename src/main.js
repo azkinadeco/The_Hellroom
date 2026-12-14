@@ -1,5 +1,6 @@
 import { Assets } from './assets.js';
 import { Audio } from './audio.js';
+import { VoiceManager } from './voice.js';
 import { Input, DEFAULT_BINDS, BIND_LABELS, keyLabel } from './input.js';
 import { HUD } from './hud.js';
 import { Game } from './game.js';
@@ -17,7 +18,7 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason &
 function showError(msg) { const el = $('error'); el.textContent = '⚠ ' + msg; el.classList.remove('hidden'); console.error(msg); }
 
 // ---------------------------------------------------------------- save data
-const defaults = { trueEnding: false, ng: false, stats: { time: 0, deaths: {}, wins: 0, escapes: 0, floors: 0, knocks: 0, peeks: 0, noticed: 0 }, endlessRun: null, daily: {}, badges: [], ranks: {}, film: {}, hints: [], tapes: [], met: [], endingSeen: false, notesRead: [], bestFloor: 0, unlocked: 1, best: {}, diff: 'normal', settings: { sens: 1, volume: 0.8, quality: 'high', screen: 'vhs', cameraView: 'fps', invertY: false, subs: true, gfx: 2, fov: 72, bob: true, calm: false, bigText: false, vibrate: true, assist: true, fps: false, autoRes: true, bright: 1, soundRing: false, crouchMode: 'toggle', sprintMode: 'hold', fpsCap: 0, scare: 'penuh', hudScale: 1, mic: false, micSens: 1, noiseMeter: true, awareArrow: true } };
+const defaults = { trueEnding: false, ng: false, stats: { time: 0, deaths: {}, wins: 0, escapes: 0, floors: 0, knocks: 0, peeks: 0, noticed: 0 }, endlessRun: null, daily: {}, badges: [], ranks: {}, film: {}, hints: [], tapes: [], met: [], endingSeen: false, notesRead: [], bestFloor: 0, unlocked: 1, best: {}, diff: 'normal', settings: { sens: 1, volume: 0.8, quality: 'high', screen: 'vhs', cameraView: 'fps', invertY: false, subs: true, voice: true, gfx: 2, fov: 72, bob: true, calm: false, bigText: false, vibrate: true, assist: true, fps: false, autoRes: true, bright: 1, soundRing: false, crouchMode: 'toggle', sprintMode: 'hold', fpsCap: 0, scare: 'penuh', hudScale: 1, mic: false, micSens: 1, noiseMeter: true, awareArrow: true } };
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -67,6 +68,7 @@ function hideAll() { for (const s of document.querySelectorAll('.screen')) s.cla
 
 const assets = new Assets();
 const audio = new Audio();
+const voice = new VoiceManager();
 const input = new Input($('game'));
 const hud = new HUD();
 let game;
@@ -91,7 +93,7 @@ const ui = {
   pause() {
     if (game.state !== 'playing') return;
     game.state = 'paused';
-    input.enabled = false; input.unlock(); audio.suspend();
+    input.enabled = false; input.unlock(); audio.suspend(); voice.pause();
     { // where you are and how it is going
       const g = game, st = g.stats || {}, t = Math.floor(g.time), tt = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
       const mods = (g.def.mods || []).map((k) => ENDLESS_MODS[k] && ENDLESS_MODS[k].name).filter(Boolean), perks = (g.def.perks || []).map((k) => PERKS[k] ? PERKS[k].icon + ' ' + PERKS[k].name : '').filter(Boolean);
@@ -113,7 +115,7 @@ const ui = {
   resume() {
     hideAll();
     game.state = 'playing';
-    input.enabled = true; input.lock(); audio.resume();
+    input.enabled = true; input.lock(); audio.resume(); voice.resume();
   },
   showNote(title, body) {
     game.state = 'note';
@@ -123,6 +125,7 @@ const ui = {
   },
   showDeath(cause) {
     $('scare').className = '';
+    voice.stopAll();
     input.enabled = false; releasePointer();
     hud.show(false); $('touch-layer').classList.add('hidden');
     countRun('dead', game.killer && game.killer.kind);
@@ -280,6 +283,7 @@ function startLevel(index, test = null) {
   $('intro-sub').textContent = def.subtitle;
   $('intro-text').textContent = index === 0 && !test ? INTRO.join('\n\n') : tipLine();
   show('intro');
+  if (index === 0 && !test) voice.play('intro_start', { cooldown: 15 });
 }
 
 const tipLine = () => 'Tip: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
@@ -332,6 +336,8 @@ function startTraining() {
 
 function beginPlay(cp = null) {
   audio.init();
+  voice.init();
+  voice.resetLevel();
   goFullscreen();
   try {
     const retries = cp ? game.retries : 0;
@@ -363,6 +369,7 @@ function quitToMenu() {
   game.state = 'menu';
   game.unload();
   audio.setAmbience(false);
+  voice.stopAll();
   audio.resume();
   hud.show(false);
   $('touch-layer').classList.add('hidden');
@@ -588,12 +595,13 @@ function showEnding(t, gr = null, newB = []) {
   $('ending-stats').textContent = (gr ? `Peringkat ${gr.rank}  ·  ` : '') + (newB.length ? newB.map((b) => `${b.icon} ${b.name}`).join('  ·  ') + '  ·  ' : '') + `Waktu rekaman terakhir ${fmt(t)}  ·  Kaset rahasia ${save.tapes.length}/${LEVELS.length}  ·  Penghuni ditemui ${save.met.length}`;
   $('ending-credits').style.animationDelay = (1 + lines.length * 2.6) + 's';
   show('ending');
+  voice.play(truth ? 'ending_true' : 'ending_normal', { delay: 0.6 });
 }
 
 function buildSettings() {
   const s = save.settings;
   $('set-sens').value = s.sens; $('set-vol').value = s.volume; $('set-quality').value = s.quality;
-  $('set-screen').value = s.screen; $('set-inv').checked = s.invertY; $('set-subs').checked = s.subs;
+  $('set-screen').value = s.screen; $('set-inv').checked = s.invertY; $('set-subs').checked = s.subs; $('set-voice').checked = s.voice !== false;
   $('set-fov').value = s.fov; $('set-fov-val').textContent = s.fov + '°'; $('set-bob').checked = s.bob; $('set-calm').checked = s.calm; $('set-big').checked = s.bigText; $('set-vib').checked = s.vibrate; $('set-assist').checked = s.assist; $('set-fps').checked = !!s.fps; $('set-noisemeter').checked = s.noiseMeter !== false; $('set-awarrow').checked = s.awareArrow !== false; $('set-mic').checked = !!s.mic; $('set-micsens').value = s.micSens || 1; $('set-micsens-val').textContent = Math.round((s.micSens || 1) * 100) + '%'; $('set-hud').value = s.hudScale || 1; $('set-hud-val').textContent = Math.round((s.hudScale || 1) * 100) + '%'; $('set-scare').value = s.scare || 'penuh'; $('set-cam').value = s.cameraView || 'fps'; $('set-cap').checked = s.fpsCap === 30; $('set-crouch').value = s.crouchMode || 'toggle'; $('set-sprint').value = s.sprintMode || 'hold'; $('set-ring').checked = !!s.soundRing; $('set-bright').value = s.bright || 1; $('set-bright-val').textContent = Math.round((s.bright || 1) * 100) + '%'; $('set-autores').checked = s.autoRes !== false;
   $('save-msg').textContent = ''; $('save-code').classList.add('hidden'); resetArmed = false; $('save-reset').textContent = 'Hapus semua progres';
   buildBinds();
@@ -677,12 +685,12 @@ function buildBinds() {
 function readSettings() {
   const s = save.settings;
   s.sens = +$('set-sens').value; s.volume = +$('set-vol').value; s.quality = $('set-quality').value;
-  s.screen = $('set-screen').value; s.invertY = $('set-inv').checked; s.subs = $('set-subs').checked;
+  s.screen = $('set-screen').value; s.invertY = $('set-inv').checked; s.subs = $('set-subs').checked; s.voice = $('set-voice').checked;
   s.fov = +$('set-fov').value; $('set-fov-val').textContent = s.fov + '°'; s.bob = $('set-bob').checked; s.calm = $('set-calm').checked; s.bigText = $('set-big').checked; s.vibrate = $('set-vib').checked; s.assist = $('set-assist').checked; s.fps = $('set-fps').checked; s.noiseMeter = $('set-noisemeter').checked; s.awareArrow = $('set-awarrow').checked; s.mic = $('set-mic').checked; s.micSens = +$('set-micsens').value; $('set-micsens-val').textContent = Math.round(s.micSens * 100) + '%'; s.hudScale = +$('set-hud').value; $('set-hud-val').textContent = Math.round(s.hudScale * 100) + '%'; s.scare = $('set-scare').value; s.cameraView = $('set-cam').value; s.fpsCap = $('set-cap').checked ? 30 : 0; s.crouchMode = $('set-crouch').value; s.sprintMode = $('set-sprint').value; s.soundRing = $('set-ring').checked; s.bright = +$('set-bright').value; $('set-bright-val').textContent = Math.round(s.bright * 100) + '%'; s.autoRes = $('set-autores').checked;
   persist();
   if (game) game.applySettings();
 }
-for (const id of ['set-sens', 'set-vol', 'set-quality', 'set-screen', 'set-cam', 'set-inv', 'set-subs', 'set-fov', 'set-bob', 'set-calm', 'set-big', 'set-vib', 'set-assist', 'set-fps', 'set-autores', 'set-bright', 'set-ring', 'set-crouch', 'set-sprint', 'set-cap', 'set-scare', 'set-hud', 'set-mic', 'set-micsens', 'set-noisemeter', 'set-awarrow']) $(id).addEventListener('input', readSettings);
+for (const id of ['set-sens', 'set-vol', 'set-quality', 'set-screen', 'set-cam', 'set-inv', 'set-subs', 'set-voice', 'set-fov', 'set-bob', 'set-calm', 'set-big', 'set-vib', 'set-assist', 'set-fps', 'set-autores', 'set-bright', 'set-ring', 'set-crouch', 'set-sprint', 'set-cap', 'set-scare', 'set-hud', 'set-mic', 'set-micsens', 'set-noisemeter', 'set-awarrow']) $(id).addEventListener('input', readSettings);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]');
@@ -706,6 +714,7 @@ document.addEventListener('click', (e) => {
 $('intro-go').onclick = () => beginPlay();
 $('btn-checkpoint').onclick = () => { pendingLevel = game.levelIndex; beginPlay(game.checkpoint); };
 $('note-close').onclick = () => {
+  voice.stopChannel('dialogue');
   if (noteFromArchive) { noteFromArchive = false; show('archive'); return; }
   hideAll(); game.state = 'playing'; input.enabled = true; input.lock();
 };
@@ -811,7 +820,8 @@ function calibrate() {
 async function boot() {
   await assets.load((f) => { $('load-bar').style.width = (f * 100).toFixed(0) + '%'; });
   applyCustom();
-  game = new Game({ canvas: $('game'), assets, audio, input, hud, settings: save.settings, ui });
+  voice.init();
+  game = new Game({ canvas: $('game'), assets, audio, voice, input, hud, settings: save.settings, ui });
   game.hintsSeen = new Set(save.hints || []);
   game.onHint = (id) => { save.hints = [...game.hintsSeen]; persist(); };
   game.onTape = (id) => { if (!save.tapes.map(String).includes(String(id))) { save.tapes.push(id); persist(); } };
