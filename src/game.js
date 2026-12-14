@@ -1610,7 +1610,7 @@ export class Game {
         this.glitch = this.clear ? 0 : T < 0.14 ? 0.92 : 0.10;
         this.vhs.uniforms.uFade.value = 0;
       } else {
-        // Phase 2: Laura knocked flat on the floor, monster looming/devouring her from above (unique per monster!)
+        // Phase 2: Laura knocked flat on the floor, monster standing/looming directly over her & devouring her from above!
         this.deathCam = true;
         document.body.classList.add('injured');
         const u = clamp((T - 0.62) / 2.23, 0, 1);
@@ -1619,76 +1619,75 @@ export class Game {
         const fx = -Math.sin(anc.yaw), fz = -Math.cos(anc.yaw);
         const rx = Math.cos(anc.yaw), rz = -Math.sin(anc.yaw);
         const bodyX = anc.x - fx * 0.58, bodyZ = anc.z - fz * 0.58, floorY = anc.y;
+        const baseYaw = anc.yaw + Math.PI; // Monster faces straight down at Laura's fallen torso/face
 
-        // Per-monster brutal floor-devour choreography:
-        // mx/mz offset around fallen Laura, my height drop, pitch (forward lunge over her), roll, yawAdd, camAngle, lightHex, hitTimes
-        let mx = 0, my = 0, mz = 0, mp = 0.65, mr = 0, myaw = 0;
-        let camDist = 1.65, camH = 1.02, camSide = 1.15, camFwd = 0.45, camRoll = 0.14;
+        // Per-monster brutal floor-attack choreography:
+        // All heights (my >= 0) keep monster ABOVE the floor; mp > 0 pitches FORWARD (-mp in Three.js YXZ) right over Laura!
+        let fwdOff = 0.48, sideOff = 0.0, my = 0.0, mp = 0.55, mr = 0.0, myaw = 0.0;
+        let camDist = 2.05, camH = 1.12, camSide = 1.45, camFwd = 0.35, camRoll = 0.12;
         let lightCol = 0xff2a1c, lightCol2 = 0xffe6d6, hits = [0.22, 0.52, 0.78];
 
         switch (k.kind) {
-          case 'pale': { // Murid Pucat: hunches right on her chest & frantically bites/tears at throat & face
+          case 'pale': { // Murid Pucat: straddles right over Laura's chest & frantically bites/tears at throat & face
             const bite = Math.abs(Math.sin(u * Math.PI * 5.0));
-            mx = fx * 0.08 + rx * Math.sin(u * 24) * 0.06;
-            mz = fz * 0.08 + rz * Math.sin(u * 24) * 0.06;
-            my = -0.58 - bite * 0.24;
-            mp = 0.85 + bite * 0.35;
+            fwdOff = 0.42 - bite * 0.12; sideOff = Math.sin(u * 24) * 0.07;
+            my = 0.0;
+            mp = 0.62 + bite * 0.42;
             mr = Math.sin(u * 30) * 0.22;
-            camDist = 1.48 - u * 0.28; camH = 0.78; camRoll = 0.18;
+            camDist = 1.95 - u * 0.25; camH = 0.96; camRoll = 0.15;
             hits = [0.18, 0.42, 0.64, 0.84];
             break;
           }
-          case 'spider': { // Induk Laba-Laba: looms high overhead, rears up, then slams down onto her torso twice
-            const pounce = u < 0.28 ? -0.45 * (u / 0.28) : u < 0.45 ? 0.55 * ((u - 0.28) / 0.17) : u < 0.68 ? 0.25 : 0.72;
-            mx = fx * 0.12; mz = fz * 0.12;
-            my = 0.35 - pounce * 0.85;
-            mp = 0.35 + pounce * 0.65;
-            mr = Math.sin(u * 36) * 0.14;
-            camDist = 1.85 - u * 0.25; camH = 1.25 - u * 0.25; camSide = 1.35; camRoll = -0.16;
+          case 'spider': { // Induk Laba-Laba: rears up high over Laura, then slams straight down onto her torso twice
+            const pounce = u < 0.28 ? -0.35 * (u / 0.28) : u < 0.45 ? 0.65 * ((u - 0.28) / 0.17) : u < 0.68 ? 0.22 : 0.85;
+            fwdOff = 0.55 - Math.max(0, pounce) * 0.22;
+            my = Math.max(0.0, 0.38 - pounce * 0.42);
+            mp = 0.28 + Math.max(0, pounce) * 0.68;
+            mr = Math.sin(u * 36) * 0.15;
+            camDist = 2.25 - u * 0.25; camH = 1.32 - u * 0.20; camSide = 1.55; camRoll = -0.14;
             lightCol = 0xff3b1f; lightCol2 = 0xd8ffb8;
             hits = [0.36, 0.72];
             break;
           }
-          case 'gaper': { // Spesimen Tiga: eerie stop-motion statue snaps closer & lower right onto her face
+          case 'gaper': { // Spesimen Tiga: eerie stop-motion statue snaps closer & leans lower onto her face
             const step = u < 0.26 ? 0 : u < 0.54 ? 1 : u < 0.78 ? 2 : 3;
-            mx = fx * (0.45 - step * 0.14); mz = fz * (0.45 - step * 0.14);
-            my = -0.10 - step * 0.20;
-            mp = 0.30 + step * 0.26;
-            mr = (step % 2 === 0 ? 1 : -1) * (0.12 + step * 0.08);
-            camDist = 1.65 - step * 0.16; camH = 0.92; camRoll = (step % 2 === 0 ? 0.1 : -0.18);
+            fwdOff = 0.72 - step * 0.14;
+            my = 0.0;
+            mp = 0.22 + step * 0.26;
+            mr = (step % 2 === 0 ? 1 : -1) * (0.10 + step * 0.08);
+            camDist = 2.08 - step * 0.14; camH = 1.08; camRoll = (step % 2 === 0 ? 0.08 : -0.15);
             lightCol = 0xff1810; lightCol2 = 0xffffff;
             hits = [0.27, 0.55, 0.79];
             break;
           }
-          case 'shade': { // Bayang Padam: circles swiftly around Laura's body then plunges straight into her chest
-            const ang = u < 0.55 ? (u / 0.55) * Math.PI * 1.4 : Math.PI * 1.4;
-            const rad = u < 0.55 ? 0.65 * (1 - u * 0.5) : Math.max(0.04, 0.45 * (1 - (u - 0.55) / 0.35));
-            mx = Math.cos(ang) * rad; mz = Math.sin(ang) * rad;
-            my = u < 0.55 ? -0.15 : -0.20 - clamp((u - 0.55) / 0.30, 0, 1) * 0.62;
-            mp = u < 0.55 ? 0.38 : 0.95;
-            camDist = 1.72; camH = 1.08; camRoll = Math.sin(u * 8) * 0.18;
-            lightCol = 0x7c2aff; lightCol2 = 0x160824;
+          case 'shade': { // Bayang Padam: circles swiftly around Laura's fallen body then plunges over her chest
+            const ang = u < 0.55 ? (u / 0.55) * Math.PI * 1.25 : Math.PI * 1.25;
+            const rad = u < 0.55 ? 0.78 - u * 0.35 : Math.max(0.28, 0.58 - (u - 0.55) * 0.65);
+            fwdOff = Math.cos(ang) * rad; sideOff = Math.sin(ang) * rad;
+            my = u < 0.55 ? 0.05 : 0.0;
+            mp = u < 0.55 ? 0.32 : 0.92;
+            camDist = 2.18; camH = 1.18; camRoll = Math.sin(u * 8) * 0.16;
+            lightCol = 0x8b3aff; lightCol2 = 0x261040;
             hits = [0.58, 0.80];
             break;
           }
-          case 'centipede': { // Kelabang Murid: coils & slithers back-and-forth across Laura's body, biting in waves
+          case 'centipede': { // Kelabang Murid: slithers back-and-forth across Laura's body, biting in waves
             const slither = Math.sin(u * Math.PI * 4.5);
-            mx = rx * slither * 0.32 + fx * 0.10;
-            mz = rz * slither * 0.32 + fz * 0.10;
-            my = -0.45 - Math.abs(Math.cos(u * Math.PI * 4.5)) * 0.28;
-            mp = 0.75 + Math.abs(slither) * 0.32;
-            mr = slither * 0.35;
-            camDist = 1.75 - u * 0.25; camH = 1.05; camSide = 1.25; camRoll = slither * 0.14;
+            fwdOff = 0.52; sideOff = slither * 0.35;
+            my = 0.0;
+            mp = 0.58 + Math.abs(Math.cos(u * Math.PI * 4.5)) * 0.38;
+            mr = slither * 0.32;
+            camDist = 2.15 - u * 0.22; camH = 1.15; camSide = 1.48; camRoll = slither * 0.12;
             lightCol = 0xff4822; lightCol2 = 0xffe8c2;
             hits = [0.20, 0.48, 0.74];
             break;
           }
-          case 'eyes': { // Dinding Bermata: hovers ominously low above Laura, descending slowly to engulf her
-            mx = fx * 0.05; mz = fz * 0.05;
-            my = 0.28 - u * 0.88;
-            mp = 0.45 + u * 0.55;
+          case 'eyes': { // Dinding Bermata: hovers ominously above Laura, descending slowly to engulf her
+            fwdOff = 0.44;
+            my = Math.max(0.0, 0.45 - u * 0.45);
+            mp = 0.35 + u * 0.62;
             mr = Math.sin(u * 10) * 0.12;
-            camDist = 1.75 - u * 0.42; camH = 1.15 - u * 0.35; camRoll = u * 0.38;
+            camDist = 2.15 - u * 0.38; camH = 1.22 - u * 0.25; camRoll = u * 0.32;
             lightCol = 0xff2200; lightCol2 = 0xffaa33;
             hits = [0.35, 0.75];
             break;
@@ -1696,57 +1695,55 @@ export class Game {
           case 'clock': { // Jam Berlidah: rigid mechanical clockwork strikes (tick... SLAM! tick... SLAM!)
             const beat = (u * 3.0) % 1.0;
             const slam = beat > 0.62 ? Math.sin(((beat - 0.62) / 0.38) * Math.PI) : 0;
-            mx = fx * 0.16; mz = fz * 0.16;
-            my = -0.22 - slam * 0.52;
-            mp = 0.42 + slam * 0.68;
+            fwdOff = 0.52 - slam * 0.16;
+            my = 0.0;
+            mp = 0.32 + slam * 0.72;
             mr = (Math.floor(u * 6) % 2 === 0 ? 0.12 : -0.12);
-            camDist = 1.62; camH = 0.96; camRoll = slam * 0.22;
+            camDist = 2.02; camH = 1.08; camRoll = slam * 0.20;
             lightCol = 0xffaa22; lightCol2 = 0xff2211;
             hits = [0.24, 0.57, 0.88];
             break;
           }
           case 'weaver': { // Penenun Tulang: bends deep over Laura and violently shakes/twists side-to-side
             const jerk = Math.sin(u * 34) * (0.25 + 0.35 * u);
-            mx = fx * 0.06 + rx * jerk * 0.22;
-            mz = fz * 0.06 + rz * jerk * 0.22;
-            my = -0.52 - Math.abs(Math.sin(u * 14)) * 0.24;
-            mp = 0.88 + Math.abs(jerk) * 0.35;
-            mr = jerk * 0.48;
-            camDist = 1.54 - u * 0.22; camH = 0.86; camRoll = jerk * 0.24;
+            fwdOff = 0.46; sideOff = jerk * 0.22;
+            my = 0.0;
+            mp = 0.68 + Math.abs(Math.sin(u * 14)) * 0.34;
+            mr = jerk * 0.42;
+            camDist = 1.98 - u * 0.20; camH = 1.02; camRoll = jerk * 0.20;
             lightCol = 0xe8e2d0; lightCol2 = 0xff2020;
             hits = [0.20, 0.46, 0.70, 0.88];
             break;
           }
-          case 'echo': { // Gema Retak: shudders violently then brutally slams straight down onto Laura
-            const shud = u < 0.42 ? Math.sin(u * 55) * 0.05 : 0;
+          case 'echo': { // Gema Retak: shudders violently then brutally slams forward down onto Laura
+            const shud = u < 0.42 ? Math.sin(u * 55) * 0.06 : 0;
             const drop = u < 0.42 ? 0 : clamp((u - 0.42) / 0.18, 0, 1);
             const drop2 = u < 0.72 ? 0 : clamp((u - 0.72) / 0.14, 0, 1);
-            mx = fx * 0.12 + rx * shud; mz = fz * 0.12 + rz * shud;
-            my = -0.12 - drop * 0.55 - drop2 * 0.18;
-            mp = 0.38 + drop * 0.62 + drop2 * 0.20;
-            camDist = 1.68; camH = 0.98; camRoll = (drop > 0.5 ? -0.22 : 0.08);
+            fwdOff = 0.55 - drop * 0.16; sideOff = shud;
+            my = 0.0;
+            mp = 0.26 + drop * 0.62 + drop2 * 0.22;
+            camDist = 2.08; camH = 1.12; camRoll = (drop > 0.5 ? -0.18 : 0.06);
             lightCol = 0xffe4b8; lightCol2 = 0xff2218;
             hits = [0.46, 0.76];
             break;
           }
-          case 'squid': { // Sang Pembisik: eerie swaying undulating hover over her face then lunges down to devour
+          case 'squid': { // Sang Pembisik: eerie swaying hover over Laura's face then lunges down to devour
             const sway = Math.sin(u * Math.PI * 3.0);
             const lunge = u > 0.55 ? clamp((u - 0.55) / 0.25, 0, 1) : 0;
-            mx = rx * sway * 0.24 + fx * 0.08;
-            mz = rz * sway * 0.24 + fz * 0.08;
-            my = -0.22 - lunge * 0.58 + Math.sin(u * 12) * 0.06;
-            mp = 0.52 + lunge * 0.58;
-            mr = sway * 0.32;
-            camDist = 1.56 - lunge * 0.30; camH = 0.90; camRoll = sway * 0.20;
+            fwdOff = 0.50 - lunge * 0.16; sideOff = sway * 0.26;
+            my = Math.max(0.0, 0.22 - lunge * 0.22 + Math.sin(u * 12) * 0.05);
+            mp = 0.42 + lunge * 0.62;
+            mr = sway * 0.28;
+            camDist = 2.00 - lunge * 0.28; camH = 1.05; camRoll = sway * 0.18;
             lightCol = 0x44d8ff; lightCol2 = 0xff1e2a;
             hits = [0.60, 0.84];
             break;
           }
           default: {
             const bite = Math.abs(Math.sin(u * Math.PI * 4.0));
-            mx = fx * 0.10; mz = fz * 0.10;
-            my = -0.48 - bite * 0.26;
-            mp = 0.78 + bite * 0.30;
+            fwdOff = 0.48 - bite * 0.10;
+            my = 0.0;
+            mp = 0.58 + bite * 0.36;
             hits = [0.22, 0.54, 0.82];
           }
         }
@@ -1763,46 +1760,56 @@ export class Game {
           }
         }
 
-        // Position killer looming directly over Laura's fallen body
+        // Position killer standing ON the floor directly over Laura, leaning FORWARD (-mp in YXZ) onto her!
+        const mx = fx * fwdOff + rx * sideOff;
+        const mz = fz * fwdOff + rz * sideOff;
         k.pos.set(bodyX + mx, floorY + my, bodyZ + mz);
         const toBodyYaw = Math.atan2(-(bodyX - k.pos.x), -(bodyZ - k.pos.z));
-        k.yaw = (Math.hypot(bodyX - k.pos.x, bodyZ - k.pos.z) > 0.08 ? toBodyYaw : anc.yaw + Math.PI) + myaw;
+        k.yaw = (Math.hypot(bodyX - k.pos.x, bodyZ - k.pos.z) > 0.12 ? toBodyYaw : baseYaw) + myaw;
+        if (k.play) k.play(k.actions && k.actions.Attack ? 'Attack' : 'Chase', 1.5);
+        if (k.mixer) k.mixer.update(dt * 1.4);
         if (k.obj) {
+          k.obj.visible = true;
           k.obj.position.set(k.pos.x, k.pos.y, k.pos.z);
-          k.obj.rotation.set(mp, k.yaw, mr);
-          k.obj.traverse((o) => { if (!o.isLight) o.visible = true; });
+          k.obj.rotation.order = 'YXZ';
+          k.obj.rotation.set(-mp, k.yaw, mr);
+          k.obj.traverse((o) => { if (!o.isLight) { o.visible = true; o.frustumCulled = false; } });
+          if (k.obj.userData && k.obj.userData.bakeMats) {
+            for (const bm of k.obj.userData.bakeMats) bm.userData.bake.value.set(0.72, 0.25);
+          }
+          k.obj.updateMatrixWorld(true);
         }
 
-        // Low-angle cinematic horror kill-cam framing Laura on the floor + monster attacking from above
-        const orbit = u * 0.35;
+        // Side-3/4 cinematic horror kill-cam framing BOTH fallen Laura AND the monster attacking her from above
+        const orbit = u * 0.30;
         const cOffX = (rx * Math.cos(orbit) + fx * Math.sin(orbit)) * camSide + fx * camFwd;
         const cOffZ = (rz * Math.cos(orbit) + fz * Math.sin(orbit)) * camSide + fz * camFwd;
-        const rawX = bodyX + cOffX * (camDist / 1.5), rawZ = bodyZ + cOffZ * (camDist / 1.5);
+        const rawX = bodyX + cOffX * (camDist / 1.65), rawZ = bodyZ + cOffZ * (camDist / 1.65);
         const [cx, cz] = this.world.collide(rawX, rawZ, 0.24);
-        const shake = (this.scareLv === 'tenang' ? 0.01 : 0.055) * (this.scareFrame > 0 ? 2.4 : 1.0);
+        const shake = (this.scareLv === 'tenang' ? 0.01 : 0.05) * (this.scareFrame > 0 ? 2.4 : 1.0);
         this.camera.position.set(cx + (Math.random() - 0.5) * shake, floorY + camH + (Math.random() - 0.5) * shake, cz + (Math.random() - 0.5) * shake);
-        this.camera.lookAt(bodyX, floorY + 0.28, bodyZ);
-        this.camera.rotation.z += camRoll + (Math.random() - 0.5) * shake * 1.6;
-        const fovK = 50 - u * 10;
+        this.camera.lookAt(bodyX + fx * 0.16, floorY + 0.56, bodyZ + fz * 0.16);
+        this.camera.rotation.z += camRoll + (Math.random() - 0.5) * shake * 1.5;
+        const fovK = 56 - u * 10;
         this.camera.fov += (fovK - this.camera.fov) * Math.min(1, dt * 10);
         this.camera.updateProjectionMatrix();
 
-        // Dramatic horror strobe light directly over Laura & monster so the devour scene reads clearly
+        // Dramatic horror strobe light directly over Laura & monster so BOTH are vividly lit
         if (this.scareLight) {
-          this.scareLight.position.set(bodyX + cOffX * 0.4, floorY + 1.25, bodyZ + cOffZ * 0.4);
+          this.scareLight.position.set(bodyX + cOffX * 0.45, floorY + 1.55, bodyZ + cOffZ * 0.45);
           const pulse = Math.floor(T * 14) % 2 === 0;
           this.scareLight.color.setHex(pulse ? lightCol : lightCol2);
           const fadeOut = u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1;
-          this.scareLight.intensity = (pulse ? 5.8 : 3.2) * fadeOut;
+          this.scareLight.intensity = (pulse ? 7.2 : 4.2) * fadeOut;
         }
         if (this.scareFrame > 0 && Math.random() < dt * 18) this.scareFrame = 0;
-        this.glitch = this.clear ? 0 : u > 0.78 ? clamp((u - 0.78) * 4.5, 0, 1) : 0.06;
+        this.glitch = this.clear ? 0 : u > 0.78 ? clamp((u - 0.78) * 4.5, 0, 1) : 0.05;
         this.vhs.uniforms.uFade.value = clamp((u - 0.80) / 0.20, 0, 1);
 
         if (T > 2.85 && this.state === 'playing') {
           this.deathCam = false;
           document.body.classList.remove('injured');
-          if (k.obj) k.obj.rotation.set(0, k.yaw, 0);
+          if (k.obj) { k.obj.rotation.order = 'XYZ'; k.obj.rotation.set(0, k.yaw, 0); }
           if (this.scareLight) this.scareLight.intensity = 0;
           this.state = 'dead';
           this.audio.setAmbience(false);
