@@ -1,67 +1,46 @@
-// Complete Indonesian horror voiceover & vocal SFX script for The Hellroom
+// Complete Indonesian horror voiceover & real human vocal foley script for The Hellroom
 // Protagonist: 18-year-old female, fresh high school graduate (SMA Wijayakusuma)
-// Voice engine: ElevenLabs Multilingual v2 — Voice "Lily" (pFZP5JQG7iQjIQuC4Bku, velvety, dark, somber horror)
+// Spoken dialogue: ElevenLabs v3 (`eleven_v3`, language_code: 'id') + Voice "Jessica" (cgSgspJ2msm6clMCkdW9 — 18yo young female) with [whispers]/[scared]/[sighs] acting tags
+// Vocal SFX (panting, breathing, gasping, screaming, fear): ElevenLabs Sound Effects API (/v1/sound-generation) — 100% real acoustic human foley, ZERO TTS letter reading!
 // Audio files live in: assets/audio/voice/mimi/<id>.mp3
 
-export const MIMI_VOICE_ID = 'pFZP5JQG7iQjIQuC4Bku';
-export const VOICE_ENGINE = 'eleven_multilingual_v2';
-export const VOICE_ACTOR = 'Lily';
+export const MIMI_VOICE_ID = 'cgSgspJ2msm6clMCkdW9'; // Jessica (Young 18yo female)
+export const VOICE_ENGINE = 'eleven_v3';
+export const VOICE_LANG = 'id';
 export const MIMI_AUDIO_DIR = 'assets/audio/voice/mimi';
 export const MIMI_AUDIO_EXT = 'mp3';
 
-// Somber horror ElevenLabs voice settings (low style on dialogue = gloomy/dreadful, NEVER cheerful;
-// low stability + high style on vocal SFX = raw screams, panting, gasping, and terror)
+// Eleven v3 stability settings (lower = more emotional/trembling horror delivery)
 export const VOICE_PRESETS = {
-  narration:  { stability: 0.68, similarity_boost: 0.80, style: 0.08 },
-  monologue:  { stability: 0.62, similarity_boost: 0.80, style: 0.12 },
-  reading:    { stability: 0.72, similarity_boost: 0.82, style: 0.06 },
-  whisper:    { stability: 0.58, similarity_boost: 0.78, style: 0.15 },
-  scared:     { stability: 0.35, similarity_boost: 0.78, style: 0.45 },
-  scare_sfx:  { stability: 0.18, similarity_boost: 0.75, style: 0.85 },
-  fear_sfx:   { stability: 0.22, similarity_boost: 0.75, style: 0.75 },
-  pant_sfx:   { stability: 0.25, similarity_boost: 0.75, style: 0.65 },
-  breath_sfx: { stability: 0.35, similarity_boost: 0.75, style: 0.45 },
-  gasp_sfx:   { stability: 0.20, similarity_boost: 0.75, style: 0.80 },
-  relief_sfx: { stability: 0.45, similarity_boost: 0.78, style: 0.30 },
-};
-
-// Director-style horror acting prompts for Gemini 2.5 Flash TTS
-export const VOICE_DIRECTIONS = {
-  narration: 'Speak in natural Indonesian as a frightened, exhausted 18-year-old Indonesian girl trapped inside a dark haunted building at night. Somber, gloomy, hushed, slightly trembling voice. NEVER cheerful, NEVER upbeat, NEVER robotic.',
-  monologue: 'Speak quietly in natural Indonesian as a scared, tense 18-year-old girl alone in a dark abandoned building. Low, gloomy, hesitant, breathy voice full of dread. NEVER cheerful.',
-  reading:   'Read softly in natural Indonesian as a creeped-out, nervous 18-year-old girl reading a disturbing paper note by flashlight in the dark. Quiet, shaky, eerie, hushed tone. NEVER upbeat.',
-  whisper:   'Whisper very softly in natural Indonesian as a terrified 18-year-old girl hiding in a dark corner, voice trembling with fear and shallow quiet breaths.',
-  scared:    'Speak in panicked, trembling, hushed Indonesian as a terrified 18-year-old girl who just saw a horrifying monster in a dark corridor. Shaky, breathless, genuinely frightened.',
-  scare_sfx: 'Perform ONLY raw, realistic terrified horror vocal sound effects of an 18-year-old girl being ambushed by a monster in the dark: sharp startled scream, panicked gasp, terrified shriek. Pure raw vocal reaction ONLY, do NOT speak normal sentences.',
-  fear_sfx:  'Perform ONLY raw, realistic terrified hyperventilating, panicked gasps, and shaky whimpers of an 18-year-old girl being chased in the dark. Pure vocal fear sounds ONLY, no words or dialogue.',
-  pant_sfx:  'Perform ONLY raw, realistic heavy exhausted panting of an 18-year-old girl who just sprinted for her life: ragged inhales and heavy exhales, completely out of breath. Pure breathing sounds ONLY, no words.',
-  breath_sfx:'Perform ONLY quiet, tense, shaky breathing of an 18-year-old girl hiding in a dark locker trying desperately to stay silent. Pure soft trembling breath sounds ONLY, no words.',
-  gasp_sfx:  'Perform ONLY a sudden desperate loud gasp for air followed by quick ragged breaths after holding breath too long while hiding from a monster. Pure vocal breathing sounds ONLY, no words.',
-  relief_sfx:'Perform ONLY a long, shaky, trembling exhale of relief after narrowly escaping a monster in the dark. Pure vocal sigh and breath ONLY, no words.',
+  narration: { stability: 0.38 },
+  monologue: { stability: 0.35 },
+  reading:   { stability: 0.42 },
+  whisper:   { stability: 0.32 },
+  scared:    { stability: 0.25 },
 };
 
 /**
- * Priority hierarchy (single vocal channel — never overlaps):
+ * Priority hierarchy (strictly single vocal channel — never overlaps):
  *   10 = jumpscare / ending
- *    9 = startled scream / caught
- *    8 = resident first sighting / blackout / panic chase SFX
+ *    9 = startled scream / panic chase SFX
+ *    8 = resident first sighting / blackout / fear SFX
  *    7 = reading lore notes / tapes / power on / level clear
- *    6 = map entry monologue / battery empty
+ *    6 = map entry monologue / battery empty / all fuses found
  *    5 = gameplay events (fuse, key, door, hide)
- *    4 = mid-map quiet monologue / locked door
- *    3 = panting after sprint / breath gasp
- *    2 = quiet hiding breath / relief sigh
+ *    4 = mid-map whisper / locked door / gasp / relief sigh
+ *    3 = panting after sprint
+ *    2 = quiet hiding breath
  */
 export const VOICE_CLIPS = [
-  // ===================== INTRO & ENDING =====================
+  // ===================== INTRO & ENDING (3) =====================
   {
     id: 'intro_start',
     category: 'intro',
     channel: 'dialogue',
     priority: 8,
     preset: 'narration',
-    tts: 'Kameranya... nyala. Aku cuma mau buktiin rumor soal The Hellroom di sekolah lamaku. Seharusnya aku nggak pernah masuk ke sini...',
-    sub: 'Kameranya nyala... seharusnya aku nggak pernah masuk ke sini...',
+    tts: '[whispers] Kameranya nyala. [sighs] Harusnya aku nggak ke sini.',
+    sub: 'Kameranya nyala... harusnya aku nggak masuk ke sini.',
   },
   {
     id: 'ending_normal',
@@ -69,8 +48,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 10,
     preset: 'narration',
-    tts: 'Hah... akhirnya kebuka... cuma cahaya putih. Nggak ada lagi yang ngikutin aku. Tapi... kenapa kameranya masih terus merekam?',
-    sub: 'Akhirnya kebuka... cuma cahaya putih. Tapi kenapa kameranya masih merekam?',
+    tts: '[sighs] Akhirnya kebuka, cuma cahaya putih. Kok masih ngerekam?',
+    sub: 'Akhirnya kebuka... cuma cahaya putih. Kok kameranya masih merekam?',
   },
   {
     id: 'ending_true',
@@ -78,19 +57,19 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 10,
     preset: 'narration',
-    tts: 'Keenam kaset itu... ternyata suaraku sendiri. Cahayanya padam... di luar cuma halaman sekolah pagi hari. Aku tinggalin kamera ini di sini. Semua sudah selesai.',
-    sub: 'Keenam kaset itu suaraku sendiri... di luar cuma halaman sekolah pagi hari. Semua sudah selesai.',
+    tts: '[sighs] Itu suaraku sendiri. Di luar sudah pagi, semua selesai.',
+    sub: 'Itu suaraku sendiri... di luar sudah pagi. Semua sudah selesai.',
   },
 
-  // ===================== MAP MONOLOGUES (BAB I - VI + JURANG) =====================
+  // ===================== MAP MONOLOGUES: BAB I - VI + JURANG (19) =====================
   {
     id: 'bab1_enter',
     category: 'map',
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Ini... SMA Wijayakusuma? Gelap banget... pintunya terkunci. Aku harus cari sekring buat nyalain pintu darurat.',
-    sub: 'Ini SMA Wijayakusuma? Gelap banget... aku harus cari sekring buat nyalain pintu darurat.',
+    tts: '[scared] Gelap banget... aku harus cari sekring pintu darurat.',
+    sub: 'Gelap banget... aku harus cari sekring pintu darurat.',
   },
   {
     id: 'bab1_mid',
@@ -98,8 +77,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Lorong ini... rasanya makin panjang. Bau asapnya masih kerasa...',
-    sub: 'Lorong ini rasanya makin panjang...',
+    tts: '[whispers] Lorong ini rasanya makin panjang.',
+    sub: 'Lorong sekolah ini... rasanya makin panjang.',
   },
   {
     id: 'bab1_resident',
@@ -107,8 +86,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Hah... apa itu yang merangkak?! Dia nggak punya mata... aku nggak boleh bersuara...',
-    sub: 'Apa itu yang merangkak?! Dia nggak punya mata... jangan bersuara...',
+    tts: '[scared] Apa itu merangkak?! Dia buta, jangan bersuara!',
+    sub: 'Apa itu yang merangkak?! Dia buta... jangan bersuara!',
   },
 
   {
@@ -117,8 +96,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Kenapa pintu darurat tadi malah nyambung ke blok sel tahanan...? Dingin banget di sini...',
-    sub: 'Kenapa pintu tadi malah nyambung ke blok sel tahanan? Dingin banget...',
+    tts: '[whispers] Kok nyambung ke sel tahanan? Dingin banget.',
+    sub: 'Kok nyambung ke sel tahanan...? Dingin banget.',
   },
   {
     id: 'bab2_mid',
@@ -126,8 +105,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Menara di tengah itu... rasanya kayak ada yang ngawasin dari atas...',
-    sub: 'Rasanya kayak ada yang ngawasin dari menara tengah...',
+    tts: '[whispers] Ada yang ngawasin dari menara tengah.',
+    sub: 'Kayaknya ada yang mengawasi dari menara tengah...',
   },
   {
     id: 'bab2_resident',
@@ -135,8 +114,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Ya Tuhan... di langit-langit! Kakinya kayak laba-laba... aku harus lari!',
-    sub: 'Ya Tuhan, di langit-langit! Kakinya kayak laba-laba!',
+    tts: '[scared] Di langit-langit! Kakinya laba-laba, lari!',
+    sub: 'Di langit-langit! Kakinya kayak laba-laba... lari!',
   },
 
   {
@@ -145,8 +124,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Rumah sakit...? Bau obatnya menyengat... dan di lantai bawah ada suara angin kayak di tengah hutan.',
-    sub: 'Rumah sakit...? Di lantai bawah ada suara angin kayak di hutan.',
+    tts: '[whispers] Rumah sakit? Di bawah ada suara angin hutan.',
+    sub: 'Rumah sakit...? Di bawah ada suara angin hutan.',
   },
   {
     id: 'bab3_mid',
@@ -154,8 +133,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Semua ranjangnya kosong... tapi tirainya gerak sendiri...',
-    sub: 'Ranjangnya kosong... tapi tirainya gerak sendiri...',
+    tts: '[whispers] Ranjangnya kosong, tirainya gerak sendiri.',
+    sub: 'Ranjangnya kosong... tapi tirainya gerak sendiri.',
   },
   {
     id: 'bab3_resident',
@@ -163,8 +142,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Dia diam waktu aku lihatin... jangan berkedip... jangan buang muka!',
-    sub: 'Dia diam waktu dilihat... jangan berkedip, jangan buang muka!',
+    tts: '[scared] Dia diam waktu dilihat, jangan berkedip!',
+    sub: 'Dia diam waktu dilihat... jangan berkedip!',
   },
 
   {
@@ -173,8 +152,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Mal kosong...? Musiknya pelan banget... dan lampunya pada mati satu per satu.',
-    sub: 'Mal kosong...? Lampunya pada mati satu per satu.',
+    tts: '[whispers] Mal kosong? Lampunya mati satu-satu.',
+    sub: 'Mal kosong...? Lampunya mati satu-satu.',
   },
   {
     id: 'bab4_mid',
@@ -182,8 +161,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Manekin-manekin itu... tadi nggak menghadap ke arahku kan...?',
-    sub: 'Manekin-manekin itu... tadi nggak menghadap ke arahku kan?',
+    tts: '[whispers] Manekin itu tadi nggak nengok ke sini kan?',
+    sub: 'Manekin itu... tadi nggak menengok ke sini kan?',
   },
   {
     id: 'bab4_resident',
@@ -191,8 +170,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Mata... banyak banget mata di gelap! Sorot senternya! Jangan keluar dari lampu!',
-    sub: 'Banyak mata di gelap! Sorot senternya, tetap di bawah cahaya!',
+    tts: '[scared] Banyak mata di gelap! Sorot pakai senter!',
+    sub: 'Banyak mata di gelap! Sorot pakai senter!',
   },
 
   {
@@ -201,8 +180,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Kolam renang putih... lima lantai, nggak ada jendela. Airnya dingin banget... langkahku pasti menggema.',
-    sub: 'Kolam renang putih lima lantai... langkahku pasti menggema di air.',
+    tts: '[whispers] Kolam putih semua, airnya pasti berisik.',
+    sub: 'Kolam putih semua... langkah di air pasti berisik.',
   },
   {
     id: 'bab5_mid',
@@ -210,8 +189,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Cuma suara tetesan air... sepi banget sampai bikin sesak...',
-    sub: 'Cuma suara tetesan air... sepi banget...',
+    tts: '[whispers] Nggak ada jendela, cuma tetesan air.',
+    sub: 'Nggak ada jendela... cuma suara tetesan air.',
   },
   {
     id: 'bab5_resident',
@@ -219,8 +198,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Apa itu?! Badannya panjang banget, wajahnya banyak... jangan masuk ke air!',
-    sub: 'Badannya panjang, wajahnya banyak... jangan masuk ke air!',
+    tts: '[scared] Wajahnya banyak banget, jangan masuk air!',
+    sub: 'Wajahnya banyak banget... jangan masuk ke air!',
   },
 
   {
@@ -229,8 +208,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Museum... penuh patung putih. Aku dengar bel sekolah dari jauh... ini pasti lantai terakhir.',
-    sub: 'Museum penuh patung putih... ini pasti lantai terakhir.',
+    tts: '[whispers] Museum patung, ada suara bel dari jauh.',
+    sub: 'Museum patung... aku dengar bel sekolah dari jauh.',
   },
   {
     id: 'bab6_mid',
@@ -238,8 +217,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Patung besar di tengah itu... kenapa rasanya selalu nengok ke arahku...',
-    sub: 'Patung besar di tengah itu rasanya selalu nengok ke arahku...',
+    tts: '[whispers] Patung itu selalu nengok ke arahku.',
+    sub: 'Patung tengah itu selalu menengok ke arahku...',
   },
   {
     id: 'bab6_resident',
@@ -247,8 +226,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Patung itu bergetar dan berderak...! Itu bukan patung... mundur!',
-    sub: 'Patung itu bergetar dan berderak! Itu bukan patung — mundur!',
+    tts: '[scared] Patungnya retak! Bukan patung, mundur!',
+    sub: 'Patungnya berderak! Itu bukan patung... mundur!',
   },
 
   {
@@ -257,19 +236,19 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'monologue',
-    tts: 'Lantai bawah lagi... tangganya nggak pernah naik. Cari sekring... nyalain listrik... terus keluar.',
-    sub: 'Lantai bawah lagi... cari sekring, nyalain listrik, terus keluar.',
+    tts: '[sighs] Turun lagi, cari sekring terus keluar.',
+    sub: 'Turun lagi... cari sekring, terus keluar.',
   },
 
-  // ===================== READING LORE NOTES (18 NOTES, BAB I - VI) =====================
+  // ===================== LORE NOTES: BAB I - VI (18) =====================
   {
     id: 'note_1_0',
     category: 'note',
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Daftar hadir... tiga puluh satu siswa hadir, pulang nol. Ada yang merangkak di lorong, kulitnya pucat dan wajahnya penuh gigi...',
-    sub: '"Hadir 31 siswa, pulang 0... ada yang merangkak di lorong, wajahnya penuh gigi."',
+    tts: '[whispers] Pulang nol, ada yang merangkak di lorong.',
+    sub: '"Hadir 31 siswa, pulang 0... ada yang merangkak di lorong."',
   },
   {
     id: 'note_1_1',
@@ -277,8 +256,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Pintu darurat butuh tiga sekring yang hilang... salah satunya di ruang terkunci. Kuncinya disembunyikan di salah satu kelas.',
-    sub: '"Tiga sekring hilang. Kuncinya disembunyikan di salah satu kelas."',
+    tts: '[whispers] Tiga sekring hilang, kuncinya di kelas.',
+    sub: '"Tiga sekring hilang. Kuncinya disembunyikan di kelas."',
   },
   {
     id: 'note_1_2',
@@ -286,8 +265,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Murid Pucat tidak punya mata, ia mendengar. Jongkok, jalan pelan, jangan berlari. Kalau dekat, lempar sesuatu ke arah lain.',
-    sub: '"Murid Pucat tidak punya mata, ia mendengar. Jongkok, jalan pelan."',
+    tts: '[whispers] Dia cuma mendengar. Jongkok, jangan lari.',
+    sub: '"Murid Pucat tidak punya mata, ia mendengar. Jongkok, jangan lari."',
   },
   {
     id: 'note_2_0',
@@ -295,8 +274,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Ada sesuatu bersarang di langit-langit... empat kaki manusia menekuk seperti laba-laba. Kalau dengar ia menjerit, lari jangan menoleh.',
-    sub: '"Empat kaki manusia seperti laba-laba... kalau dengar ia menjerit, lari."',
+    tts: '[whispers] Empat kaki di atas. Kalau menjerit, lari.',
+    sub: '"Empat kaki di langit-langit... kalau ia menjerit, lari."',
   },
   {
     id: 'note_2_1',
@@ -304,8 +283,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Saya tidak akan berkeliaran setelah bel... saya tidak akan bersuara di loker... saya tidak akan bernapas di loker...',
-    sub: '"Saya tidak akan bersuara di loker. Saya tidak akan bernapas di loker."',
+    tts: '[whispers] Jangan bersuara atau napas di loker.',
+    sub: '"Jangan bersuara di loker. Jangan bernapas di loker."',
   },
   {
     id: 'note_2_2',
@@ -313,8 +292,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Kalau ia kehilangan jejakmu, ia akan memeriksa loker terdekat. Tahan napas... hitung sampai langkahnya pergi.',
-    sub: '"Ia akan memeriksa loker terdekat. Tahan napas sampai langkahnya pergi."',
+    tts: '[whispers] Dia periksa loker terdekat, tahan napas.',
+    sub: '"Ia akan memeriksa loker terdekat. Tahan napas."',
   },
   {
     id: 'note_3_0',
@@ -322,8 +301,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Pasien tanpa nama... tidak bergerak selama diamati. Rahangnya terus melebar. Pagi ini ranjangnya kosong... ranjang perawat juga.',
-    sub: '"Tidak bergerak selama diamati. Ranjangnya kosong pagi ini."',
+    tts: '[whispers] Diam saat ditatap, tapi ranjangnya kosong.',
+    sub: '"Tidak bergerak selama diamati... pagi ini ranjangnya kosong."',
   },
   {
     id: 'note_3_1',
@@ -331,8 +310,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Saat ditatap ia diam. Saat lampu padam ia sudah di ujung ranjangmu. Senter dan mode malam membantu... lift sering berhenti di lantai yang salah.',
-    sub: '"Saat ditatap ia diam, saat lampu padam ia bergerak. Lift sering salah lantai."',
+    tts: '[whispers] Saat gelap dia mendekat, nyalain senter.',
+    sub: '"Saat lampu padam ia mendekat. Senter dan mode malam membantu."',
   },
   {
     id: 'note_3_2',
@@ -340,8 +319,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Bangsal Taman ditutup... pohon-pohon itu tumbuh dari ranjang pasien dalam satu malam. Jangan berpaling di antara pepohonan.',
-    sub: '"Pohon tumbuh dari ranjang pasien. Jangan berpaling di antara pepohonan."',
+    tts: '[whispers] Pohon dari ranjang pasien, jangan menoleh.',
+    sub: '"Pohon tumbuh dari ranjang pasien. Jangan berpaling."',
   },
   {
     id: 'note_4_0',
@@ -349,8 +328,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Di lantai tengah ada deretan toko yang sama, berulang-ulang... dan jangan naik eskalator di dalam Matahari, di atasnya tidak ada lantai.',
-    sub: '"Deretan toko yang berulang-ulang... jangan naik eskalator di dalam Matahari."',
+    tts: '[whispers] Tokonya berulang, jangan naik eskalator itu.',
+    sub: '"Deretan toko berulang... jangan naik eskalator di dalam Matahari."',
   },
   {
     id: 'note_4_1',
@@ -358,8 +337,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Sorotkan sentermu ke matanya... dia selalu mundur, tapi baterainya tidak pernah cukup. Jangan keluar dari cahaya lampu.',
-    sub: '"Sorotkan sentermu ke matanya. Jangan keluar dari cahaya lampu."',
+    tts: '[whispers] Sorot matanya, tetap di bawah lampu.',
+    sub: '"Sorotkan senter ke matanya. Jangan keluar dari cahaya lampu."',
   },
   {
     id: 'note_4_2',
@@ -367,7 +346,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Lampu akan dipadamkan secara bergilir... kalau semua lampu padam, Bayang bisa pergi ke mana saja.',
+    tts: '[whispers] Kalau gelap total, Bayang ada di mana-mana.',
     sub: '"Kalau semua lampu padam, Bayang bisa pergi ke mana saja."',
   },
   {
@@ -376,8 +355,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Dilarang berlari di tepi kolam, dilarang berteriak. Airnya setinggi lutut, tapi setiap langkah di air terdengar sampai ujung gedung.',
-    sub: '"Dilarang berlari di tepi kolam. Setiap langkah di air terdengar sampai ujung gedung."',
+    tts: '[whispers] Langkah di air kedengeran sampai ujung.',
+    sub: '"Setiap langkah di dalam air terdengar sampai ujung gedung."',
   },
   {
     id: 'note_5_1',
@@ -385,8 +364,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Dia punya banyak wajah, melihat ke segala arah. Matanya rabun, jadi jaga jarak, pakai dinding, dan jangan masuk air kalau dia dekat.',
-    sub: '"Ia punya banyak wajah, matanya rabun. Jaga jarak, jangan masuk air."',
+    tts: '[whispers] Matanya rabun, jaga jarak jangan ke air.',
+    sub: '"Matanya rabun. Jaga jarak, pakai dinding, jangan masuk air."',
   },
   {
     id: 'note_5_2',
@@ -394,8 +373,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Daftar absen renang... hadir empat belas, pulang kosong. Mereka tidak tenggelam... mereka hanya bergabung...',
-    sub: '"Hadir 14, pulang kosong. Mereka tidak tenggelam... mereka hanya bergabung."',
+    tts: '[whispers] Mereka nggak tenggelam, mereka bergabung.',
+    sub: '"Mereka tidak tenggelam... mereka hanya bergabung."',
   },
   {
     id: 'note_6_0',
@@ -403,8 +382,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Karya Siswa, The Hellroom, Teman Sekelas... bahan tidak diketahui. Jumlah patung di ruangan ini berbeda dari kemarin...',
-    sub: '"Teman Sekelas — bahan tidak diketahui. Jumlah patung berbeda dari kemarin."',
+    tts: '[whispers] Karya siswa, jumlah patungnya berubah.',
+    sub: '"Teman Sekelas — jumlah patung berbeda dari kemarin."',
   },
   {
     id: 'note_6_1',
@@ -412,8 +391,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Salah satu patung bukan patung. Kalau bergetar dan berderak, mundur dalam dua detik. Kalau pecah, langsung sembunyi dan jangan bersuara.',
-    sub: '"Kalau patung bergetar, mundur. Kalau pecah, langsung sembunyi dan diam."',
+    tts: '[whispers] Patung getar mundur, kalau pecah sembunyi.',
+    sub: '"Kalau patung bergetar, mundur. Kalau pecah, langsung sembunyi."',
   },
   {
     id: 'note_6_2',
@@ -421,19 +400,19 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'reading',
-    tts: 'Pintu darurat itu ada di sini... jangan berhenti merekam. Selama kamera merekam, kamu masih nyata.',
-    sub: '"Jangan berhenti merekam. Selama kamera merekam, kamu masih nyata."',
+    tts: '[whispers] Terus merekam, biar aku tetap nyata.',
+    sub: '"Selama kamera merekam, kamu masih nyata."',
   },
 
-  // ===================== SECRET VHS TAPES (6 TAPES) =====================
+  // ===================== SECRET VHS TAPES (6) =====================
   {
     id: 'tape_1',
     category: 'tape',
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: 'Kaset pertama... jamnya berhenti, lalu ada makhluk putih merangkak di lorong. Dimas nggak pernah kembali...',
-    sub: 'Kaset #1... jamnya berhenti, dan Dimas tidak pernah kembali.',
+    tts: '[whispers] Jamnya berhenti, Dimas nggak pernah balik.',
+    sub: 'Kaset #1... jam berhenti, dan Dimas tidak pernah kembali.',
   },
   {
     id: 'tape_2',
@@ -441,8 +420,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: 'Kaset kedua... empat kaki manusia di langit-langit sel, lalu jeritan perempuan memutus rekamannya...',
-    sub: 'Kaset #2... empat kaki manusia di langit-langit sel.',
+    tts: '[whispers] Ada kaki manusia di langit-langit sel.',
+    sub: 'Kaset #2... kaki manusia di langit-langit sel.',
   },
   {
     id: 'tape_3',
@@ -450,7 +429,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: 'Kaset ketiga... Rina menoleh waktu giliran jaga, lalu pohon tumbuh dari ranjangnya...',
+    tts: '[whispers] Rina menoleh, terus tumbuh pohon.',
     sub: 'Kaset #3... Rina menoleh, lalu pohon tumbuh dari ranjangnya.',
   },
   {
@@ -459,8 +438,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: 'Kaset keempat... ia berputar di mal yang sama sampai lampu padam dan titik-titik putih muncul di gelap...',
-    sub: 'Kaset #4... lampu padam dan titik-titik putih muncul di kegelapan.',
+    tts: '[whispers] Lampu mal padam, muncul mata di gelap.',
+    sub: 'Kaset #4... lampu padam dan muncul mata di kegelapan.',
   },
   {
     id: 'tape_5',
@@ -468,8 +447,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: 'Kaset kelima... di ujung kolam putih, makhluk panjang itu menoleh dengan semua wajahnya bersamaan...',
-    sub: 'Kaset #5... semua wajahnya menoleh bersamaan di ujung kolam.',
+    tts: '[whispers] Semua wajah di kolam menoleh barengan.',
+    sub: 'Kaset #5... semua wajahnya menoleh bersamaan.',
   },
   {
     id: 'tape_6',
@@ -477,19 +456,19 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'scared',
-    tts: 'Kaset keenam... suara pemilik kameranya... kenapa mirip suaraku sendiri? Katanya pintu darurat itu muter ke awal...',
-    sub: 'Kaset #6... kenapa suara pemilik kameranya mirip suaraku sendiri?!',
+    tts: '[scared] Suara di kaset ini mirip suaraku sendiri!',
+    sub: 'Kaset #6... kenapa suaranya mirip suaraku sendiri?!',
   },
 
-  // ===================== GAMEPLAY EVENTS (SHORT & GLOOMY) =====================
+  // ===================== GAMEPLAY EVENTS (16) =====================
   {
     id: 'pickup_fuse_1',
     category: 'event',
     channel: 'dialogue',
     priority: 5,
     preset: 'whisper',
-    tts: 'Dapat satu sekring... masih kurang.',
-    sub: 'Dapat satu sekring...',
+    tts: '[whispers] Dapat sekring.',
+    sub: 'Dapat sekring...',
   },
   {
     id: 'pickup_fuse_last',
@@ -497,7 +476,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'whisper',
-    tts: 'Sekringnya lengkap... sekarang balik ke kotak panel.',
+    tts: '[whispers] Sekring lengkap, balik ke panel.',
     sub: 'Sekring lengkap... balik ke kotak panel.',
   },
   {
@@ -506,7 +485,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'whisper',
-    tts: 'Kunci... mungkin buat pintu yang terkunci tadi.',
+    tts: '[whispers] Dapat kunci ruangan.',
     sub: 'Kunci ditemukan...',
   },
   {
@@ -515,7 +494,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Terkunci... harus cari kuncinya.',
+    tts: '[whispers] Terkunci, cari kunci dulu.',
     sub: 'Terkunci...',
   },
   {
@@ -524,7 +503,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'whisper',
-    tts: 'Kebuka... pelan-pelan...',
+    tts: '[whispers] Kebuka, pelan-pelan.',
     sub: 'Pintu terbuka...',
   },
   {
@@ -533,7 +512,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'whisper',
-    tts: 'Ayo masuk... jangan berisik...',
+    tts: '[whispers] Ayo masuk, jangan berisik.',
     sub: 'Memasang sekring...',
   },
   {
@@ -542,7 +521,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'scared',
-    tts: 'Listriknya nyala! Cepat ke pintu darurat sebelum dia datang!',
+    tts: '[scared] Listrik nyala! Cepat ke pintu darurat!',
     sub: 'Listrik menyala! Cepat ke pintu darurat!',
   },
   {
@@ -551,8 +530,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 4,
     preset: 'whisper',
-    tts: 'Nggak ada listrik... harus pasang sekring dulu.',
-    sub: 'Tidak ada listrik. Pasang sekring dulu.',
+    tts: '[whispers] Mati, pasang sekring dulu.',
+    sub: 'Belum ada listrik. Pasang sekring dulu.',
   },
   {
     id: 'battery_low',
@@ -560,7 +539,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'scared',
-    tts: 'Baterai kameraku hampir habis...',
+    tts: '[whispers] Baterainya tinggal dikit.',
     sub: 'Baterai kamera hampir habis...',
   },
   {
@@ -569,8 +548,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'scared',
-    tts: 'Baterainya habis... gelap banget...',
-    sub: 'Baterai habis... gelap banget...',
+    tts: '[scared] Baterainya habis, gelap banget.',
+    sub: 'Baterai habis... gelap banget.',
   },
   {
     id: 'blackout',
@@ -578,7 +557,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 8,
     preset: 'scared',
-    tts: 'Hah?! Lampunya mati semua!',
+    tts: '[scared] Lampunya mati semua!',
     sub: 'Lampunya mati semua!',
   },
   {
@@ -587,8 +566,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'whisper',
-    tts: 'Ssst... diam... jangan gerak...',
-    sub: 'Ssst... diam...',
+    tts: '[whispers] Ssst, jangan bersuara.',
+    sub: 'Ssst... jangan bersuara.',
   },
   {
     id: 'loop_mall',
@@ -596,8 +575,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'scared',
-    tts: 'Tunggu... aku kan baru lewat sini? Lorongnya muter balik...',
-    sub: 'Lorong ini berulang...',
+    tts: '[whispers] Kok lorongnya muter balik?',
+    sub: 'Lorong ini berulang lagi...',
   },
   {
     id: 'lift_wrong',
@@ -605,7 +584,7 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 5,
     preset: 'scared',
-    tts: 'Aku nggak pencet lantai ini... kenapa berhenti di sini?',
+    tts: '[whispers] Aku nggak pencet lantai ini.',
     sub: 'Lift berhenti di lantai yang salah...',
   },
   {
@@ -614,8 +593,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 6,
     preset: 'scared',
-    tts: 'Barusan ada yang berdiri di sana... kok hilang?!',
-    sub: 'Barusan ada yang berdiri di sana...',
+    tts: '[scared] Tadi ada orang, kok hilang?!',
+    sub: 'Tadi ada orang di sana... kok hilang?!',
   },
   {
     id: 'level_clear',
@@ -623,19 +602,21 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'narration',
-    tts: 'Hah... akhirnya bisa lewat pintu ini...',
-    sub: 'Akhirnya bisa lewat pintu ini...',
+    tts: '[sighs] Akhirnya kebuka.',
+    sub: 'Akhirnya terbuka...',
   },
 
-  // ===================== PURE HORROR VOCAL SFX (NO DIALOGUE) =====================
-  // Soft shaky hiding breath
+  // ===================== 18 REAL HUMAN ACOUSTIC FOLEY VOCAL SFX =====================
+  // Generated via ElevenLabs /v1/sound-generation (sfxPrompt + sfxDuration) — ZERO TTS reading!
   {
     id: 'breath_calm_1',
     category: 'breath',
     channel: 'breath',
     priority: 2,
-    preset: 'breath_sfx',
-    tts: 'Hhhh... huhhhhh... hhhh... huhhhh...',
+    isSfx: true,
+    sfxDuration: 2.4,
+    sfxPrompt: 'Quiet tense shaky breathing of a scared 18 year old teenage girl hiding in a closet trying to stay silent, soft nasal and mouth breaths, close mic dry foley, no music no reverb',
+    tts: '',
     sub: '(napas gemetar pelan)',
   },
   {
@@ -643,39 +624,43 @@ export const VOICE_CLIPS = [
     category: 'breath',
     channel: 'breath',
     priority: 2,
-    preset: 'breath_sfx',
-    tts: 'Hhh... haaah... hhh... huhhh...',
-    sub: '(mengatur napas)',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Soft slow trembling inhale and exhale of a nervous young teenage girl hiding in the dark, realistic human breath foley, dry close mic, no music no words',
+    tts: '',
+    sub: '(menahan napas pelan)',
   },
-
-  // Desperate gasp when holding breath runs out
   {
     id: 'breath_gasp_1',
     category: 'breath',
     channel: 'breath',
     priority: 4,
-    preset: 'gasp_sfx',
-    tts: 'HAAAAH!! Ah... ah... ah... huhhh...',
-    sub: '(terengah keras)',
+    isSfx: true,
+    sfxDuration: 2.0,
+    sfxPrompt: 'Sudden loud desperate gasp for air by a young teenage girl who held her breath too long, followed by two quick breaths, realistic human vocal foley, dry close mic no music',
+    tts: '',
+    sub: '(tersengal kehabisan napas)',
   },
   {
     id: 'breath_gasp_2',
     category: 'breath',
     channel: 'breath',
     priority: 4,
-    preset: 'gasp_sfx',
-    tts: 'Khhh—HAAAH!! Hah... hah... ah...',
-    sub: '(napas habis)',
+    isSfx: true,
+    sfxDuration: 2.0,
+    sfxPrompt: 'Sharp air-starved inhale gasp and quick ragged exhale of an 18 year old girl running out of breath, realistic dry close mic human foley, no music no words',
+    tts: '',
+    sub: '(terengah keras)',
   },
-
-  // Heavy panting after sprinting / exhausted (pure breath SFX)
   {
     id: 'pant_1',
     category: 'pant',
     channel: 'breath',
     priority: 3,
-    preset: 'pant_sfx',
-    tts: 'Hah... hah... hah... huhhhhh...',
+    isSfx: true,
+    sfxDuration: 2.8,
+    sfxPrompt: 'Fast rhythmic repeated panting breaths, teenage girl gasping in and out rapidly 5 times after running, exhausted breathing foley, close mic dry no reverb no music',
+    tts: '',
     sub: '(terengah-engah)',
   },
   {
@@ -683,8 +668,10 @@ export const VOICE_CLIPS = [
     category: 'pant',
     channel: 'breath',
     priority: 3,
-    preset: 'pant_sfx',
-    tts: 'Ah... ah... ah... ah... huhhhh...',
+    isSfx: true,
+    sfxDuration: 2.6,
+    sfxPrompt: 'Exhausted 18 year old girl heavy rapid out-of-breath panting after sprinting, 4 quick ragged inhales and exhales, realistic human foley, dry close mic no music',
+    tts: '',
     sub: '(napas memburu)',
   },
   {
@@ -692,57 +679,65 @@ export const VOICE_CLIPS = [
     category: 'pant',
     channel: 'breath',
     priority: 3,
-    preset: 'pant_sfx',
-    tts: 'Hhh... haah... hah... huhhhhh...',
+    isSfx: true,
+    sfxDuration: 2.6,
+    sfxPrompt: 'Breathless young woman heavy tired panting in and out rapidly after running hard, realistic dry close mic breathing foley, no music no words',
+    tts: '',
     sub: '(terengah-engah)',
   },
-
-  // Startled scream / jumpscare / caught by monster (pure raw horror vocal SFX!)
   {
     id: 'scare_1',
     category: 'scare',
     channel: 'dialogue',
     priority: 10,
-    preset: 'scare_sfx',
-    tts: 'AAAAAHHH!! Haaah!!',
-    sub: '(menjerit kaget)',
+    isSfx: true,
+    sfxDuration: 1.8,
+    sfxPrompt: 'Solo human vocal foley only, no music, no monster sound: terrified 18 year old teenage girl sudden sharp startled horror scream and gasp, dry close mic',
+    tts: '',
+    sub: '(menjerit ketakutan)',
   },
   {
     id: 'scare_2',
     category: 'scare',
     channel: 'dialogue',
     priority: 10,
-    preset: 'scare_sfx',
-    tts: 'HIIIIIH!! AAAAAHH!!',
-    sub: '(teriak ketakutan)',
+    isSfx: true,
+    sfxDuration: 1.8,
+    sfxPrompt: 'Terrified teenage girl short piercing horror shriek when suddenly grabbed in the dark, realistic human female scream foley, dry close mic, no music no background noise',
+    tts: '',
+    sub: '(teriak histeris)',
   },
   {
     id: 'scare_3',
     category: 'scare',
     channel: 'dialogue',
     priority: 10,
-    preset: 'scare_sfx',
-    tts: 'AAAH!! Hhh—AAAAAHH!!',
-    sub: '(menjerit)',
+    isSfx: true,
+    sfxDuration: 1.7,
+    sfxPrompt: 'Young 18 year old girl raw panicked startled scream of terror, single sharp female shriek, dry close mic foley, no music no reverb',
+    tts: '',
+    sub: '(menjerit kaget)',
   },
   {
     id: 'scare_4',
     category: 'scare',
     channel: 'dialogue',
     priority: 8,
-    preset: 'scare_sfx',
-    tts: 'Haaah!! Hhh... ah...',
+    isSfx: true,
+    sfxDuration: 1.4,
+    sfxPrompt: 'Startled teenage girl sharp frightened inhale gasp in shock, short sudden jump-scare breath catch, dry close mic human foley, no music no words',
+    tts: '',
     sub: '(tersentak kaget)',
   },
-
-  // Chased / enemy close — panicked hyperventilating & whimpers (pure vocal SFX!)
   {
     id: 'fear_1',
     category: 'fear',
     channel: 'dialogue',
     priority: 8,
-    preset: 'fear_sfx',
-    tts: 'Ah, ah, ah, ah—haaah... hhh...',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Startled 18 year old girl sharp frightened inhale gasp followed by 3 quick ragged out-of-breath exhales while running away, realistic dry close mic foley, no crying no music',
+    tts: '',
     sub: '(napas panik)',
   },
   {
@@ -750,17 +745,21 @@ export const VOICE_CLIPS = [
     category: 'fear',
     channel: 'dialogue',
     priority: 9,
-    preset: 'fear_sfx',
-    tts: 'Aaaah—ah, ah, ah, ah... huhhhh!!',
-    sub: '(panik berlari)',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Terrified teenage girl short startled yelp followed by fast panicked running breaths, realistic horror game vocal foley, dry close mic, no music no laughter',
+    tts: '',
+    sub: '(panik dikejar)',
   },
   {
     id: 'fear_3',
     category: 'fear',
     channel: 'dialogue',
     priority: 7,
-    preset: 'fear_sfx',
-    tts: 'Hhh... ngggh... hhh... ah, ah...',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Scared teenage girl trembling shaky uneven breaths while hiding in terror, muffled frightened breathing foley, dry close mic, no music no words',
+    tts: '',
     sub: '(gemetar ketakutan)',
   },
   {
@@ -768,19 +767,21 @@ export const VOICE_CLIPS = [
     category: 'fear',
     channel: 'dialogue',
     priority: 7,
-    preset: 'fear_sfx',
-    tts: 'Haaah... ah, ah... huhhh... hhh...',
-    sub: '(terisak pelan)',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Muffled terrified breathing of a young woman covering her mouth with her hand while hiding in the dark, tense quiet nasal inhales and exhales, dry close mic foley, no crying no music',
+    tts: '',
+    sub: '(napas tegang)',
   },
-
-  // Relief exhale after escaping a chase (pure vocal sigh SFX!)
   {
     id: 'relief_1',
     category: 'relief',
     channel: 'breath',
     priority: 4,
-    preset: 'relief_sfx',
-    tts: 'Huhhhhhhh... haaah... hhh...',
+    isSfx: true,
+    sfxDuration: 2.4,
+    sfxPrompt: '18 year old young girl long shaky exhale sigh of relief after escaping danger, realistic close mic human breath foley, no music no words',
+    tts: '',
     sub: '(menghela napas lega)',
   },
   {
@@ -788,8 +789,10 @@ export const VOICE_CLIPS = [
     category: 'relief',
     channel: 'breath',
     priority: 4,
-    preset: 'relief_sfx',
-    tts: 'Haaahhh... huhhhhh...',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Tired teenage girl deep trembling sigh out of breath in relief, soft human exhale foley, dry close mic, no music no words',
+    tts: '',
     sub: '(napas lega gemetar)',
   },
   {
@@ -797,8 +800,10 @@ export const VOICE_CLIPS = [
     category: 'relief',
     channel: 'breath',
     priority: 4,
-    preset: 'relief_sfx',
-    tts: 'Fuhhhhhh... hhh... haah...',
+    isSfx: true,
+    sfxDuration: 2.2,
+    sfxPrompt: 'Young woman quiet shaky breath out sighing in relief in a quiet room, realistic close mic human breath foley, no music no words',
+    tts: '',
     sub: '(menghela napas)',
   },
 ];

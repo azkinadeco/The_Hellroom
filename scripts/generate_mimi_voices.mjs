@@ -1,24 +1,26 @@
 #!/usr/bin/env node
 /**
- * Batch voice generator for The Hellroom protagonist (18yo SMA graduate).
- * Uses Voice Lab configuration + ElevenLabs Multilingual v2 ONLY with voice "Mimi"
- * (voice_id: zrHiDhphv9ZnVXBqCLjz). Strictly NO fallback to other voices/engines.
+ * Studio-grade Horror Voiceover & Real Human Vocal Foley Generator for The Hellroom
+ * - Spoken lines (62): ElevenLabs v3 (`eleven_v3`, language_code: 'id') + Voice "Jessica"
+ *   (cgSgspJ2msm6clMCkdW9 — 18-year-old young female) with [whispers]/[scared]/[sighs] acting tags.
+ * - Vocal SFX (18): ElevenLabs Sound Effects API (`/v1/sound-generation`) — 100% real acoustic
+ *   human breathing, panting, gasping, and horror screams (ZERO TTS letter reading!).
  *
  * Usage:
- *   ELEVENLABS_API_KEY=sk_... node scripts/generate_mimi_voices.mjs
- *   # or save ELEVENLABS_API_KEY in "/Users/apple/Documents/CODING/Voice Lab/.env.local"
- *   # or in Voice Lab Settings -> ElevenLabs API Key, then run:
- *   node scripts/generate_mimi_voices.mjs
- *
- * Options:
- *   --force       Regenerate clips even if MP3 already exists
- *   --only=id1,id2  Only generate specific clip IDs
- *   --dry-run     Print clip list and character count without calling API
+ *   node scripts/generate_mimi_voices.mjs --force --skip=pant_1,scare_1,relief_1
+ *   node scripts/generate_mimi_voices.mjs --only=scare_2,fear_1 --force
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VOICE_CLIPS, VOICE_PRESETS, MIMI_VOICE_ID, MIMI_AUDIO_DIR } from '../src/voice-script.js';
+import {
+  VOICE_CLIPS,
+  VOICE_PRESETS,
+  MIMI_VOICE_ID,
+  VOICE_ENGINE,
+  VOICE_LANG,
+  MIMI_AUDIO_DIR,
+} from '../src/voice-script.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -30,6 +32,8 @@ const FORCE = args.includes('--force');
 const DRY_RUN = args.includes('--dry-run');
 const onlyArg = args.find((a) => a.startsWith('--only='));
 const ONLY = onlyArg ? new Set(onlyArg.slice(7).split(',').map((s) => s.trim()).filter(Boolean)) : null;
+const skipArg = args.find((a) => a.startsWith('--skip='));
+const SKIP = skipArg ? new Set(skipArg.slice(7).split(',').map((s) => s.trim()).filter(Boolean)) : new Set();
 
 function readEnvFileKey(filePath, keyName) {
   try {
@@ -37,9 +41,7 @@ function readEnvFileKey(filePath, keyName) {
     const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
     for (const line of lines) {
       const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-      if (m && m[1] === keyName) {
-        return m[2].replace(/^['"]|['"]$/g, '').trim();
-      }
+      if (m && m[1] === keyName) return m[2].replace(/^['"]|['"]$/g, '').trim();
     }
   } catch {}
   return '';
@@ -76,8 +78,8 @@ async function checkQuota(apiKey) {
   return { used, limit, remaining: Math.max(0, limit - used), tier: data.tier || 'unknown' };
 }
 
-async function synthesizeMimi(apiKey, clip) {
-  const preset = VOICE_PRESETS[clip.preset] || VOICE_PRESETS.monologue;
+async function synthesizeV3Dialogue(apiKey, clip) {
+  const preset = VOICE_PRESETS[clip.preset] || VOICE_PRESETS.whisper;
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${MIMI_VOICE_ID}`, {
     method: 'POST',
     headers: {
@@ -87,86 +89,102 @@ async function synthesizeMimi(apiKey, clip) {
     },
     body: JSON.stringify({
       text: clip.tts,
-      model_id: 'eleven_multilingual_v2',
+      model_id: VOICE_ENGINE,
+      language_code: VOICE_LANG,
       voice_settings: {
         stability: preset.stability,
-        similarity_boost: preset.similarity_boost,
-        style: preset.style,
-        use_speaker_boost: true,
       },
     }),
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    throw new Error(`TTS HTTP ${res.status}: ${errText.slice(0, 200)}`);
   }
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 256) throw new Error('ElevenLabs returned empty audio buffer');
+  if (buf.length < 256) throw new Error('ElevenLabs v3 returned empty audio buffer');
+  return buf;
+}
+
+async function synthesizeRealVocalFoley(apiKey, clip) {
+  const res = await fetch('https://api.elevenlabs.io/v1/sound-generation', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'audio/mpeg',
+      'xi-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      text: clip.sfxPrompt,
+      duration_seconds: clip.sfxDuration || 2.0,
+      prompt_influence: 0.78,
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`SFX HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 256) throw new Error('ElevenLabs SFX returned empty audio buffer');
   return buf;
 }
 
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const targets = VOICE_CLIPS.filter((c) => !ONLY || ONLY.has(c.id));
+  const targets = VOICE_CLIPS.filter((c) => (!ONLY || ONLY.has(c.id)) && !SKIP.has(c.id));
   const pending = targets.filter((c) => FORCE || !fs.existsSync(path.join(OUT_DIR, `${c.id}.mp3`)));
-  const totalChars = pending.reduce((sum, c) => sum + c.tts.length, 0);
 
-  console.log(`The Hellroom — ElevenLabs Horror Voice Generator`);
-  console.log(`Voice: Lily Somber Horror (${MIMI_VOICE_ID}) · Model: eleven_multilingual_v2`);
-  console.log(`Output: ${OUT_DIR}`);
-  console.log(`Clips: ${pending.length} to generate / ${targets.length} total (${totalChars} chars)`);
+  // Generate real vocal SFX FIRST (highest perceptual impact), then spoken dialogue
+  pending.sort((a, b) => (b.isSfx ? 1 : 0) - (a.isSfx ? 1 : 0));
+
+  const dlgChars = pending.filter((c) => !c.isSfx).reduce((sum, c) => sum + c.tts.length, 0);
+  const sfxCount = pending.filter((c) => c.isSfx).length;
+
+  console.log(`The Hellroom — ElevenLabs v3 18yo Horror + Real Vocal Foley Generator`);
+  console.log(`Dialogue: Jessica 18yo (${MIMI_VOICE_ID}) · Model: ${VOICE_ENGINE} (lang=${VOICE_LANG})`);
+  console.log(`Vocal SFX: ElevenLabs /v1/sound-generation (${sfxCount} real human foley clips)`);
+  console.log(`Pending: ${pending.length} clips (${dlgChars} dialogue chars + ${sfxCount} foley SFX)`);
 
   if (DRY_RUN) {
-    for (const c of pending) console.log(`  - [${c.category}] ${c.id} (${c.tts.length} chars): ${c.tts}`);
-    return;
-  }
-
-  if (pending.length === 0) {
-    console.log('All clips already exist! Use --force to regenerate.');
+    for (const c of pending) console.log(`  - [${c.isSfx ? 'SFX' : 'V3'}] ${c.id}: ${c.isSfx ? c.sfxPrompt : c.tts}`);
     return;
   }
 
   const apiKey = resolveElevenLabsKey();
   if (!apiKey) {
-    console.error('\nERROR: ELEVENLABS_API_KEY not found!');
-    console.error('Checked:');
-    console.error('  1. process.env.ELEVENLABS_API_KEY');
-    console.error(`  2. ${path.join(VOICELAB_DIR, '.env.local')}`);
-    console.error(`  3. ${path.join(VOICELAB_DIR, 'data', 'db.json')} (settings.elevenLabsApiKey)`);
-    console.error('\nStrict mode: will NOT fallback to any other TTS engine or voice.');
+    console.error('ERROR: ELEVENLABS_API_KEY not found!');
     process.exit(1);
   }
 
   const quota = await checkQuota(apiKey);
   console.log(`ElevenLabs Quota (${quota.tier}): ${quota.used}/${quota.limit} used (${quota.remaining} remaining)`);
-  if (quota.remaining < totalChars) {
-    console.warn(`WARNING: Remaining quota (${quota.remaining}) is less than needed (${totalChars} chars). Will generate as many as quota allows.`);
-  }
 
   let ok = 0;
   let failed = 0;
   for (let i = 0; i < pending.length; i++) {
     const clip = pending[i];
     const outPath = path.join(OUT_DIR, `${clip.id}.mp3`);
-    process.stdout.write(`[${i + 1}/${pending.length}] ${clip.id} (${clip.tts.length}c)... `);
+    process.stdout.write(`[${i + 1}/${pending.length}] ${clip.isSfx ? 'SFX' : 'V3 '} ${clip.id}... `);
     try {
-      const buf = await synthesizeMimi(apiKey, clip);
+      const buf = clip.isSfx
+        ? await synthesizeRealVocalFoley(apiKey, clip)
+        : await synthesizeV3Dialogue(apiKey, clip);
       fs.writeFileSync(outPath, buf);
       ok++;
       console.log(`OK (${(buf.length / 1024).toFixed(1)} KB)`);
     } catch (err) {
       failed++;
       console.log(`FAIL: ${err.message}`);
-      if (String(err.message).includes('401') || String(err.message).includes('402') || String(err.message).includes('quota')) {
+      if (String(err.message).includes('401') || String(err.message).includes('402') || String(err.message).includes('quota_exceeded')) {
         console.error('Stopping early due to auth/quota error.');
         break;
       }
     }
-    // Gentle pacing to avoid rate limiting
     await new Promise((r) => setTimeout(r, 250));
   }
 
-  console.log(`\nDone! Generated: ${ok}, Failed: ${failed}, Total existing: ${VOICE_CLIPS.filter((c) => fs.existsSync(path.join(OUT_DIR, `${c.id}.mp3`))).length}/${VOICE_CLIPS.length}`);
+  const afterQuota = await checkQuota(apiKey).catch(() => null);
+  if (afterQuota) console.log(`Quota remaining after run: ${afterQuota.remaining}/${afterQuota.limit}`);
+  console.log(`Done! Generated: ${ok}, Failed: ${failed}, Total existing: ${VOICE_CLIPS.filter((c) => fs.existsSync(path.join(OUT_DIR, `${c.id}.mp3`))).length}/${VOICE_CLIPS.length}`);
 }
 
 main().catch((err) => {
