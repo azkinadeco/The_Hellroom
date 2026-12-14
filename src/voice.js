@@ -1,36 +1,61 @@
-// In-game Protagonist Voiceover & Vocal System (Mimi — ElevenLabs)
-// Two non-overlapping channels: 'dialogue' (monologues, notes, tapes, reactions)
-// and 'breath' (breathing, panting, gasping). Paired with WCAG subtitle bar (#hud-voice-subtitle).
+// In-game Protagonist Voiceover & Vocal System (ElevenLabs Jessica — Multilingual v2)
+// Routes through the game's unlocked WebAudio AudioContext (audio.ctx) so delayed monologues,
+// note readings, breathing, panting & scares NEVER get blocked by browser autoplay policies.
+// Two non-overlapping channels: 'dialogue' and 'breath', paired with WCAG #hud-voice-subtitle.
 import { VOICE_BY_ID, MIMI_AUDIO_DIR } from './voice-script.js';
 
 export class VoiceManager {
-  constructor() {
+  constructor(audioEngine = null) {
+    this.audioEngine = audioEngine;
     this.enabled = true;
     this.subtitles = true;
     this.masterVol = 0.8;
     this.voiceVol = 1.0;
     this.channels = {
-      dialogue: { audio: null, clip: null, priority: 0, endAt: 0 },
-      breath:   { audio: null, clip: null, priority: 0, endAt: 0 },
+      dialogue: { src: null, gain: null, htmlAudio: null, clip: null, priority: 0, token: 0 },
+      breath:   { src: null, gain: null, htmlAudio: null, clip: null, priority: 0, token: 0 },
     };
+    this.bufferCache = new Map();   // id -> Promise<AudioBuffer | null>
     this.cooldowns = new Map();     // key -> timestamp (ms)
     this.playedOnce = new Set();    // per-level one-shot memory
-    this.missing = new Set();       // clips whose MP3 is not generated yet
+    this.pendingTimers = new Set(); // active setTimeout handles
     this.subEl = null;
     this.subTimer = null;
     this.paused = false;
+    this._tokenSeq = 1;
   }
 
   init() {
     this.subEl = document.getElementById('hud-voice-subtitle');
   }
 
+  _ctx() {
+    const a = this.audioEngine;
+    if (!a) return null;
+    if (!a.ctx) {
+      try { a.init(); } catch {}
+    }
+    if (a.ctx && a.ctx.state === 'suspended' && !this.paused) {
+      a.ctx.resume().catch(() => {});
+    }
+    return a.ctx || null;
+  }
+
+  _dest(ctx) {
+    const a = this.audioEngine;
+    return (a && a.master) ? a.master : ctx.destination;
+  }
+
   setVolume(master, voice = this.voiceVol) {
     this.masterVol = Math.max(0, Math.min(1, master));
     this.voiceVol = Math.max(0, Math.min(1, voice));
-    const v = this._effectiveVol();
-    for (const ch of Object.values(this.channels)) {
-      if (ch.audio) ch.audio.volume = v;
+    for (const [name, ch] of Object.entries(this.channels)) {
+      if (ch.gain && this.audioEngine?.ctx) {
+        ch.gain.gain.setTargetAtTime(this._webGain(name), this.audioEngine.ctx.currentTime, 0.05);
+      }
+      if (ch.htmlAudio) {
+        ch.htmlAudio.volume = this._htmlVol(name);
+      }
     }
   }
 
@@ -44,13 +69,27 @@ export class VoiceManager {
     if (!this.subtitles) this.hideSubtitle();
   }
 
+  clearTimers() {
+    for (const t of this.pendingTimers) clearTimeout(t);
+    this.pendingTimers.clear();
+  }
+
   resetLevel() {
+    this.paused = false;
     this.playedOnce.clear();
+    this.cooldowns.clear();
+    this.clearTimers();
     this.stopAll();
   }
 
-  _effectiveVol(channel = 'dialogue') {
-    const base = channel === 'breath' ? 0.78 : 0.96;
+  _webGain(channel = 'dialogue') {
+    // Routed into audio.master (which already applies masterVol + dynamics compressor)
+    const base = channel === 'breath' ? 0.95 : 1.35;
+    return Math.max(0, Math.min(2.0, this.voiceVol * base));
+  }
+
+  _htmlVol(channel = 'dialogue') {
+    const base = channel === 'breath' ? 0.85 : 1.0;
     return Math.max(0, Math.min(1, this.masterVol * this.voiceVol * base));
   }
 
@@ -62,7 +101,7 @@ export class VoiceManager {
     this.subEl.textContent = text;
     this.subEl.classList.toggle('breath', !!isBreath);
     this.subEl.classList.add('show');
-    this.subTimer = setTimeout(() => this.hideSubtitle(), Math.max(1600, durMs));
+    this.subTimer = setTimeout(() => this.hideSubtitle(), Math.max(1800, durMs));
   }
 
   hideSubtitle() {
@@ -73,17 +112,27 @@ export class VoiceManager {
   stopChannel(channelName) {
     const ch = this.channels[channelName];
     if (!ch) return;
-    if (ch.audio) {
-      try { ch.audio.pause(); ch.audio.currentTime = 0; } catch {}
+    ch.token = ++this._tokenSeq;
+    if (ch.src) {
+      try { ch.src.onended = null; ch.src.stop(); ch.src.disconnect(); } catch {}
     }
-    ch.audio = null;
+    if (ch.gain) {
+      try { ch.gain.disconnect(); } catch {}
+    }
+    if (ch.htmlAudio) {
+      try { ch.htmlAudio.pause(); ch.htmlAudio.currentTime = 0; } catch {}
+    }
+    ch.src = null;
+    ch.gain = null;
+    ch.htmlAudio = null;
     ch.clip = null;
     ch.priority = 0;
-    ch.endAt = 0;
     if (channelName === 'dialogue') this.hideSubtitle();
   }
 
   stopAll() {
+    this.paused = false;
+    this.clearTimers();
     this.stopChannel('dialogue');
     this.stopChannel('breath');
     this.hideSubtitle();
@@ -91,20 +140,55 @@ export class VoiceManager {
 
   pause() {
     this.paused = true;
+    // WebAudio AudioContext is suspended by audio.suspend(); also pause any fallback HTMLAudio
     for (const ch of Object.values(this.channels)) {
-      if (ch.audio && !ch.audio.paused) {
-        try { ch.audio.pause(); } catch {}
+      if (ch.htmlAudio && !ch.htmlAudio.paused) {
+        try { ch.htmlAudio.pause(); } catch {}
       }
     }
   }
 
   resume() {
     this.paused = false;
+    const ctx = this.audioEngine?.ctx;
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
     for (const ch of Object.values(this.channels)) {
-      if (ch.audio && ch.audio.paused && ch.clip) {
-        ch.audio.play().catch(() => {});
+      if (ch.htmlAudio && ch.htmlAudio.paused && ch.clip) {
+        ch.htmlAudio.play().catch(() => {});
       }
     }
+  }
+
+  _loadBuffer(id, ctx) {
+    if (this.bufferCache.has(id)) return this.bufferCache.get(id);
+    const url = `${MIMI_AUDIO_DIR}/${id}.mp3`;
+    const p = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => ctx.decodeAudioData(arr.slice(0)))
+      .catch((err) => {
+        console.warn(`[Voice] Failed to load ${url}:`, err);
+        this.bufferCache.delete(id);
+        return null;
+      });
+    this.bufferCache.set(id, p);
+    return p;
+  }
+
+  preload(ids = []) {
+    const ctx = this._ctx();
+    if (!ctx) return;
+    for (const id of ids) {
+      if (VOICE_BY_ID[id]) this._loadBuffer(id, ctx);
+    }
+  }
+
+  _isChannelBusy(ch) {
+    if (ch.src) return true;
+    if (ch.htmlAudio && !ch.htmlAudio.paused && !ch.htmlAudio.ended) return true;
+    return false;
   }
 
   /**
@@ -123,65 +207,107 @@ export class VoiceManager {
     const catKey = 'cat:' + clip.category;
     if (opts.categoryCooldown && (this.cooldowns.get(catKey) || 0) > now) return false;
 
-    const ch = this.channels[clip.channel] || this.channels.dialogue;
-    const isPlaying = ch.audio && !ch.audio.paused && !ch.audio.ended;
-    if (isPlaying && clip.priority < ch.priority) return false;
+    const chName = clip.channel === 'breath' ? 'breath' : 'dialogue';
+    const ch = this.channels[chName];
+    if (this._isChannelBusy(ch) && clip.priority < ch.priority) return false;
 
     if (opts.once) this.playedOnce.add(id);
     if (opts.cooldown) this.cooldowns.set(id, now + opts.cooldown * 1000);
     if (opts.categoryCooldown) this.cooldowns.set(catKey, now + opts.categoryCooldown * 1000);
 
-    const run = () => {
+    const run = async () => {
       if (!this.enabled || this.paused) return;
-      this.stopChannel(clip.channel);
+      if (this._isChannelBusy(ch) && clip.priority < ch.priority) return;
 
-      // Estimate subtitle duration from text length
-      const estMs = Math.max(2200, Math.min(9500, clip.tts.length * 68));
-      const isBreath = clip.channel === 'breath';
-      // Don't overwrite active dialogue subtitle with a breath subtitle
-      const dlgActive = this.channels.dialogue.audio && !this.channels.dialogue.audio.paused && !this.channels.dialogue.audio.ended;
+      this.stopChannel(chName);
+      const myToken = ++this._tokenSeq;
+      ch.token = myToken;
+      ch.clip = clip;
+      ch.priority = clip.priority;
+
+      const isBreath = chName === 'breath';
+      const dlgActive = this._isChannelBusy(this.channels.dialogue);
+      const estMs = Math.max(2400, Math.min(11000, clip.tts.length * 72));
       if (!isBreath || !dlgActive) {
         this.showSubtitle(clip.sub, estMs, isBreath);
       }
 
-      if (this.missing.has(id)) return;
+      const ctx = this._ctx();
+      if (ctx) {
+        if (ctx.state === 'suspended') {
+          try { await ctx.resume(); } catch {}
+        }
+        const buf = await this._loadBuffer(id, ctx);
+        if (!buf || ch.token !== myToken || !this.enabled || this.paused) {
+          if (ch.token === myToken) { ch.clip = null; ch.priority = 0; }
+          return;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const gain = ctx.createGain();
+        gain.gain.value = this._webGain(chName);
+        src.connect(gain).connect(this._dest(ctx));
 
+        ch.src = src;
+        ch.gain = gain;
+        const durMs = Math.round(buf.duration * 1000) + 450;
+        if (!isBreath || !this._isChannelBusy(this.channels.dialogue)) {
+          this.showSubtitle(clip.sub, durMs, isBreath);
+        }
+
+        src.onended = () => {
+          if (ch.token === myToken) {
+            ch.src = null;
+            ch.gain = null;
+            ch.clip = null;
+            ch.priority = 0;
+          }
+        };
+        try {
+          src.start(0);
+        } catch (err) {
+          console.warn('[Voice] WebAudio start error:', err);
+          if (ch.token === myToken) { ch.src = null; ch.gain = null; ch.clip = null; ch.priority = 0; }
+        }
+        return;
+      }
+
+      // Fallback to HTMLAudioElement if WebAudio context isn't available yet
       const url = `${MIMI_AUDIO_DIR}/${id}.mp3`;
-      const audio = new window.Audio(url);
-      audio.volume = this._effectiveVol(clip.channel);
-      ch.audio = audio;
-      ch.clip = clip;
-      ch.priority = clip.priority;
-
-      audio.addEventListener('loadedmetadata', () => {
-        if (ch.audio === audio && isFinite(audio.duration) && audio.duration > 0) {
-          const ms = Math.round(audio.duration * 1000) + 450;
-          if (!isBreath || !dlgActive) this.showSubtitle(clip.sub, ms, isBreath);
+      const el = new window.Audio(url);
+      el.volume = this._htmlVol(chName);
+      ch.htmlAudio = el;
+      el.addEventListener('loadedmetadata', () => {
+        if (ch.token === myToken && isFinite(el.duration) && el.duration > 0) {
+          const ms = Math.round(el.duration * 1000) + 450;
+          if (!isBreath || !this._isChannelBusy(this.channels.dialogue)) {
+            this.showSubtitle(clip.sub, ms, isBreath);
+          }
         }
       });
-
-      audio.addEventListener('ended', () => {
-        if (ch.audio === audio) {
-          ch.audio = null;
+      el.addEventListener('ended', () => {
+        if (ch.token === myToken) {
+          ch.htmlAudio = null;
           ch.clip = null;
           ch.priority = 0;
         }
       });
-
-      audio.addEventListener('error', () => {
-        this.missing.add(id);
-        if (ch.audio === audio) {
-          ch.audio = null;
+      el.play().catch((err) => {
+        console.warn('[Voice] HTMLAudio play blocked/failed:', err);
+        if (ch.token === myToken) {
+          ch.htmlAudio = null;
           ch.clip = null;
           ch.priority = 0;
         }
       });
-
-      audio.play().catch(() => {});
     };
 
     if (opts.delay && opts.delay > 0) {
-      setTimeout(run, opts.delay * 1000);
+      const handle = setTimeout(() => {
+        this.pendingTimers.delete(handle);
+        run();
+      }, opts.delay * 1000);
+      this.pendingTimers.add(handle);
     } else {
       run();
     }

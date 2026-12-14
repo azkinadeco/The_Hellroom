@@ -68,7 +68,7 @@ function hideAll() { for (const s of document.querySelectorAll('.screen')) s.cla
 
 const assets = new Assets();
 const audio = new Audio();
-const voice = new VoiceManager();
+const voice = new VoiceManager(audio);
 const input = new Input($('game'));
 const hud = new HUD();
 let game;
@@ -283,7 +283,7 @@ function startLevel(index, test = null) {
   $('intro-sub').textContent = def.subtitle;
   $('intro-text').textContent = index === 0 && !test ? INTRO.join('\n\n') : tipLine();
   show('intro');
-  if (index === 0 && !test) voice.play('intro_start', { cooldown: 15 });
+  if (index === 0 && !test) { audio.init(); voice.play('intro_start', { cooldown: 15 }); }
 }
 
 const tipLine = () => 'Tip: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
@@ -336,8 +336,10 @@ function startTraining() {
 
 function beginPlay(cp = null) {
   audio.init();
+  audio.resume();
   voice.init();
   voice.resetLevel();
+  voice.preload(['pant_1', 'scare_1', 'breath_calm_1', 'hide_enter', 'pickup_fuse_1']);
   goFullscreen();
   try {
     const retries = cp ? game.retries : 0;
