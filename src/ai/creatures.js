@@ -85,16 +85,18 @@ class Pale extends Monitor {
     const p = this.game.player;
     if (p.hidden || !p.alive) return 0;
     const d = this.distTo(p.pos);
-    if (d > 4.5 || !this.game.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) return 0;
-    if (d < 2.0) return 1;
-    return p.moving > 0.2 && !p.crouched ? 0.6 : 0;
+    if (d > 7.5 || !this.game.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) return 0;
+    if (d < 3.0) return 1;
+    if (p.moving > 0.12 && !p.crouched) return 0.95;
+    if (p.moving > 0.12 && p.crouched && d < 3.8) return 0.65;
+    return 0;
   }
   onNoise(x, z, strength, type) {
     if (this.state === 'attack' || this.state === 'locker') return;
-    if (strength > 0.25 || type === 'alert' || type === 'throw') {
-      // heard, not seen: chase the sound but never 'know' which locker you are in
+    if (strength > 0.13 || type === 'alert' || type === 'throw' || type === 'door') {
+      // heard, not seen: chase the sound aggressively
       this.lastSeen = { x, z, t: -99 };
-      this.suspicion = 1.1; this.lostT = 0;
+      this.suspicion = 1.15; this.lostT = 0;
       this.path = null; this.goToWorld(x, z);
       if (this.state !== 'chase') this.setState('chase');
       return;

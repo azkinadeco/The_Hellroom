@@ -47,6 +47,8 @@ export class Game {
     this.player = new Player(this.camera, this.scene);
     this.ambient = new THREE.AmbientLight(0xd8e0d0, 0.05);
     this.scene.add(this.ambient);
+    this.scareLight = new THREE.PointLight(0xff2818, 0, 6, 1.4);
+    this.scene.add(this.scareLight);
     this.audio.occlude = (pos) => this.occlusion(pos);
     // the heartbeat in your hands: a controller or phone pulses with it once fear is high
     this.audio.onBeat = (f) => { this.beatAt = this.time; if (f > 0.45 && this.state === 'playing' && !this.calm) this.input.rumble(45, Math.min(0.6, 0.12 + 0.4 * f)); };
@@ -299,6 +301,7 @@ export class Game {
     for (const f of this.floors) for (const d of f.built.doors) d.wasLocked = !!d.locked;
     this.busy = false;
     this.deathT = -1; this.winT = -1;
+    if (this.scareLight) this.scareLight.intensity = 0;
     this.glitch = 0; this.danger = 0; this.gazeFx = 0; this.deathRoll = 0; this.deathDrop = 0;
     this.vhs.uniforms.uFade.value = 0;
     this.chasers.clear();
@@ -880,19 +883,52 @@ export class Game {
       p.hidden = null;
       p.pos.x = locker.x + Math.sin(locker.rot) * h.exit; p.pos.z = locker.z + Math.cos(locker.rot) * h.exit;
     }
-    // how it gets you: most lunge, the spider drops from above, the clock and the statue stand silent first
+    // Instant 0ms jumpscare: snap monster face right into the lens, blast light, audio, and flash on frame 0
     this.scareLv = this.calm ? 'tenang' : this.settings.scare || 'penuh';
-    this.scareStyle = entity.kind === 'spider' ? 'drop' : (entity.kind === 'clock' || entity.statue) ? 'still' : 'lunge';
-    this.scareDelay = this.scareStyle === 'still' ? 0.45 : 0;
-    const hit = () => {
-      if (this.deathT < 0) return;
-      this.audio.jumpscare(); this.audio.impact();
-      this.input.rumble(700, 1);
-      this.schedule(0.35, () => this.input.rumble(200, 0.8)); this.schedule(1.15, () => this.input.rumble(260, 1));
-      this.audio.sting(entity.kind, entity.pos);
-      this.ui.scare && this.ui.scare(this.clear || this.scareLv !== 'penuh');
-    };
-    if (this.scareDelay) { this.audio.setAmbience(false); this.schedule(this.scareDelay, hit); } else hit();
+    this.scareStyle = entity.kind === 'spider' ? 'drop' : 'lunge';
+    this.scareDelay = 0;
+    this.faceFlashed2 = false;
+    {
+      const want = { centipede: 0.92, eyes: 0.82, spider: 1.15, clock: 0.72, weaver: 0.82, echo: 0.88, squid: 0.82 }[entity.kind] ?? 0.56;
+      const reach = want * 0.55;
+      let dx = entity.pos.x - p.camera.position.x, dz = entity.pos.z - p.camera.position.z;
+      let dist = Math.hypot(dx, dz);
+      if (dist < 0.01) { dx = -Math.sin(p.yaw); dz = -Math.cos(p.yaw); dist = 1; }
+      // Snap killer directly in front of the lens on frame 0 (no slow slide delay)
+      entity.pos.x = p.camera.position.x + (dx / dist) * reach;
+      entity.pos.z = p.camera.position.z + (dz / dist) * reach;
+      entity.yaw = Math.atan2(-dx, -dz);
+      if (entity.obj) {
+        entity.obj.position.copy(entity.pos);
+        entity.obj.rotation.y = entity.yaw;
+        entity.obj.traverse((o) => { if (!o.isLight) o.visible = true; });
+        entity.obj.updateMatrixWorld(true);
+      }
+      const head = entity.headNode ? entity.headNode.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(entity.pos.x, 1.65, entity.pos.z);
+      const hx = head.x - p.camera.position.x, hz = head.z - p.camera.position.z;
+      p.yaw = Math.atan2(-hx, -hz);
+      p.pitch = clamp(Math.atan2(head.y - p.camera.position.y, Math.max(0.1, Math.hypot(hx, hz))), -1.1, 1.1);
+      p.lookLock = true;
+      this.camera.fov = 38;
+      this.camera.updateProjectionMatrix();
+      if (this.scareLight) {
+        this.scareLight.position.set((p.camera.position.x + head.x) * 0.5, head.y, (p.camera.position.z + head.z) * 0.5);
+        this.scareLight.intensity = 7.5;
+        this.scareLight.color.setHex(0xffe0d0);
+      }
+    }
+    this.audio.jumpscare(); this.audio.impact();
+    this.audio.sting(entity.kind, entity.pos);
+    this.input.rumble(800, 1);
+    this.schedule(0.22, () => this.input.rumble(260, 0.9)); this.schedule(0.58, () => this.input.rumble(300, 1));
+    this.ui.scare && this.ui.scare(this.clear || this.scareLv !== 'penuh');
+    if (this.scareLv === 'penuh') {
+      this.scareFrame = 2;
+      this.faceFlashed = true;
+      this.ui.faceFlash && this.ui.faceFlash(entity.kind);
+    } else if (this.scareLv === 'lembut') {
+      this.scareFrame = 1;
+    }
     this.input.resetToggles();
   }
 
@@ -1132,7 +1168,7 @@ export class Game {
     const p = this.player, items = this.floors.flatMap((f) => f.built.items.slice(0, f.gen.items.length).map((it) => ({ it, f })));
     const sig = p.inventory.fuses + this.fusesInstalled * 7 + items.filter((q) => q.it.type === 'key' && q.it.taken).length * 50 + (this.powered ? 1000 : 0);
     if (sig !== this.assistSig) { this.assistSig = sig; this.assistT = 0; if (this.assist) { this.assist = null; this.automap.dirty = true; } return; }
-    if (this.assist || this.assistT < (this.diff.assistAfter || 240)) return;
+    if (this.assist || this.assistT < (this.diff.assistAfter || 35)) return;
     const roomMark = (f, id) => { const r = f.gen.rooms.find((q) => q.id === id); return r ? { k: f.k, x: (r.x0 + r.x1 + 1) * CELL / 2, z: (r.z0 + r.z1 + 1) * CELL / 2, r: Math.max(r.x1 - r.x0 + 1, r.z1 - r.z0 + 1) * CELL / 2 } : null; };
     const point = (f, q) => ({ k: f.k, x: q.x, z: q.z, r: CELL });
     let mark = null;
@@ -1470,49 +1506,54 @@ export class Game {
     }
     this.ambient.intensity = (p.nightVision ? 0.4 : 0.05) + (this.lightning || 0) * 1.4;
 
-    // death sequence: snap to the resident's face, FOV punch, fall, cut to static
+    // death sequence: instant close-up lunge, violent strobe & camera shake, fall, cut to static
     if (this.deathT >= 0) {
       this.deathT += dt;
-      const k = this.killer, T0 = this.deathT, T = Math.max(0, T0 - (this.scareDelay || 0));   // T: time since the hit
-      const pre = T0 < (this.scareDelay || 0);   // the silent beat before a 'still' catch
-      if (this.scareStyle === 'drop') k.dropY = Math.max(0, 1.8 * (1 - T / 0.22));
-      const head = k.headNode ? k.headNode.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(k.pos.x, 1.7, k.pos.z);
+      const k = this.killer, T = this.deathT;
+      if (this.scareStyle === 'drop') k.dropY = Math.max(0, 0.9 * (1 - T / 0.14));
+      const head = k.headNode ? k.headNode.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(k.pos.x, 1.65, k.pos.z);
       const dx = k.pos.x - p.camera.position.x, dz = k.pos.z - p.camera.position.z;
-      const dist = Math.hypot(dx, dz);
-      // pull it right up to the lens and make it face us
-      const want = { centipede: 1.0, eyes: 0.9, spider: 1.3, clock: 0.8, weaver: 0.9, echo: 1.0, squid: 0.9 }[k.kind] ?? 0.62;
-      // it lunges right into the lens, then settles back a little: the face fills the frame for an instant
-      const reach = T0 < (this.scareDelay || 0) ? want * 1.6 : T < 0.18 ? want * 0.55 : want;
-      if (dist > reach) { const step = Math.min(dist - reach, dt * (T < 0.18 ? 26 : 5)); k.pos.x -= (dx / dist) * step; k.pos.z -= (dz / dist) * step; }
-      else if (T >= 0.18 && dist < want) { const step = Math.min(want - dist, dt * 1.5); k.pos.x += (dx / dist) * step; k.pos.z += (dz / dist) * step; }
+      const dist = Math.hypot(dx, dz) || 0.01;
+      const want = { centipede: 0.92, eyes: 0.82, spider: 1.15, clock: 0.72, weaver: 0.82, echo: 0.88, squid: 0.82 }[k.kind] ?? 0.56;
+      const reach = T < 0.25 ? want * 0.52 : want * 0.78;
+      if (dist > reach) { const step = Math.min(dist - reach, dt * 40); k.pos.x -= (dx / dist) * step; k.pos.z -= (dz / dist) * step; }
+      else if (T >= 0.25 && dist < reach) { const step = Math.min(reach - dist, dt * 2.2); k.pos.x += (dx / dist) * step; k.pos.z += (dz / dist) * step; }
       k.yaw = Math.atan2(-dx, -dz);
       const hx = head.x - p.camera.position.x, hz = head.z - p.camera.position.z;
       const tYaw = Math.atan2(-hx, -hz);
-      const tPitch = Math.atan2(head.y - p.camera.position.y, Math.hypot(hx, hz));
+      const tPitch = clamp(Math.atan2(head.y - p.camera.position.y, Math.max(0.1, Math.hypot(hx, hz))), -1.1, 1.1);
       let dy = tYaw - p.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      const snap = Math.min(1, dt * (T0 < (this.scareDelay || 0) ? 2.5 : T < 0.3 ? 30 : 10));
+      const snap = Math.min(1, dt * 45);
       p.yaw += dy * snap; p.pitch += (tPitch - p.pitch) * snap;
       p.lookLock = true;
-      // lens punch-in, then the camcorder drops
-      const fovT = pre ? this.baseFov : T < 0.12 ? 44 : T < 1.0 ? 50 : 50 + (T - 1.0) * 30;
-      this.camera.fov += (fovT - this.camera.fov) * Math.min(1, dt * 18); this.camera.updateProjectionMatrix();
-      this.deathRoll = T > 1.0 ? Math.min(1.3, (T - 1.0) * 2.4) : 0;
-      this.deathDrop = T > 1.0 ? Math.min(1.1, (T - 1.0) * 2.0) : 0;
-      { // the camera is knocked about: hard at the hit, softer while it stares, again on the second flash
-        const amp = pre ? 0.004 : this.scareLv === 'tenang' ? 0.01 : (this.scareLv === 'lembut' ? 0.5 : 1) * (T < 0.35 ? 0.16 * (1 - T / 0.35) + 0.04 : T > 1.12 && T < 1.3 ? 0.09 : 0.02) * (this.clear ? 0.6 : 1);
-        p.camera.position.x += (Math.random() - 0.5) * amp; p.camera.position.y += (Math.random() - 0.5) * amp;
-        p.camera.rotation.z += (Math.random() - 0.5) * amp * 0.8;
+      // Blinding strobe light right on the monster's face
+      if (this.scareLight) {
+        this.scareLight.position.set((p.camera.position.x + head.x) * 0.5, head.y, (p.camera.position.z + head.z) * 0.5);
+        const strobe = (Math.floor(T * 28) % 2 === 0);
+        this.scareLight.color.setHex(strobe ? 0xffebe0 : 0xff1a12);
+        this.scareLight.intensity = T < 1.15 ? (strobe ? 7.5 : 4.2) : Math.max(0, 4.2 * (1 - (T - 1.15) / 0.35));
       }
-      // flash frames: red, negative, red at the hit; a negative frame and its face once more just before the tape dies
-      if (this.scareLv === 'lembut') this.scareFrame = !pre && T < 0.06 ? 1 : 0;
+      // Violent lens punch-in, then the camcorder drops
+      const fovT = T < 0.14 ? 36 : T < 0.85 ? 45 : 45 + (T - 0.85) * 34;
+      this.camera.fov += (fovT - this.camera.fov) * Math.min(1, dt * 26); this.camera.updateProjectionMatrix();
+      this.deathRoll = T > 0.9 ? Math.min(1.35, (T - 0.9) * 2.6) : 0;
+      this.deathDrop = T > 0.9 ? Math.min(1.1, (T - 0.9) * 2.2) : 0;
+      { // violent camera shake on impact + secondary shock
+        const amp = this.scareLv === 'tenang' ? 0.015 : (this.scareLv === 'lembut' ? 0.55 : 1) * (T < 0.45 ? 0.24 * (1 - T / 0.45) + 0.07 : T > 0.52 && T < 0.72 ? 0.16 : 0.035) * (this.clear ? 0.65 : 1);
+        p.camera.position.x += (Math.random() - 0.5) * amp; p.camera.position.y += (Math.random() - 0.5) * amp;
+        p.camera.rotation.z += (Math.random() - 0.5) * amp * 1.4;
+      }
+      // Aggressive flash frames: immediate negative/red strobe at impact + second face shock at 0.54s
+      if (this.scareLv === 'lembut') this.scareFrame = T < 0.08 ? 1 : 0;
       else if (this.scareLv === 'penuh') {
-        this.scareFrame = pre ? 0 : T < 0.05 ? 1 : T < 0.09 ? 2 : T < 0.13 ? 1 : T > 1.15 && T < 1.21 ? 2 : 0;
-        if (T > 1.15 && !this.faceFlashed) { this.faceFlashed = true; this.audio.flashHit(); this.ui.faceFlash && this.ui.faceFlash(k.kind); }
+        this.scareFrame = T < 0.05 ? 2 : T < 0.10 ? 1 : T < 0.15 ? 2 : T < 0.20 ? 1 : T > 0.54 && T < 0.62 ? 2 : T > 0.62 && T < 0.68 ? 1 : 0;
+        if (T > 0.54 && !this.faceFlashed2) { this.faceFlashed2 = true; this.audio.flashHit(); this.ui.faceFlash && this.ui.faceFlash(k.kind); }
       } else this.scareFrame = 0;
-      // short tear on impact, a clean look at its face, then the tape breaks up
-      this.glitch = this.clear || pre ? 0 : T < 0.08 ? 0.7 : T < 1.0 ? 0.04 : clamp((T - 1.0) * 1.2, 0, 1);
-      this.vhs.uniforms.uFade.value = clamp((T - 1.35) / 0.35, 0, 1);
-      if (T > 1.75 && this.state === 'playing') {
+      // Intense tape tear on impact, clean terrifying face, then signal loss
+      this.glitch = this.clear ? 0 : T < 0.14 ? 0.92 : T < 0.85 ? 0.08 : clamp((T - 0.85) * 1.4, 0, 1);
+      this.vhs.uniforms.uFade.value = clamp((T - 1.15) / 0.35, 0, 1);
+      if (T > 1.5 && this.state === 'playing') {
+        if (this.scareLight) this.scareLight.intensity = 0;
         this.state = 'dead';
         this.audio.setAmbience(false);
         this.ui.showDeath(this.deathCause(k));
@@ -1547,15 +1588,20 @@ export class Game {
   }
 
   render(t) {
-    if (this.glints) { // which items catch the beam right now
+    if (this.glints) { // which items catch the eye / torch beam right now
       const p = this.player, cam = this.camera, d = cam.getWorldDirection(this._gd || (this._gd = new THREE.Vector3())); let n = 0;
-      if (p.flashlight && !p.hidden && this.built && this.state === 'playing' && (this.diff.warn ?? 1) > 0) for (const it of this.built.items) {
+      if (!p.hidden && this.built && this.state === 'playing' && (this.diff.warn ?? 1) > 0) for (const it of this.built.items) {
         if (n >= this.glints.length) break;
         if (it.taken || !['fuse', 'key', 'battery', 'tape'].includes(it.type)) continue;
-        const dx = it.x - cam.position.x, dz = it.z - cam.position.z, dy = (it.y || 0) + 0.2 - cam.position.y, dist = Math.hypot(dx, dy, dz);
-        if (dist > 9 || dist < 0.6 || (dx * d.x + dy * d.y + dz * d.z) / dist < 0.96 || !this.map.los(cam.position.x, cam.position.z, it.x, it.z)) continue;
-        const g = this.glints[n++]; g.visible = true; g.position.set(it.x, (it.y || 0) + 0.2, it.z);
-        g.material.opacity = 0.55 + 0.45 * Math.sin(t * 9 + it.x * 3); g.material.rotation = t * 0.8; const sc = 0.22 + dist * 0.03; g.scale.set(sc, sc, 1);
+        const isObj = it.type === 'fuse' || it.type === 'key';
+        if (!isObj && !p.flashlight) continue;
+        const dx = it.x - cam.position.x, dz = it.z - cam.position.z, dy = (it.y || 0) + 0.28 - cam.position.y, dist = Math.hypot(dx, dy, dz);
+        const maxD = isObj ? 20 : 11, minDot = isObj ? 0.5 : 0.92;
+        if (dist > maxD || dist < 0.5 || (dx * d.x + dy * d.y + dz * d.z) / dist < minDot || !this.map.los(cam.position.x, cam.position.z, it.x, it.z)) continue;
+        const g = this.glints[n++]; g.visible = true; g.position.set(it.x, (it.y || 0) + 0.28, it.z);
+        const baseOp = isObj ? (p.flashlight ? 0.72 : 0.48) : 0.55;
+        g.material.opacity = baseOp + 0.28 * Math.sin(t * 7 + it.x * 3); g.material.rotation = t * 0.9;
+        const sc = (isObj ? 0.34 : 0.22) + dist * 0.032; g.scale.set(sc, sc, 1);
       }
       for (let i = n; i < this.glints.length; i++) this.glints[i].visible = false;
     }
@@ -1837,6 +1883,73 @@ export class Game {
       if (this.onTrainingDone) this.onTrainingDone();
     }
   }
+  getNextObjective() {
+    if (!this.floors || !this.floors.length || !this.player) return null;
+    const p = this.player;
+    const roomNameOf = (f, x, z, rid) => {
+      if (!f || !f.gen) return '';
+      const r = rid ? f.gen.rooms.find((q) => q.id === rid) : f.gen.rooms.find((q) => {
+        const [cx, cz] = f.map.cellOf(x, z);
+        return cx >= q.x0 && cx <= q.x1 && cz >= q.z0 && cz <= q.z1;
+      });
+      return (r && typeof r.sign === 'string' && r.sign) ? r.sign : '';
+    };
+    const navForFloor = (targetK, tx, tz, ty = 1.25) => {
+      if (targetK === this.floorK) return { navX: tx, navY: ty, navZ: tz };
+      const curF = this.floors[this.floorK], wantUp = targetK > this.floorK;
+      let best = null, bd = Infinity;
+      for (const st of this.stairs || []) {
+        if (wantUp && st.k === this.floorK) {
+          const sx = (st.cells[0][0] + 0.5) * CELL, sz = (st.cells[0][1] + 0.5) * CELL;
+          const d = Math.hypot(sx - p.pos.x, sz - p.pos.z);
+          if (d < bd) { bd = d; best = { navX: sx, navY: 1.4, navZ: sz }; }
+        } else if (!wantUp && st.k + 1 === this.floorK) {
+          const c = st.cells[st.len - 1], sx = (c[0] + 0.5) * CELL, sz = (c[1] + 0.5) * CELL;
+          const d = Math.hypot(sx - p.pos.x, sz - p.pos.z);
+          if (d < bd) { bd = d; best = { navX: sx, navY: 1.4, navZ: sz }; }
+        }
+      }
+      if (curF && curF.gen) {
+        for (const r of curF.gen.rooms) if (r.type === 'lift') {
+          const lx = (r.x0 + 0.5) * CELL, lz = (r.z0 + 0.5) * CELL;
+          const d = Math.hypot(lx - p.pos.x, lz - p.pos.z);
+          if (d < bd) { bd = d; best = { navX: lx, navY: 1.5, navZ: lz }; }
+        }
+      }
+      return best || { navX: tx, navY: ty, navZ: tz };
+    };
+
+    if (this.powered && this.exitFloor && this.exitFloor.gen.exit) {
+      const ex = this.exitFloor.gen.exit;
+      return { type: 'exit', icon: '✚ KELUAR', label: 'Menuju Pintu Darurat', floorK: this.exitFloor.k, x: ex.x, z: ex.z, roomName: 'Pintu Darurat', ...navForFloor(this.exitFloor.k, ex.x, ex.z, 1.6) };
+    }
+    const items = this.floors.flatMap((f) => (f.built && f.built.items ? f.built.items.slice(0, f.gen.items.length).map((it) => ({ it, f })) : []));
+    const haveFuses = p.inventory.fuses + this.fusesInstalled;
+    if ((haveFuses >= (this.def.fuses || 0) || (p.inventory.fuses > 0 && !items.some((q) => q.it.type === 'fuse' && !q.it.taken))) && this.fuseFloor && this.fuseFloor.gen.fusebox) {
+      const fb = this.fuseFloor.gen.fusebox;
+      return { type: 'fusebox', icon: '⚡ PANEL', label: `Pasang Sekring di Kotak Panel (${p.inventory.fuses})`, floorK: this.fuseFloor.k, x: fb.x, z: fb.z, roomName: roomNameOf(this.fuseFloor, fb.x, fb.z) || 'Kotak Panel', ...navForFloor(this.fuseFloor.k, fb.x, fb.z, 1.5) };
+    }
+    const want = (type) => items.filter((q) => q.it.type === type && !q.it.taken)
+      .sort((a, b) => (Math.abs(a.f.k - this.floorK) * 50 + Math.hypot(a.it.x - p.pos.x, a.it.z - p.pos.z)) - (Math.abs(b.f.k - this.floorK) * 50 + Math.hypot(b.it.x - p.pos.x, b.it.z - p.pos.z)));
+    const lockedRoom = (q) => { const r = q.f.gen.rooms.find((o) => o.id === q.it.room); return !!(r && r.doors && r.doors.length && r.doors.every((d) => d.locked)); };
+    const fuses = want('fuse');
+    const openFuse = fuses.find((q) => !lockedRoom(q) || p.inventory.keys > 0);
+    if (openFuse) {
+      const rn = roomNameOf(openFuse.f, openFuse.it.x, openFuse.it.z, openFuse.it.room);
+      return { type: 'fuse', icon: '★ SEKRING', label: `Cari Sekring (${haveFuses}/${this.def.fuses})`, floorK: openFuse.f.k, x: openFuse.it.x, z: openFuse.it.z, roomName: rn ? `Ruang: ${rn}` : `Lantai ${openFuse.f.k + 1}`, ...navForFloor(openFuse.f.k, openFuse.it.x, openFuse.it.z, (openFuse.it.y || 0) + 0.6) };
+    }
+    const key = want('key')[0];
+    if (key) {
+      const rn = roomNameOf(key.f, key.it.x, key.it.z, key.it.room);
+      return { type: 'key', icon: '🔑 KUNCI', label: 'Cari Kunci Ruangan Terkunci', floorK: key.f.k, x: key.it.x, z: key.it.z, roomName: rn ? `Ruang: ${rn}` : `Lantai ${key.f.k + 1}`, ...navForFloor(key.f.k, key.it.x, key.it.z, (key.it.y || 0) + 0.6) };
+    }
+    if (fuses[0]) {
+      const q = fuses[0], rn = roomNameOf(q.f, q.it.x, q.it.z, q.it.room);
+      return { type: 'fuse', icon: '★ SEKRING', label: `Cari Sekring (${haveFuses}/${this.def.fuses})`, floorK: q.f.k, x: q.it.x, z: q.it.z, roomName: rn ? `Ruang: ${rn}` : `Lantai ${q.f.k + 1}`, ...navForFloor(q.f.k, q.it.x, q.it.z, (q.it.y || 0) + 0.6) };
+    }
+    return null;
+  }
+
   objectiveText() {
     if (this.def && this.def.training) {
       const done = this.trainDone || new Set();
@@ -1849,6 +1962,8 @@ export class Game {
       lines.push(`□ Pasang di kotak panel (${this.fusesInstalled}/${this.def.fuses})`);
     } else lines.push('■ Listrik menyala');
     lines.push(this.powered ? '□ Keluar lewat pintu darurat' : '□ Pintu darurat (terkunci)');
+    const next = !this.diff.noAssist && this.settings.assist !== false ? this.getNextObjective() : null;
+    if (next) lines.push(`▸ Petunjuk: ${next.label} (Lantai ${next.floorK + 1}${next.roomName ? ' · ' + next.roomName : ''})`);
     return lines.join('\n');
   }
 

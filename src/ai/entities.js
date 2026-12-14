@@ -202,35 +202,37 @@ export class Entity {
     const ang = Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) * 180 / Math.PI, half = fovDeg / 2;
     let cone;
     if (half >= 180 || ang <= half) cone = 1;
-    else if (ang <= half + 35 && d < reach * 0.4 && mov > 0.1) cone = 0.35;      // the corner of its eye: only movement
-    else if (d < 1.3 && !p.crouched) cone = 1;                                    // brushed right past it
+    else if (ang <= half + 50 && d < reach * 0.6 && mov > 0.08) cone = 0.65;      // sharp peripheral vision catches movement
+    else if (d < 2.6 && !p.crouched) cone = 1;                                    // passing close by in their area
+    else if (d < 1.6 && mov > 0.08) cone = 0.85;                                  // even crouched, brushing right past
     else return 0;
     // leaning out: it can only see your head, so the line goes to the head and there is less of you
     const hp = p.headPos ? p.headPos() : { x: p.pos.x, z: p.pos.z, leaning: false };
     if (hp.leaning) {
       if (!g.world.los(this.pos.x, this.pos.z, hp.x, hp.z)) return 0;
-      if (!g.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) vis *= 0.45;      // body round the corner
+      if (!g.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) vis *= 0.55;      // body round the corner
     } else if (!g.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) return 0;
     // cover: crouched behind a desk, a crate, a bench; anything tall hides you standing
-    if (d > 1.6 && g.world.cover(this.pos.x, this.pos.z, p.pos.x, p.pos.z, p.crouched ? 0.7 : 1.75)) return 0;
-    const k = Math.pow(1 - d / reach, 0.7);
-    return cone * (vis * k * 3.2 + (d < 2.5 ? 4 * (1 - d / 2.5) : 0)) * (open === 2 ? 2.5 : 1);   // out in the open there is no doubt about what it saw
+    if (d > 2.0 && g.world.cover(this.pos.x, this.pos.z, p.pos.x, p.pos.z, p.crouched ? 0.7 : 1.75)) return 0;
+    const k = Math.pow(1 - d / reach, 0.65);
+    return cone * (vis * k * 4.6 + (d < 4.5 ? 6.0 * (1 - d / 4.5) : 0)) * (open === 2 ? 2.5 : 1);   // sharp territorial reaction
   }
 
-  // Presence: close by it hears you shuffle and breathe, whichever way it faces. Walking upright
-  // behind it within a few metres is noticed in about a second; creeping crouched is much slower,
-  // standing still crouched is silent. Through a wall it only gets a direction (never a sighting).
+  // Presence: close by it hears you shuffle, breathe, and move through its area, whichever way it faces.
+  // Passing anywhere near its territory alerts it quickly; through walls it hears movement and comes to check.
   presence() {
     const g = this.game, p = g.player;
     if (p.hidden || !p.alive) return [0, false];
-    const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, d = Math.hypot(dx, dz), R = 6.5 * (g.diff.hearing ?? 1);
+    const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, d = Math.hypot(dx, dz), R = 9.5 * (g.diff.hearing ?? 1);
     if (d > R) return [0, false];
     const mov = Math.min(p.moving || 0, 1.5);
-    let k = mov > 0.1 ? (p.crouched ? 0.5 : 1.6) * mov * (p.sprinting ? 1.6 : 1) : (p.crouched ? 0 : 0.25);
+    let k = mov > 0.08 ? (p.crouched ? 0.9 : 2.2) * Math.max(0.7, mov) * (p.sprinting ? 1.7 : 1) : (p.crouched ? (d < 2.2 ? 0.45 : 0) : 0.5);
+    if (p.flashlight && d < 7.0) k += 0.45;
     if (!k) return [0, false];
     const los = g.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z);
-    if (!los) { if (d > 4.5) return [0, false]; k *= 0.4; }
-    return [k * Math.pow(1 - d / R, 0.8) * 2.2 * (g.diff.presence ?? 1), los];
+    if (!los) { if (d > 6.5) return [0, false]; k *= 0.55; }
+    const closeSnap = (los && d < 3.2 && !(p.crouched && mov <= 0.08)) ? 3.5 * (1 - d / 3.2) : 0;
+    return [(k * Math.pow(1 - d / R, 0.75) * 2.8 + closeSnap) * (g.diff.presence ?? 1), los];
   }
 
   updateCommon(dt) {
@@ -280,8 +282,8 @@ export class Monitor extends Entity {
     this.lastSeen = null;
     this.lostT = 0;
     this.searchPts = [];
-    this.walk = o.walk ?? 1.55; this.run = (o.run ?? 4.35) * 0.92;   // a step slower than before: you can outrun them for a while
-    this.sight = o.sight ?? [16, 120, 30, 360];   // range, fov, chase range, chase fov (360: once it has you it tracks you all round)
+    this.walk = (o.walk ?? 1.55) * 1.12; this.run = (o.run ?? 4.35) * 1.04;
+    this.sight = o.sight ?? [19, 135, 34, 360];   // range, fov, chase range, chase fov (360: once it has you it tracks you all round)
     this.lockers = o.lockers ?? true;
     this.stepEvery = o.stepEvery ?? 1.1;
     this.stepVol = o.stepVol ?? [0.35, 0.6];
@@ -336,9 +338,9 @@ export class Monitor extends Entity {
       }
       log.push(g.time);
     }
-    // a faint everyday sound only makes it stop and look that way
-    if (strength < 0.22 && ['step', 'door', 'pant', 'pickup', 'locker'].includes(type) && this.state === 'patrol') {
-      this.awareness = Math.max(this.awareness || 0, 0.22); this.glimpse = { x, z, t: this.game.time }; this.waitT = Math.max(this.waitT || 0, 1.2);
+    // a very faint sound makes it stop and look that way; anything clearer triggers active investigation
+    if (strength < 0.12 && ['step', 'door', 'pant', 'pickup', 'locker'].includes(type) && this.state === 'patrol') {
+      this.awareness = Math.max(this.awareness || 0, 0.28); this.glimpse = { x, z, t: this.game.time }; this.waitT = Math.max(this.waitT || 0, 0.9);
       this.game.stats.glances = (this.game.stats.glances || 0) + 1;
       return;
     }
@@ -361,18 +363,18 @@ export class Monitor extends Entity {
       const [pres, presLos] = this.presence();
       if (pres > 0 && presLos) gain += pres;
       if (gain > 0) { this.awareness = Math.min(1.2, (this.awareness || 0) + gain * dt); this.glimpse = { x: p.pos.x, z: p.pos.z, t: g.time }; }
-      else if (pres > 0) { this.awareness = Math.min(0.7, (this.awareness || 0) + pres * dt); this.glimpse = { x: p.pos.x, z: p.pos.z, t: g.time }; }   // heard through the wall: it comes to look
+      else if (pres > 0) { this.awareness = Math.min(0.85, (this.awareness || 0) + pres * dt); this.glimpse = { x: p.pos.x, z: p.pos.z, t: g.time }; }   // heard through the wall: it comes to look
       else if (this.spotsLight !== false && g.beamSpot && this.seesSpot(g.beamSpot)) {
-        // your light moving on a dark wall: it comes to see where it is coming from (never past half-aware on light alone)
-        if ((this.awareness || 0) < 0.6) this.awareness = Math.min(0.6, (this.awareness || 0) + 0.45 * dt);
+        // your light moving on a dark wall: it comes to see where it is coming from
+        if ((this.awareness || 0) < 0.65) this.awareness = Math.min(0.65, (this.awareness || 0) + 0.6 * dt);
         this.glimpse = { x: (g.beamSpot.x + p.pos.x) / 2, z: (g.beamSpot.z + p.pos.z) / 2, t: g.time };
         g.stats.beamSpotted = (g.stats.beamSpotted || 0) + dt;
       }
-      else this.awareness = Math.max(0, (this.awareness || 0) - dt * (this.glimpse && g.time - this.glimpse.t < 4 ? 0.14 : 0.28));   // a fresh glimpse is not forgotten at once
+      else this.awareness = Math.max(0, (this.awareness || 0) - dt * (this.glimpse && g.time - this.glimpse.t < 5 ? 0.08 : 0.18));   // a fresh glimpse lingers longer
       // crossing into suspicion it growls: a warning you can hear
-      if ((g.diff.warn ?? 1) > 0 && (this.awareness || 0) >= 0.45 && (this.prevAw || 0) < 0.45 && g.time > (this.growlCd || 0)) { this.growlCd = g.time + 6; g.audio.growl({ x: this.pos.x, y: 1.5, z: this.pos.z }); }
+      if ((g.diff.warn ?? 1) > 0 && (this.awareness || 0) >= 0.4 && (this.prevAw || 0) < 0.4 && g.time > (this.growlCd || 0)) { this.growlCd = g.time + 5; g.audio.growl({ x: this.pos.x, y: 1.5, z: this.pos.z }); }
       this.prevAw = this.awareness || 0;
-      if (this.awareness >= 1 && gain > 0) see = 1;   // full awareness only turns into a sighting while it can actually perceive you
+      if ((this.awareness >= 0.85 || (this.distTo(p.pos) < 3.6 && this.awareness >= 0.45)) && gain > 0) see = 1;   // quick lock-on when noticed in its area
       this.checkDoors(dt);
       this.checkPrints(dt);
       // something that was not there before: an eraser lying in the open draws a look, once
@@ -396,11 +398,11 @@ export class Monitor extends Entity {
     // keeps coming for as long as it can see you (or until you hide)
     if (see > 0 && this.state !== 'chase' && this.state !== 'attack' && (this.state !== 'locker' || !this.lockerSure)) {
       this.suspicion = 1.2; this.path = null; this.setState('chase');
-    } else if (!hunting && this.state !== 'locker' && (this.awareness || 0) >= 0.35 && this.glimpse && g.time - this.glimpse.t < 0.3
-      && (this.state !== 'investigate' || !this.investigatePt || Math.hypot(this.investigatePt.x - this.glimpse.x, this.investigatePt.z - this.glimpse.z) > 2.5)) {
-      // half-noticed: go and see what moved there
+    } else if (!hunting && this.state !== 'locker' && (this.awareness || 0) >= 0.24 && this.glimpse && g.time - this.glimpse.t < 0.4
+      && (this.state !== 'investigate' || !this.investigatePt || Math.hypot(this.investigatePt.x - this.glimpse.x, this.investigatePt.z - this.glimpse.z) > 2.2)) {
+      // noticed movement or presence in its area: immediately go investigate!
       this.investigatePt = { x: this.glimpse.x, z: this.glimpse.z };
-      this.suspicion = Math.max(this.suspicion, 0.65);
+      this.suspicion = Math.max(this.suspicion, 0.72);
       this.setState('investigate'); this.lookT = 0; this.goToWorld(this.glimpse.x, this.glimpse.z);
     } else if (this.state !== 'chase' && this.state !== 'attack' && this.state !== 'locker' && this.suspicion >= 1) this.setState('chase');
 
@@ -486,7 +488,7 @@ export class Monitor extends Entity {
           let direct = this.detourT <= 0 && this.clearRun(p.pos.x, p.pos.z);
           if (!direct) {
             this.repathT = (this.repathT || 0) - dt;
-            if (this.repathT <= 0 || !this.path) { this.repathT = 0.35; this.finalPoint = null; this.goTo(...g.map.cellOf(p.pos.x, p.pos.z)); }
+            if (this.repathT <= 0 || !this.path) { this.repathT = 0.2; this.finalPoint = null; this.goTo(...g.map.cellOf(p.pos.x, p.pos.z)); }
             if (!this.path || this.followPath(dt, speed)) direct = true;
           }
           if (direct) {
@@ -503,7 +505,7 @@ export class Monitor extends Entity {
           if (!this.path && this.lastSeen) { const q = this.seenOutdoors ? this.lastSeen : this.predictEscape(); this.goToWorld(q.x, q.z); }
           // the further you got before it lost you, the sooner it stops running and starts searching
           const gap = this.lastSeen ? Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) : 0;
-          const giveUp = p.hidden ? 5 : gap > 18 ? 2.5 : gap > 12 ? 3.5 : 5;
+          const giveUp = p.hidden ? 6.5 : gap > 18 ? 4.8 : gap > 12 ? 6.2 : 8.0;
           const reached = this.followPath(dt, speed);
           if (this.seenOutdoors && (reached || this.lostT > 9)) {   // outdoors it always runs all the way to the spot
             // out in the open it ran to where it last saw you; you are gone - it stands there, lost, looking round
@@ -782,7 +784,7 @@ export class Monitor extends Entity {
     const g = this.game, p = g.player;
     const L = g.diff.lull || [5, 8, 1.5, 0.55];   // every [min, max] s, for how long, at what share of speed
     if (this.stateT < 0.05) { this.lullT = 0; this.nextLull = L[0] - 1 + Math.random() * (L[1] - L[0]); }
-    let k = Math.min(1, 0.68 + this.stateT / 2.2 * 0.32);
+    let k = Math.min(1, 0.78 + this.stateT / 1.4 * 0.22);
     this.nextLull -= dt;
     if (this.nextLull <= 0 && this.lullT <= 0) {
       this.lullT = L[2]; this.nextLull = L[0] + Math.random() * (L[1] - L[0]);
@@ -916,7 +918,7 @@ export class Substitute extends Entity {
       this.mixer.timeScale = 1;
       // does it sense the player?
       const vis = p.hidden ? 0 : p.visibility(g.world);
-      if (!p.hidden && d < 26 * g.diff.sight && vis > 0.3 && g.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) {
+      if (!p.hidden && ((d < 30 * g.diff.sight && vis > 0.25) || d < 6.5) && g.world.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) {
         this.aware = true; this.target = { x: p.pos.x, z: p.pos.z };
       }
       this.retargetT -= dt;

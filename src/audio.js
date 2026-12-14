@@ -684,13 +684,35 @@ export class Audio {
   }
   jumpscare() {
     if (!this.ready) return;
-    const t = this.t, g = this._out(null, 0.4);
-    const ws = this.ctx.createWaveShaper(), curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 6); }
+    const t = this.t, ctx = this.ctx, g = this._out(null, 0);
+    const ws = ctx.createWaveShaper(), curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 11); }
     ws.curve = curve; ws.connect(g);
-    for (const f of [55, 58.3, 82.4, 110, 116.5]) { const o = this._osc('sawtooth', f); o.connect(ws); o.start(t); o.stop(t + 1.8); }
-    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.connect(ws); src.start(t); src.stop(t + 1.8);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    // 1. Instant 0ms low dissonant brass/roar cluster
+    for (const f of [55, 58.3, 82.4, 110, 116.5, 164.8]) {
+      const o = this._osc('sawtooth', f);
+      o.frequency.setValueAtTime(f * 1.15, t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.85, t + 1.4);
+      o.connect(ws); o.start(t); o.stop(t + 1.5);
+    }
+    // 2. Piercing high-frequency monster shriek (triggers instant startle reflex)
+    for (const [f0, f1, f2] of [[1180, 2650, 740], [1680, 3200, 960], [640, 1920, 420]]) {
+      const o = this._osc('sawtooth', f0);
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + 0.06);
+      o.frequency.exponentialRampToValueAtTime(f2, t + 1.15);
+      const bp = this._filter('bandpass', 1800, 2.2);
+      o.connect(bp).connect(ws); o.start(t); o.stop(t + 1.3);
+    }
+    // 3. Harsh torn-tape static roar
+    const src = ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const hp = this._filter('highpass', 900);
+    src.connect(hp).connect(ws); src.start(t); src.stop(t + 1.4);
+    // Instant 0.002s attack slam!
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.95, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.45, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
   }
   // listening: the building's hum and the rain sink, everything with a position comes forward
   setFocus(k, dt) {

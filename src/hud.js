@@ -17,6 +17,8 @@ export class HUD {
     this.noiseM = $('m-noise');
     this.cue = $('breath-cue'); this.cueBar = $('breath-cue-bar'); this.cueKey = $('breath-cue-key');
     this.watch = $('hud-watch'); this.watchFill = $('watch-fill');
+    this.guide = $('hud-guide');
+    this.wp = $('obj-wp');
     // where the resident noticing you is: an arc round the centre of the screen
     this.aware = document.createElement('div'); this.aware.id = 'aware-ind'; this.aware.innerHTML = '<i></i>'; this.el.appendChild(this.aware);
     this.ring = $('sound-ring'); this.pings = [];
@@ -184,5 +186,45 @@ export class HUD {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) this.toastEl.classList.remove('show'); }
     if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0) this.captionEl.classList.remove('show'); }
     if (this.objT > 0) { this._set(this.objectives, 'objtxt', g.objectiveText()); this.objT -= dt; if (this.objT <= 0) this.objectives.classList.remove('show'); }
+
+    // Live objective guide + 3D-to-2D waypoint marker (hidden on Mimpi Buruk / noAssist)
+    if (this.guide && g.getNextObjective && p.alive && !g.diff.noAssist && g.settings.assist !== false && !g.def.training) {
+      const ob = g.getNextObjective();
+      if (ob) {
+        const cd = g.camera.getWorldDirection(this._gv || (this._gv = new g.camera.position.constructor()));
+        const tx = ob.navX - p.pos.x, tz = ob.navZ - p.pos.z;
+        const dist = Math.round(Math.hypot(tx, tz));
+        const ang = Math.atan2(-tx * cd.z + tz * cd.x, tx * cd.x + tz * cd.z);
+        const dirs = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+        const arrow = dirs[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
+        const flr = ob.floorK !== g.floorK ? (ob.floorK > g.floorK ? `Naik ke Lantai ${ob.floorK + 1}` : `Turun ke Lantai ${ob.floorK + 1}`) : (ob.roomName || `Lantai ${ob.floorK + 1}`);
+        const html = `▸ ${ob.label}<span class="dir-arrow">${arrow} ${dist}m</span><small>${flr}${ob.floorK !== g.floorK ? ` · menuju tangga/lift` : ''}</small>`;
+        this._set(this.guide, 'guideHtml', html, 'innerHTML');
+        this.guide.classList.add('show');
+
+        // Screen-space waypoint marker when on the same floor (or pointing to stairs/lift)
+        if (this.wp && !p.hidden && (dist <= 22 || this.objT > 0 || ob.type === 'exit' || ob.type === 'fusebox')) {
+          const V = this._wv || (this._wv = new g.camera.position.constructor());
+          V.set(ob.navX, ob.navY ?? 1.25, ob.navZ).project(g.camera);
+          if (V.z < 1 && Math.abs(V.x) <= 0.96 && Math.abs(V.y) <= 0.92) {
+            this.wp.style.left = ((V.x + 1) * 50).toFixed(1) + '%';
+            this.wp.style.top = ((1 - V.y) * 50).toFixed(1) + '%';
+            const tag = ob.floorK !== g.floorK ? (ob.floorK > g.floorK ? `▲ L${ob.floorK + 1} · ${dist}m` : `▼ L${ob.floorK + 1} · ${dist}m`) : `${ob.icon} ${dist}m`;
+            this._set(this.wp, 'wpTxt', tag);
+            this.wp.className = 'obj-wp show' + (ob.type === 'exit' ? ' exit' : '');
+          } else {
+            this.wp.classList.remove('show');
+          }
+        } else if (this.wp) {
+          this.wp.classList.remove('show');
+        }
+      } else {
+        this.guide.classList.remove('show');
+        if (this.wp) this.wp.classList.remove('show');
+      }
+    } else {
+      if (this.guide) this.guide.classList.remove('show');
+      if (this.wp) this.wp.classList.remove('show');
+    }
   }
 }

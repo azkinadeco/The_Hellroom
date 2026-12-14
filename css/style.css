@@ -98,6 +98,13 @@ td:first-child { color: var(--accent); white-space: nowrap; }
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-size: 26px; text-shadow: 0 0 4px rgba(0,0,0,0.9); }
 .hud-tl { position: absolute; left: 28px; top: 20px; letter-spacing: 0.08em; }
 .hud-tl2 { position: absolute; left: 28px; top: 46px; font-size: 22px; color: var(--dim); }
+.hud-guide { position: absolute; left: 28px; top: 76px; font-size: 20px; line-height: 1.25; color: #f2d888; background: rgba(0, 0, 0, 0.42); border-left: 3px solid var(--accent); padding: 4px 10px; max-width: min(420px, 60vw); display: none; }
+.hud-guide.show { display: block; }
+.hud-guide small { display: block; font-size: 16px; color: #d4cfbe; letter-spacing: 0.04em; }
+.hud-guide .dir-arrow { display: inline-block; color: #ffe27a; font-weight: bold; margin-left: 6px; }
+.obj-wp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); pointer-events: none; z-index: 9; font-size: 17px; color: #ffe27a; background: rgba(8, 8, 6, 0.68); border: 1px solid rgba(232, 196, 90, 0.7); padding: 1px 7px; white-space: nowrap; display: none; text-shadow: 0 0 6px rgba(0,0,0,0.95); }
+.obj-wp.exit { color: #7dffb0; border-color: rgba(100, 255, 160, 0.75); }
+.obj-wp.show { display: block; }
 .rec i { font-style: normal; }
 .hud-tr { position: absolute; right: 28px; top: 20px; display: flex; align-items: center; gap: 10px; }
 .batt { width: 40px; height: 16px; border: 2px solid var(--ink); position: relative; display: inline-block; }
@@ -213,18 +220,25 @@ body.clear-screen .title-bg::after { background: linear-gradient(90deg, rgba(0,0
 body.clear-screen .title-bg, body.clear-screen .logo, body.clear-screen #title h1, body.clear-screen .blink { animation: none !important; }
 body.clear-screen #title h1 { text-shadow: none; }
 
-/* jumpscare hit: red flash + tearing static (soft fade in clear mode) */
+/* jumpscare hit: instant violent strobe + crimson vignette + tearing static */
 #scare { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; }
-#scare.hard.go { animation: scareHard 1.75s linear forwards;
-  background-image: radial-gradient(ellipse at center, rgba(0,0,0,0) 38%, rgba(150,0,0,0.7) 100%),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.07) 0 2px, rgba(0,0,0,0.1) 2px 4px); }
-#scare.soft.go { animation: scareSoft 1.75s ease-out forwards; background-image: radial-gradient(ellipse at center, transparent 40%, rgba(120,0,0,0.6) 100%); }
+#scare.hard.go { animation: scareHard 1.5s linear forwards;
+  background-image: radial-gradient(ellipse at center, rgba(0,0,0,0) 28%, rgba(190,0,0,0.88) 100%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.12) 0 2px, rgba(0,0,0,0.18) 2px 4px); }
+#scare.soft.go { animation: scareSoft 1.5s ease-out forwards; background-image: radial-gradient(ellipse at center, transparent 35%, rgba(140,0,0,0.7) 100%); }
 @keyframes scareHard {
-  0% { opacity: 1; background-color: rgba(255,255,255,0.8); } 3% { background-color: rgba(200,0,0,0.45); }
-  6% { opacity: 0.3; background-color: rgba(0,0,0,0); } 9% { opacity: 1; background-color: rgba(255,255,255,0.35); }
-  12% { background-color: rgba(0,0,0,0); transform: translateX(-6px); } 18% { transform: translateX(5px); } 24% { transform: none; }
-  72% { opacity: 1; background-color: rgba(0,0,0,0); } 100% { opacity: 1; background-color: #000; } }
-@keyframes scareSoft { 0% { opacity: 0.9; background-color: rgba(0,0,0,0); } 20% { opacity: 0.6; } 75% { opacity: 0.8; background-color: rgba(0,0,0,0); } 100% { opacity: 1; background-color: #000; } }
+  0% { opacity: 1; background-color: rgba(255,255,255,0.96); transform: scale(1.06) translate(-8px, 4px); }
+  3% { opacity: 1; background-color: rgba(220,0,0,0.72); transform: scale(1.04) translate(10px, -6px); }
+  6% { opacity: 1; background-color: rgba(0,0,0,0.85); transform: scale(1.08) translate(-6px, -4px); }
+  9% { opacity: 1; background-color: rgba(255,255,255,0.85); transform: scale(1.03) translate(8px, 6px); }
+  13% { opacity: 1; background-color: rgba(180,0,0,0.45); transform: translate(-8px, 2px); }
+  18% { opacity: 0.85; background-color: rgba(0,0,0,0); transform: translate(6px, -3px); }
+  24% { opacity: 0.8; transform: none; }
+  36% { opacity: 1; background-color: rgba(255,255,255,0.55); transform: scale(1.04) translate(-6px, 0); }
+  40% { opacity: 0.9; background-color: rgba(170,0,0,0.35); transform: none; }
+  74% { opacity: 1; background-color: rgba(0,0,0,0); }
+  100% { opacity: 1; background-color: #000; } }
+@keyframes scareSoft { 0% { opacity: 0.95; background-color: rgba(200,0,0,0.25); } 18% { opacity: 0.65; } 75% { opacity: 0.85; background-color: rgba(0,0,0,0); } 100% { opacity: 1; background-color: #000; } }
 
 /* batch 9: portraits + ending */
 .portrait { flex: 0 0 auto; width: 52px; height: 65px; background: #0b0a0a center/cover no-repeat; border: 1px solid var(--line);
@@ -496,10 +510,15 @@ body.panting .tbtn.breath { display: flex; }
 .brain b { color: #ffd76a; font-weight: normal; } .brain.hunt b { color: #ff6a5a; }
 .brain i { display: block; height: 3px; background: #ffd76a; margin-top: 2px; font-style: normal; }
 
-/* batch 116: the face, once more */
-#scare-face { position: fixed; inset: 0; z-index: 41; pointer-events: none; opacity: 0; background: #000 center / contain no-repeat; filter: contrast(1.6) brightness(1.2) saturate(0.4); mix-blend-mode: screen; }
-#scare-face.go { animation: faceFlash 0.16s steps(2) forwards; }
-@keyframes faceFlash { 0% { opacity: 0.95; transform: scale(1.25); } 50% { opacity: 0.6; transform: scale(1.35) translateX(-2%); } 100% { opacity: 0; transform: scale(1.4); } }
+/* batch 116: the face, instant shock zoom + violent shake */
+#scare-face { position: fixed; inset: 0; z-index: 41; pointer-events: none; opacity: 0; background: #000 center / cover no-repeat; filter: contrast(2.2) brightness(1.35) saturate(0.5); mix-blend-mode: screen; }
+#scare-face.go { animation: faceFlash 0.34s steps(3) forwards; }
+@keyframes faceFlash {
+  0% { opacity: 1; transform: scale(1.12) translate(-3%, 2%); filter: contrast(2.6) brightness(1.6) invert(1); }
+  25% { opacity: 0.95; transform: scale(1.32) translate(3%, -2%); filter: contrast(2.2) brightness(1.3) saturate(1.4); }
+  55% { opacity: 0.85; transform: scale(1.44) translate(-2%, -1%); filter: contrast(2.4) brightness(1.4) invert(0.8); }
+  80% { opacity: 0.45; transform: scale(1.52) translate(2%, 1%); }
+  100% { opacity: 0; transform: scale(1.58); } }
 
 /* batch 118: the hunter falters */
 .watch.hunt.lull { animation: none; opacity: 0.55; transform: translateX(-50%) scaleY(0.45); transition: transform .15s, opacity .15s; }

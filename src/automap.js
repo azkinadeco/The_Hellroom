@@ -53,7 +53,7 @@ export class AutoMap {
       for (const it of g.built.items || []) {
         if (it.mapped || it.taken || !ITEM_MARK[it.type]) continue;
         const d = Math.hypot(it.x - p.pos.x, it.z - p.pos.z);
-        if (d < 9 && m.los(p.pos.x, p.pos.z, it.x, it.z)) { it.mapped = true; this.dirty = true; g.stats.mapped = (g.stats.mapped || 0) + 1; }
+        if ((d < 14 && m.los(p.pos.x, p.pos.z, it.x, it.z)) || (d < 5 && (it.type === 'fuse' || it.type === 'key'))) { it.mapped = true; this.dirty = true; g.stats.mapped = (g.stats.mapped || 0) + 1; }
       }
       if (this.open && (this.lastX !== p.pos.x || this.lastZ !== p.pos.z || this.lastYaw !== p.yaw || (g.marks && g.marks.length) || (g.sightings && g.sightings.size))) this.dirty = true;
     }
@@ -139,9 +139,19 @@ export class AutoMap {
       if (S.k !== k || age > 45) continue;
       c.globalAlpha = Math.max(0.2, 1 - age / 45); mark(S.x, S.z, '◉', '#5a1a1a'); c.globalAlpha = 1;
     }
+    // live objective marker on the floor plan (when assist is enabled)
+    const liveObj = (!g.diff.noAssist && g.settings.assist !== false && g.getNextObjective) ? g.getNextObjective() : null;
+    if (liveObj && liveObj.floorK === k) {
+      const ox = (liveObj.x / CELL) * u, oz = (liveObj.z / CELL) * u;
+      c.strokeStyle = liveObj.type === 'exit' ? GREEN : '#9a6a00';
+      c.lineWidth = 2; c.setLineDash([4, 3]);
+      c.beginPath(); c.arc(ox, oz, Math.max(u * 1.1, 10), 0, Math.PI * 2); c.stroke();
+      c.setLineDash([]);
+      mark(liveObj.x, liveObj.z, liveObj.type === 'exit' ? '✚' : liveObj.type === 'fusebox' ? '⚡' : '★', liveObj.type === 'exit' ? GREEN : '#9a6a00');
+    }
     // the mark you did not draw
     const A = g.assist;
-    if (A && A.k === k) {
+    if (A && A.k === k && (!liveObj || liveObj.floorK !== k)) {
       const ax = (A.x / CELL) * u, az = (A.z / CELL) * u, ar = Math.max(u * 1.2, (A.r / CELL) * u);
       c.strokeStyle = RED; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(ax, az, ar, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
       mark(A.x, A.z, '?', RED);
@@ -168,7 +178,8 @@ export class AutoMap {
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (cv !== this.canvas) return;
     const n = this.seen.length, touch = g.input.touch;
+    const objFloorNote = liveObj && liveObj.floorK !== k ? `  ·  ★ Tujuan di Lantai ${liveObj.floorK + 1}` : (A && A.k !== k ? `  ·  ada tanda ? di Lantai ${A.k + 1}` : '');
     this.label.textContent = `DENAH — ${g.def.name} · Lantai ${k + 1}/${n}${k === g.floorK ? '' : ' (bukan lantaimu)'}`
-      + (A && A.k !== k ? `  ·  ada tanda ? di Lantai ${A.k + 1}` : '') + (n > 1 ? (touch ? '  ·  ketuk denah: ganti lantai' : `  ·  ${g.input.keyName('mapfloor')}: ganti lantai`) : '') + '\n⚡ panel  ✚ pintu darurat  ▲▼ tangga  L lift  ━ merah: terkunci  ! kamu terlihat  ◉ penghuni terakhir terlihat  ◷ weker  s sekring  k kunci  b baterai';
+      + objFloorNote + (n > 1 ? (touch ? '  ·  ketuk denah: ganti lantai' : `  ·  ${g.input.keyName('mapfloor')}: ganti lantai`) : '') + '\n★ tujuan  ⚡ panel  ✚ pintu darurat  ▲▼ tangga  L lift  ━ merah: terkunci  ! kamu terlihat  ◉ penghuni terakhir terlihat  ◷ weker  s sekring  k kunci  b baterai';
   }
 }
