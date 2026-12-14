@@ -1409,7 +1409,7 @@ export class Game {
 
     this.updateLift(dt);
     this.updateSlide(dt);
-    if (!this.liftRide && !this.slideRide) for (const e of this.entities) e.update(dt);
+    if (!this.liftRide && !this.slideRide && this.deathT < 0) for (const e of this.entities) e.update(dt);
     this.anomalies.update(dt);
     this.odd.update(dt);
     // first sighting unlocks the resident's archive entry
@@ -1564,7 +1564,7 @@ export class Game {
       const k = 0.15 + 0.85 * bakeUniforms.uPower.value * (this.world.blackout ? 0.15 : 1) + (p.nightVision ? 0.4 : 0);
       for (const pm of this.built.poolMats) pm.color.copy(pm.userData.base).multiplyScalar(Math.min(1.2, k));
     }
-    this.ambient.intensity = (p.nightVision ? 0.4 : 0.05) + (this.lightning || 0) * 1.4;
+    this.ambient.intensity = (this.deathCam && !this.deathBloodFired) ? 0.55 : ((p.nightVision ? 0.4 : 0.05) + (this.lightning || 0) * 1.4);
 
     // death sequence:
     // Stage 1 (0..0.45s): instant 0ms jumpscare snap
@@ -1608,11 +1608,11 @@ export class Game {
         this.glitch = this.clear ? 0 : T < 0.14 ? 0.75 : 0.04;
         this.vhs.uniforms.uFade.value = 0;
       } else {
-        // Stage 2 (0.45..3.55s): crystal-clear floor-attack scene (NO red blood screen!)
-        // Stage 3 (3.55..4.35s): red blood screen hits right AFTER monster finishes attacking!
+        // Stage 2 (0.45..4.05s): 3.6s crystal-clear floor-attack scene (Laura falls + 3 full seconds of monster devouring her, NO red blood screen!)
+        // Stage 3 (4.05..4.90s): red blood screen hits right AFTER monster finishes attacking!
         this.deathCam = true;
-        const inBlood = T >= 3.55;
-        const u = clamp((T - 0.45) / 3.10, 0, 1);
+        const inBlood = T >= 4.05;
+        const u = clamp((T - 0.45) / 3.60, 0, 1);
         const anc = this.deathAnchor || { x: p.pos.x, y: p.y || 0, z: p.pos.z, yaw: p.yaw };
         const fx = -Math.sin(anc.yaw), fz = -Math.cos(anc.yaw);
         const rx = Math.cos(anc.yaw), rz = -Math.sin(anc.yaw);
@@ -1776,21 +1776,28 @@ export class Game {
         }
 
         // Crystal-clear side-3/4 cinematic horror kill-cam framing BOTH fallen Laura AND monster attacking from above
+        // Pick whichever side (+rx or -rx) has clear line-of-sight so hallway walls never block the scene!
         const orbit = u * 0.35;
-        const cOffX = (rx * Math.cos(orbit) + fx * Math.sin(orbit)) * camSide + fx * camFwd;
-        const cOffZ = (rz * Math.cos(orbit) + fz * Math.sin(orbit)) * camSide + fz * camFwd;
-        const rawX = bodyX + cOffX * (camDist / 1.65), rawZ = bodyZ + cOffZ * (camDist / 1.65);
-        const [cx, cz] = this.world.collide(rawX, rawZ, 0.24);
-        const shake = this.scareLv === 'tenang' ? 0.008 : 0.032;
+        const trySide = (sgn) => {
+          const sx = (rx * sgn * Math.cos(orbit) + fx * Math.sin(orbit)) * camSide + fx * camFwd;
+          const sz = (rz * sgn * Math.cos(orbit) + fz * Math.sin(orbit)) * camSide + fz * camFwd;
+          const [tx, tz] = this.world.collide(bodyX + sx * (camDist / 1.65), bodyZ + sz * (camDist / 1.65), 0.24);
+          const ok = this.world.los(tx, tz, bodyX, bodyZ) ? 1 : 0;
+          return { x: tx, z: tz, ox: sx, oz: sz, score: ok * 10 + Math.hypot(tx - bodyX, tz - bodyZ) };
+        };
+        const sA = trySide(1), sB = trySide(-1);
+        const pick = sA.score >= sB.score ? sA : sB;
+        const cx = pick.x, cz = pick.z, cOffX = pick.ox, cOffZ = pick.oz;
+        const shake = this.scareLv === 'tenang' ? 0.006 : 0.024;
         this.camera.position.set(cx + (Math.random() - 0.5) * shake, floorY + camH + (Math.random() - 0.5) * shake, cz + (Math.random() - 0.5) * shake);
         this.camera.lookAt(bodyX + fx * 0.16, floorY + 0.56, bodyZ + fz * 0.16);
-        this.camera.rotation.z += camRoll + (Math.random() - 0.5) * shake * 1.2;
+        this.camera.rotation.z += camRoll + (Math.random() - 0.5) * shake * 1.1;
         const fovK = 56 - u * 10;
         this.camera.fov += (fovK - this.camera.fov) * Math.min(1, dt * 10);
         this.camera.updateProjectionMatrix();
 
         // Stage 2: clean bright cinematic horror spotlight (zero red screen blocking!)
-        // Stage 3 (T >= 3.55s): trigger finale red blood screen right AFTER the monster attack finishes!
+        // Stage 3 (T >= 4.05s): trigger finale red blood screen right AFTER the 3s monster attack finishes!
         if (!inBlood) {
           this.scareFrame = 0;
           this.glitch = 0;
@@ -1798,7 +1805,7 @@ export class Game {
           if (this.scareLight) {
             this.scareLight.position.set(bodyX + cOffX * 0.45, floorY + 1.65, bodyZ + cOffZ * 0.45);
             this.scareLight.color.setHex(lightCol);
-            this.scareLight.intensity = 6.2;
+            this.scareLight.intensity = 6.5;
           }
         } else {
           if (!this.deathBloodFired) {
@@ -1809,7 +1816,7 @@ export class Game {
             this.audio.flashHit();
             this.input.rumble(450, 1.0);
           }
-          const bU = clamp((T - 3.55) / 0.80, 0, 1);
+          const bU = clamp((T - 4.05) / 0.85, 0, 1);
           this.scareFrame = this.scareLv === 'tenang' ? 0 : (bU < 0.55 ? 1 : 0);
           if (this.scareLight) {
             this.scareLight.color.setHex(0xff1410);
@@ -1819,7 +1826,7 @@ export class Game {
           this.vhs.uniforms.uFade.value = clamp((bU - 0.25) / 0.75, 0, 1);
         }
 
-        if (T > 4.35 && this.state === 'playing') {
+        if (T > 4.90 && this.state === 'playing') {
           this.deathCam = false;
           document.body.classList.remove('injured');
           if (k.obj) { k.obj.rotation.order = 'XYZ'; k.obj.rotation.set(0, k.yaw, 0); }
@@ -1882,7 +1889,7 @@ export class Game {
       this.camera.rotation.z += this.deathRoll * 0.9;
       this.camera.position.y -= this.deathDrop;
     }
-    u.uDanger.value = this.state === 'playing' ? (this.deathT >= 0 && this.deathT < 1 ? 0.15 : this.danger) : 0;
+    u.uDanger.value = this.state === 'playing' ? (this.deathCam && !this.deathBloodFired ? 0 : this.deathT >= 0 && this.deathT < 1 ? 0.15 : this.danger) : 0;
     u.uNV.value = this.player.nightVision ? 1 : 0;
     u.uFlash.value = this.calm ? Math.min(0.3, this.lightning || 0) : (this.lightning || 0);
     u.uScare.value = this.deathT >= 0 ? (this.scareFrame || 0) : 0;

@@ -769,3 +769,49 @@ body.touch .tlean .tbtn svg { width: 17px; height: 17px; }
   .title-quick { margin-top: 6px; padding: 5px 8px; gap: 4px; }
   .tq-btn { padding: 2px 7px; font-size: 11px; }
 }
+
+/* Fix mobile top-right buttons clickability (#hud above #touch-layer while keeping pointer-events:none on empty HUD)
+   and compact, unobtrusive HUD mission box, bottom-left status, and voice/monologue subtitles */
+#hud { z-index: 15; font-size: 16px; }
+.hud-tl { left: 18px; top: 14px; font-size: 15px; }
+.hud-tl2 { left: 18px; top: 33px; font-size: 12px; }
+.hud-guide {
+  left: 18px;
+  top: 52px;
+  font-size: 13px;
+  line-height: 1.22;
+  padding: 3px 8px;
+  max-width: min(260px, 46vw);
+  border-left-width: 2px;
+}
+.hud-guide small { font-size: 11px; }
+.hud-bl {
+  left: 18px;
+  bottom: 16px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.caption {
+  font-size: 14px;
+  padding: 2px 9px;
+  bottom: 62px;
+}
+.voice-sub {
+  font-size: 13px;
+  line-height: 1.32;
+  padding: 4px 10px;
+  max-width: min(520px, 80vw);
+  bottom: 92px;
+}
+.voice-sub.breath { font-size: 12px; }
+@media (max-width: 900px), (max-height: 500px) {
+  #hud { font-size: 14px; }
+  .hud-tl { left: 12px; top: 8px; font-size: 13px; }
+  .hud-tl2 { left: 12px; top: 24px; font-size: 11px; }
+  .hud-guide { left: 12px; top: 40px; font-size: 11px; padding: 2px 6px; max-width: min(210px, 42vw); }
+  .hud-guide small { font-size: 10px; }
+  .hud-bl { left: 12px; bottom: 10px; font-size: 11px; }
+  .caption { font-size: 12px; bottom: 48px; }
+  .voice-sub { font-size: 12px; padding: 3px 8px; bottom: 72px; max-width: 76vw; }
+  .voice-sub.breath { font-size: 11px; }
+}
