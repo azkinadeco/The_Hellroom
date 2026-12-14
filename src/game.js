@@ -886,6 +886,8 @@ export class Game {
     this.busy = true;
     this.deathT = 0;
     this.deathCam = false;
+    this.deathCamSide = 0;
+    this.deathKillStarted = false;
     this.deathBloodFired = false;
     this.deathHits = new Set();
     this.killer = entity;
@@ -1608,7 +1610,7 @@ export class Game {
         this.glitch = this.clear ? 0 : T < 0.14 ? 0.75 : 0.04;
         this.vhs.uniforms.uFade.value = 0;
       } else {
-        // Stage 2 (0.45..4.05s): 3.6s crystal-clear floor-attack scene (Laura falls + 3 full seconds of monster devouring her, NO red blood screen!)
+        // Stage 2 (0.45..4.05s): 3.6s rock-steady kill-cam showing fallen Laura + monster's Blender-rigged 'Kill' finisher!
         // Stage 3 (4.05..4.90s): red blood screen hits right AFTER monster finishes attacking!
         this.deathCam = true;
         const inBlood = T >= 4.05;
@@ -1617,194 +1619,88 @@ export class Game {
         const fx = -Math.sin(anc.yaw), fz = -Math.cos(anc.yaw);
         const rx = Math.cos(anc.yaw), rz = -Math.sin(anc.yaw);
         const bodyX = anc.x - fx * 0.58, bodyZ = anc.z - fz * 0.58, floorY = anc.y;
-        const baseYaw = anc.yaw + Math.PI;
 
-        let fwdOff = 0.48, sideOff = 0.0, my = 0.0, mp = 0.55, mr = 0.0, myaw = 0.0;
-        let camDist = 2.05, camH = 1.12, camSide = 1.45, camFwd = 0.35, camRoll = 0.08;
-        let lightCol = 0xfff0e2, hits = [0.22, 0.52, 0.82];
+        // Per-monster framing, signature spotlight color & synced audio impact beats (Blender 'Kill' clip drives all rig motion!)
+        const cfg = {
+          pale:      { dist: 0.48, camD: 1.95, camH: 1.05, col: 0xfff0e2, hits: [0.16, 0.38, 0.62, 0.84] },
+          spider:    { dist: 0.62, camD: 2.35, camH: 1.32, col: 0xe8ffd8, hits: [0.36, 0.74] },
+          gaper:     { dist: 0.56, camD: 2.05, camH: 1.12, col: 0xfff4ee, hits: [0.24, 0.50, 0.76] },
+          shade:     { dist: 0.52, camD: 2.15, camH: 1.18, col: 0xdcc8ff, hits: [0.46, 0.78] },
+          centipede: { dist: 0.55, camD: 2.20, camH: 1.18, col: 0xffe8d2, hits: [0.20, 0.48, 0.76] },
+          eyes:      { dist: 0.48, camD: 2.10, camH: 1.22, col: 0xffdfba, hits: [0.35, 0.78] },
+          clock:     { dist: 0.58, camD: 2.25, camH: 1.26, col: 0xffe6b8, hits: [0.26, 0.58, 0.88] },
+          weaver:    { dist: 0.52, camD: 2.05, camH: 1.12, col: 0xf2ede0, hits: [0.18, 0.44, 0.70, 0.88] },
+          echo:      { dist: 0.58, camD: 2.15, camH: 1.18, col: 0xffecd2, hits: [0.44, 0.78] },
+          squid:     { dist: 0.54, camD: 2.10, camH: 1.15, col: 0xd6f4ff, hits: [0.48, 0.78] },
+        }[k.kind] || { dist: 0.52, camD: 2.05, camH: 1.12, col: 0xfff0e2, hits: [0.22, 0.54, 0.82] };
 
-        switch (k.kind) {
-          case 'pale': { // Murid Pucat: straddles Laura's chest & frantically bites/tears at throat & face
-            const bite = Math.abs(Math.sin(u * Math.PI * 5.0));
-            fwdOff = 0.42 - bite * 0.12; sideOff = Math.sin(u * 20) * 0.07;
-            my = 0.0;
-            mp = 0.62 + bite * 0.42;
-            mr = Math.sin(u * 26) * 0.20;
-            camDist = 1.98 - u * 0.25; camH = 0.98; camRoll = 0.10;
-            hits = [0.18, 0.42, 0.66, 0.88];
-            break;
-          }
-          case 'spider': { // Induk Laba-Laba: rears up high over Laura, then slams straight down onto her torso twice
-            const pounce = u < 0.28 ? -0.35 * (u / 0.28) : u < 0.46 ? 0.65 * ((u - 0.28) / 0.18) : u < 0.68 ? 0.22 : 0.85;
-            fwdOff = 0.55 - Math.max(0, pounce) * 0.22;
-            my = Math.max(0.0, 0.38 - pounce * 0.42);
-            mp = 0.28 + Math.max(0, pounce) * 0.68;
-            mr = Math.sin(u * 30) * 0.14;
-            camDist = 2.25 - u * 0.25; camH = 1.32 - u * 0.20; camSide = 1.55; camRoll = -0.10;
-            lightCol = 0xe8ffd8;
-            hits = [0.38, 0.76];
-            break;
-          }
-          case 'gaper': { // Spesimen Tiga: eerie stop-motion statue snaps closer & leans lower onto her face
-            const step = u < 0.26 ? 0 : u < 0.54 ? 1 : u < 0.78 ? 2 : 3;
-            fwdOff = 0.72 - step * 0.14;
-            my = 0.0;
-            mp = 0.22 + step * 0.26;
-            mr = (step % 2 === 0 ? 1 : -1) * (0.10 + step * 0.08);
-            camDist = 2.08 - step * 0.14; camH = 1.08; camRoll = (step % 2 === 0 ? 0.06 : -0.12);
-            lightCol = 0xfff4ee;
-            hits = [0.27, 0.55, 0.80];
-            break;
-          }
-          case 'shade': { // Bayang Padam: circles swiftly around Laura's fallen body then plunges over her chest
-            const ang = u < 0.55 ? (u / 0.55) * Math.PI * 1.25 : Math.PI * 1.25;
-            const rad = u < 0.55 ? 0.78 - u * 0.35 : Math.max(0.28, 0.58 - (u - 0.55) * 0.65);
-            fwdOff = Math.cos(ang) * rad; sideOff = Math.sin(ang) * rad;
-            my = u < 0.55 ? 0.05 : 0.0;
-            mp = u < 0.55 ? 0.32 : 0.92;
-            camDist = 2.18; camH = 1.18; camRoll = Math.sin(u * 6) * 0.12;
-            lightCol = 0xdcc8ff;
-            hits = [0.58, 0.84];
-            break;
-          }
-          case 'centipede': { // Kelabang Murid: slithers back-and-forth across Laura's body, biting in waves
-            const slither = Math.sin(u * Math.PI * 4.5);
-            fwdOff = 0.52; sideOff = slither * 0.35;
-            my = 0.0;
-            mp = 0.58 + Math.abs(Math.cos(u * Math.PI * 4.5)) * 0.38;
-            mr = slither * 0.30;
-            camDist = 2.15 - u * 0.22; camH = 1.15; camSide = 1.48; camRoll = slither * 0.10;
-            lightCol = 0xffe8d2;
-            hits = [0.20, 0.48, 0.78];
-            break;
-          }
-          case 'eyes': { // Dinding Bermata: hovers ominously above Laura, descending slowly to engulf her
-            fwdOff = 0.44;
-            my = Math.max(0.0, 0.45 - u * 0.45);
-            mp = 0.35 + u * 0.62;
-            mr = Math.sin(u * 8) * 0.10;
-            camDist = 2.15 - u * 0.38; camH = 1.22 - u * 0.25; camRoll = u * 0.24;
-            lightCol = 0xffdfba;
-            hits = [0.35, 0.78];
-            break;
-          }
-          case 'clock': { // Jam Berlidah: rigid mechanical clockwork strikes (tick... SLAM! tick... SLAM!)
-            const beat = (u * 3.0) % 1.0;
-            const slam = beat > 0.62 ? Math.sin(((beat - 0.62) / 0.38) * Math.PI) : 0;
-            fwdOff = 0.52 - slam * 0.16;
-            my = 0.0;
-            mp = 0.32 + slam * 0.72;
-            mr = (Math.floor(u * 6) % 2 === 0 ? 0.12 : -0.12);
-            camDist = 2.02; camH = 1.08; camRoll = slam * 0.16;
-            lightCol = 0xffe6b8;
-            hits = [0.24, 0.57, 0.88];
-            break;
-          }
-          case 'weaver': { // Penenun Tulang: bends deep over Laura and violently shakes/twists side-to-side
-            const jerk = Math.sin(u * 28) * (0.25 + 0.35 * u);
-            fwdOff = 0.46; sideOff = jerk * 0.22;
-            my = 0.0;
-            mp = 0.68 + Math.abs(Math.sin(u * 12)) * 0.34;
-            mr = jerk * 0.38;
-            camDist = 1.98 - u * 0.20; camH = 1.02; camRoll = jerk * 0.16;
-            lightCol = 0xf2ede0;
-            hits = [0.20, 0.46, 0.72, 0.90];
-            break;
-          }
-          case 'echo': { // Gema Retak: shudders violently then brutally slams forward down onto Laura
-            const shud = u < 0.42 ? Math.sin(u * 48) * 0.06 : 0;
-            const drop = u < 0.42 ? 0 : clamp((u - 0.42) / 0.18, 0, 1);
-            const drop2 = u < 0.72 ? 0 : clamp((u - 0.72) / 0.14, 0, 1);
-            fwdOff = 0.55 - drop * 0.16; sideOff = shud;
-            my = 0.0;
-            mp = 0.26 + drop * 0.62 + drop2 * 0.22;
-            camDist = 2.08; camH = 1.12; camRoll = (drop > 0.5 ? -0.14 : 0.05);
-            lightCol = 0xffecd2;
-            hits = [0.46, 0.78];
-            break;
-          }
-          case 'squid': { // Sang Pembisik: eerie swaying hover over Laura's face then lunges down to devour
-            const sway = Math.sin(u * Math.PI * 3.0);
-            const lunge = u > 0.55 ? clamp((u - 0.55) / 0.25, 0, 1) : 0;
-            fwdOff = 0.50 - lunge * 0.16; sideOff = sway * 0.26;
-            my = Math.max(0.0, 0.22 - lunge * 0.22 + Math.sin(u * 10) * 0.05);
-            mp = 0.42 + lunge * 0.62;
-            mr = sway * 0.24;
-            camDist = 2.00 - lunge * 0.28; camH = 1.05; camRoll = sway * 0.14;
-            lightCol = 0xd6f4ff;
-            hits = [0.60, 0.86];
-            break;
-          }
-          default: {
-            const bite = Math.abs(Math.sin(u * Math.PI * 4.0));
-            fwdOff = 0.48 - bite * 0.10;
-            my = 0.0;
-            mp = 0.58 + bite * 0.36;
-            hits = [0.22, 0.54, 0.84];
-          }
+        // Lock camera side ONCE on frame 0 of Stage 2 so camera NEVER flips or jitters left/right!
+        if (!this.deathCamSide) {
+          const scoreSide = (sgn) => {
+            const sx = rx * sgn * 1.45 + fx * 0.42, sz = rz * sgn * 1.45 + fz * 0.42;
+            const [tx, tz] = this.world.collide(bodyX + sx * (cfg.camD / 1.5), bodyZ + sz * (cfg.camD / 1.5), 0.24);
+            const ok = this.world.los(tx, tz, bodyX, bodyZ) ? 1 : 0;
+            return ok * 10 + Math.hypot(tx - bodyX, tz - bodyZ);
+          };
+          this.deathCamSide = scoreSide(1) >= scoreSide(-1) ? 1 : -1;
         }
 
-        // Synced audio crunch/impact + rumble during the floor attack (NO red screen blocking the view!)
-        for (let hi = 0; hi < hits.length; hi++) {
-          if (u >= hits[hi] && !this.deathHits.has(hi)) {
+        // Synced audio crunch/growl + rumble + subtle damped impact pulse
+        for (let hi = 0; hi < cfg.hits.length; hi++) {
+          if (u >= cfg.hits[hi] && !this.deathHits.has(hi)) {
             this.deathHits.add(hi);
+            this.deathThud = 1.0;
             this.audio.impact();
             if (hi % 2 === 1) this.audio.flashHit();
             else this.audio.growl({ x: bodyX, y: floorY + 0.5, z: bodyZ });
             this.input.rumble(220, 0.95);
           }
         }
+        this.deathThud = Math.max(0, (this.deathThud || 0) - dt * 5.0);
 
-        // Position killer standing ON the floor directly over Laura, leaning FORWARD (-mp in YXZ) onto her
-        const mx = fx * fwdOff + rx * sideOff;
-        const mz = fz * fwdOff + rz * sideOff;
-        k.pos.set(bodyX + mx, floorY + my, bodyZ + mz);
-        const toBodyYaw = Math.atan2(-(bodyX - k.pos.x), -(bodyZ - k.pos.z));
-        k.yaw = (Math.hypot(bodyX - k.pos.x, bodyZ - k.pos.z) > 0.12 ? toBodyYaw : baseYaw) + myaw;
-        if (k.play) k.play(k.actions && k.actions.Attack ? 'Attack' : 'Chase', 1.5);
-        if (k.mixer) k.mixer.update(dt * 1.4);
+        // Place monster cleanly ON the floor facing Laura (+Z toward bodyX/bodyZ) and play its Blender 'Kill' clip!
+        k.pos.set(bodyX + fx * cfg.dist, floorY, bodyZ + fz * cfg.dist);
+        k.yaw = Math.atan2(bodyX - k.pos.x, bodyZ - k.pos.z);
+        if (!this.deathKillStarted) {
+          this.deathKillStarted = true;
+          if (k.play) k.play(k.actions && k.actions.Kill ? 'Kill' : (k.actions && k.actions.Attack ? 'Attack' : 'Idle'), 0.08, true);
+        }
+        if (k.mixer) k.mixer.update(dt * 0.92);
         if (k.obj) {
           k.obj.visible = true;
           k.obj.position.set(k.pos.x, k.pos.y, k.pos.z);
           k.obj.rotation.order = 'YXZ';
-          k.obj.rotation.set(-mp, k.yaw, mr);
+          k.obj.rotation.set(0, k.yaw, 0);
           k.obj.traverse((o) => { if (!o.isLight) { o.visible = true; o.frustumCulled = false; } });
           if (k.obj.userData && k.obj.userData.bakeMats) {
-            for (const bm of k.obj.userData.bakeMats) bm.userData.bake.value.set(0.85, 0.15);
+            for (const bm of k.obj.userData.bakeMats) bm.userData.bake.value.set(0.88, 0.12);
           }
           k.obj.updateMatrixWorld(true);
         }
 
-        // Crystal-clear side-3/4 cinematic horror kill-cam framing BOTH fallen Laura AND monster attacking from above
-        // Pick whichever side (+rx or -rx) has clear line-of-sight so hallway walls never block the scene!
-        const orbit = u * 0.35;
-        const trySide = (sgn) => {
-          const sx = (rx * sgn * Math.cos(orbit) + fx * Math.sin(orbit)) * camSide + fx * camFwd;
-          const sz = (rz * sgn * Math.cos(orbit) + fz * Math.sin(orbit)) * camSide + fz * camFwd;
-          const [tx, tz] = this.world.collide(bodyX + sx * (camDist / 1.65), bodyZ + sz * (camDist / 1.65), 0.24);
-          const ok = this.world.los(tx, tz, bodyX, bodyZ) ? 1 : 0;
-          return { x: tx, z: tz, ox: sx, oz: sz, score: ok * 10 + Math.hypot(tx - bodyX, tz - bodyZ) };
-        };
-        const sA = trySide(1), sB = trySide(-1);
-        const pick = sA.score >= sB.score ? sA : sB;
-        const cx = pick.x, cz = pick.z, cOffX = pick.ox, cOffZ = pick.oz;
-        const shake = this.scareLv === 'tenang' ? 0.006 : 0.024;
-        this.camera.position.set(cx + (Math.random() - 0.5) * shake, floorY + camH + (Math.random() - 0.5) * shake, cz + (Math.random() - 0.5) * shake);
-        this.camera.lookAt(bodyX + fx * 0.16, floorY + 0.56, bodyZ + fz * 0.16);
-        this.camera.rotation.z += camRoll + (Math.random() - 0.5) * shake * 1.1;
-        const fovK = 56 - u * 10;
-        this.camera.fov += (fovK - this.camera.fov) * Math.min(1, dt * 10);
+        // Rock-steady cinematic dolly camera locked to one side, smoothly framing Laura on the floor + monster attacking above!
+        const sgn = this.deathCamSide;
+        const orbit = u * 0.22 * sgn;
+        const cOffX = (rx * sgn * Math.cos(orbit) + fx * Math.sin(orbit)) * 1.45 + fx * 0.42;
+        const cOffZ = (rz * sgn * Math.cos(orbit) + fz * Math.sin(orbit)) * 1.45 + fz * 0.42;
+        const zoom = 1.0 - u * 0.14;
+        const [cx, cz] = this.world.collide(bodyX + cOffX * (cfg.camD * zoom / 1.5), bodyZ + cOffZ * (cfg.camD * zoom / 1.5), 0.24);
+        const thudY = Math.sin(T * 42) * 0.018 * (this.deathThud || 0);
+        this.camera.position.set(cx, floorY + cfg.camH * (1.0 - u * 0.12) + thudY, cz);
+        this.camera.lookAt(bodyX + fx * 0.22, floorY + 0.52, bodyZ + fz * 0.22);
+        const fovK = 54 - u * 8;
+        this.camera.fov += (fovK - this.camera.fov) * Math.min(1, dt * 8);
         this.camera.updateProjectionMatrix();
 
-        // Stage 2: clean bright cinematic horror spotlight (zero red screen blocking!)
+        // Stage 2: clean bright cinematic spotlight (zero red screen!)
         // Stage 3 (T >= 4.05s): trigger finale red blood screen right AFTER the 3s monster attack finishes!
         if (!inBlood) {
           this.scareFrame = 0;
           this.glitch = 0;
           this.vhs.uniforms.uFade.value = 0;
           if (this.scareLight) {
-            this.scareLight.position.set(bodyX + cOffX * 0.45, floorY + 1.65, bodyZ + cOffZ * 0.45);
-            this.scareLight.color.setHex(lightCol);
+            this.scareLight.position.set(bodyX + cOffX * 0.45, floorY + 1.75, bodyZ + cOffZ * 0.45);
+            this.scareLight.color.setHex(cfg.col);
             this.scareLight.intensity = 6.5;
           }
         } else {
