@@ -54,8 +54,29 @@ export class Player {
         o.frustumCulled = false;
         o.castShadow = true;
         o.receiveShadow = true;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m) continue;
+          if ('metalness' in m) m.metalness = 0.0;
+          if ('roughness' in m) m.roughness = Math.max(0.55, m.roughness ?? 0.65);
+          // Keep character colors & textures clearly visible even in pitch-dark corridors
+          if (m.map) {
+            m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0x524c48);
+            m.emissiveIntensity = 0.55;
+          } else if (m.color && m.emissive) {
+            m.emissive.copy(m.color);
+            m.emissiveIntensity = 0.35;
+          }
+          m.needsUpdate = true;
+        }
       }
     });
+    // Subtle local rim/fill light on the player avatar so 3D depth reads cleanly in TPS
+    const fill = new THREE.PointLight(0xfff2e4, 1.35, 3.0, 2);
+    fill.position.set(0.18, 1.48, -0.35);
+    root.add(fill);
+    this.avatarLight = fill;
     root.visible = false;
     scene.add(root);
     this.avatar = root;
@@ -67,12 +88,18 @@ export class Player {
     this.curAnim = null;
   }
 
-  playAnim(name, speed = 1, fade = 0.18) {
+  playAnim(name, speed = 1, fade = 0.18, once = false) {
     const a = this.actions[name];
     if (!a) return;
     if (this.curAnim !== a) {
       a.reset();
-      a.setLoop(THREE.LoopRepeat, Infinity);
+      if (once) {
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+      } else {
+        a.setLoop(THREE.LoopRepeat, Infinity);
+        a.clampWhenFinished = false;
+      }
       a.play();
       if (this.curAnim) this.curAnim.crossFadeTo(a, fade, false);
       this.curAnim = a;
@@ -269,19 +296,27 @@ export class Player {
 
   _updateAvatar(dt, allowShow) {
     if (!this.avatar) return;
-    const show = allowShow && this.tps && !this.hidden && !this.peekDoor && !this.zooming && this.alive && !this.lookLock;
+    const knocked = !this.alive;
+    const show = (allowShow && this.tps && !this.hidden && !this.peekDoor && !this.zooming && !this.lookLock) || (knocked && this.tps && !this.lookLock);
     this.avatar.visible = show;
+    if (this.avatarLight) this.avatarLight.visible = show;
     if (!show) return;
     this.avatar.position.set(this.pos.x, this.y || 0, this.pos.z);
     // Smoothly turn character body toward movement direction (or camera yaw when standing still)
     const sp = this.vel.length();
-    let targetYaw = this.yaw;
-    if (sp > 0.35) targetYaw = Math.atan2(-this.vel.x, -this.vel.y);
-    let dy = angleWrap(targetYaw - (this.bodyYaw ?? this.yaw));
-    this.bodyYaw = (this.bodyYaw ?? this.yaw) + dy * Math.min(1, dt * 11);
-    this.avatar.rotation.y = this.bodyYaw;
-    // Choose animation clip cleanly
-    if (this.crouched) {
+    if (!knocked) {
+      let targetYaw = this.yaw;
+      if (sp > 0.35) targetYaw = Math.atan2(-this.vel.x, -this.vel.y);
+      let dy = angleWrap(targetYaw - (this.bodyYaw ?? this.yaw));
+      this.bodyYaw = (this.bodyYaw ?? this.yaw) + dy * Math.min(1, dt * 11);
+      this.avatar.rotation.y = this.bodyYaw;
+    }
+    // Choose animation clip cleanly (Idle, Walk, Run, Crouch, CrouchWalk, Hide, Knock)
+    if (knocked) {
+      this.playAnim('Knock', 1.35, 0.05, true);
+    } else if (this.hidden || this.entering) {
+      this.playAnim('Hide', 1.0, 0.14);
+    } else if (this.crouched) {
       if (sp > 0.25) this.playAnim('CrouchWalk', clamp(sp / PLAYER.crouch, 0.65, 1.4), 0.16);
       else this.playAnim('Crouch', 1.0, 0.2);
     } else if (this.sprinting && sp > PLAYER.walk * 0.85) {

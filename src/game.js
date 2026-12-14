@@ -850,16 +850,7 @@ export class Game {
       if (p.hidden && entity.targetLocker) entity.targetLocker(p.hidden, false);
       return;
     }
-    // once per chapter you can tear yourself free: mash interact before its grip closes
-    if (!force && !locker && !this.godMode && !this.struggleUsed && this.diffKey !== 'mimpi' && entity.sight && entity.form !== 'statue') {
-      this.struggleUsed = true;
-      this.struggle = { e: entity, t: 0, n: 0, need: { mudah: 5, normal: 7, sulit: 9 }[this.diffKey] || 7, dur: 1.6 }; p.locked = true;
-      entity.velocity = 0; entity.stunT = 99;
-      this.input.consume('interact');
-      this.audio.impact(); this.input.rumble(300, 0.9);
-      if (!this.calm) { this.glitch = Math.max(this.glitch, 0.35); this.schedule(0.12, () => { this.glitch = 0; }); }
-      return;
-    }
+    // Instant 0ms jumpscare on every enemy catch (including the very first catch — no struggle delay!)
     if (this.godMode) { // test rooms: shrug the hit off and throw the resident back
       this.hud.toast(this.def.training ? 'Tertangkap! Di ruang latihan kamu tidak mati. Coba lagi: putuskan pandangannya, lalu sembunyi.' : `Mode kebal: serangan ${(ENTITY_INFO[entity.kind] || {}).name || ''} diabaikan`, this.def.training ? 3 : 2);
       this.audio.stinger();
@@ -875,6 +866,7 @@ export class Game {
       return;
     }
     p.alive = false;
+    if (p.playAnim) p.playAnim('Knock', 1.35, 0.04, true);
     if (this.deathKey && !this.def.test) DEATHS.set(this.deathKey, (DEATHS.get(this.deathKey) || 0) + 1);
     this.busy = true;
     this.deathT = 0;
