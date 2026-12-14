@@ -80,7 +80,7 @@ export class Input {
     const onStart = (e) => {
       if (!this.enabled) return;
       for (const t of e.changedTouches) {
-        if (t.target.closest('.tbtn')) continue;
+        if (t.target.closest('.tbtn, .hud-cam-btn')) continue;
         if (t.clientX < innerWidth * 0.4 && stickId === null) {
           stickId = t.identifier; sx = t.clientX; sy = t.clientY;
           { const h = stick.offsetWidth / 2 || 62; stick.style.left = (sx - h) + 'px'; stick.style.top = (sy - h) + 'px'; stick.style.bottom = 'auto'; }

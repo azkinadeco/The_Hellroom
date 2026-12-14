@@ -628,17 +628,19 @@ body.big-text .voice-sub.breath { font-size: 20px; }
   .voice-sub { transition: none; }
 }
 
-/* Title quick-options (Camera FPS/TPS & Visual Realistic/Radio Rusak) + Top-right in-game camera toggle */
+/* Title quick-options (compact & subtle on PC + mobile) + Top-right minimal utility/cam bar + Clean mobile HUD */
 .title-quick {
-  margin-top: 16px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px;
-  background: rgba(8, 8, 10, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
-  width: min(360px, 88vw);
+  gap: 5px;
+  padding: 6px 10px;
+  background: rgba(8, 8, 10, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  width: fit-content;
+  min-width: 225px;
+  max-width: 280px;
 }
 .tq-group {
   display: flex;
@@ -647,7 +649,7 @@ body.big-text .voice-sub.breath { font-size: 20px; }
   gap: 10px;
 }
 .tq-lbl {
-  font-size: 14px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dim);
@@ -655,63 +657,115 @@ body.big-text .voice-sub.breath { font-size: 20px; }
 }
 .tq-pills {
   display: flex;
-  gap: 6px;
-  flex: 1;
+  gap: 4px;
   justify-content: flex-end;
 }
 .tq-btn {
-  padding: 4px 10px;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
   color: var(--dim);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .tq-btn:hover { border-color: rgba(232, 196, 90, 0.6); color: var(--ink); }
 .tq-btn.on {
-  background: rgba(232, 196, 90, 0.24);
+  background: rgba(232, 196, 90, 0.22);
   border-color: var(--accent);
   color: #fff6d6;
 }
-.hud-cam-btn {
+.hud-tr-bar {
   position: absolute;
-  right: 28px;
-  top: 54px;
+  right: 26px;
+  top: 50px;
   z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.tbar-touch { display: none; }
+body.touch .tbar-touch { display: inline-flex; }
+.tbar-btn {
+  width: 28px !important;
+  height: 26px !important;
+  border-radius: 5px !important;
+  background: rgba(8, 8, 10, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: rgba(243, 239, 217, 0.85) !important;
+  pointer-events: auto;
+}
+.tbar-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+.hud-cam-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  background: rgba(8, 8, 10, 0.62);
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(8, 8, 10, 0.52);
   color: #f3efd9;
   font-family: inherit;
-  font-size: 16px;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  letter-spacing: 0.06em;
   pointer-events: auto;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .hud-cam-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linejoin: round;
 }
-.hud-cam-btn:hover { border-color: var(--accent); background: rgba(20, 20, 18, 0.8); }
+.hud-cam-btn:hover { border-color: var(--accent); background: rgba(20, 20, 18, 0.78); }
 .hud-cam-btn.on {
-  background: rgba(232, 196, 90, 0.28);
+  background: rgba(232, 196, 90, 0.26);
   border-color: var(--accent);
   color: #fff3c8;
 }
+/* Simplified, clean, thumb-friendly mobile touch controls */
+body.touch .tpad {
+  grid-template-columns: repeat(3, 48px);
+  gap: 8px;
+  right: 16px;
+  bottom: 16px;
+}
+body.touch .tpad .tbtn {
+  width: 48px;
+  height: 48px;
+  background: rgba(8, 8, 10, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+body.touch .tpad .tbtn svg { width: 21px; height: 21px; }
+body.touch .tpad .tbtn.big { height: 104px; border-radius: 26px; }
+body.touch .tpad .tbtn.big svg { width: 28px; height: 28px; }
+body.touch .tlean {
+  left: 56px;
+  bottom: 178px;
+}
+body.touch .tlean .tbtn {
+  width: 38px;
+  height: 38px;
+  opacity: 0.72;
+  background: rgba(8, 8, 10, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+body.touch .tlean .tbtn svg { width: 17px; height: 17px; }
 @media (max-height: 500px) {
-  .hud-cam-btn { right: 16px; top: 40px; padding: 3px 9px; font-size: 14px; }
-  .title-quick { margin-top: 8px; padding: 6px 10px; gap: 5px; }
-  .tq-btn { padding: 3px 8px; font-size: 13px; }
+  .hud-tr-bar { right: 14px; top: 36px; gap: 4px; }
+  .tbar-btn { width: 26px !important; height: 24px !important; }
+  .hud-cam-btn { height: 24px; padding: 0 7px; font-size: 12px; }
+  body.touch .tlean { left: 46px; bottom: 154px; }
+  .title-quick { margin-top: 6px; padding: 5px 8px; gap: 4px; }
+  .tq-btn { padding: 2px 7px; font-size: 11px; }
 }
