@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER, NOISE, hideOf } from './config.js';
 import { clamp, damp } from './util/rng.js';
+import { bakeMaterial } from './render/bake.js';
 
 const angleWrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
@@ -49,34 +50,42 @@ export class Player {
   attachAvatar(assets, scene) {
     if (this.avatar || !assets || !assets.models || !assets.models.player_girl) return;
     const root = assets.models.player_girl;
+    const bakeMats = [];
+    const seen = new Map();
     root.traverse((o) => {
       if (o.isMesh) {
         o.frustumCulled = false;
         o.castShadow = true;
         o.receiveShadow = true;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) {
-          if (!m) continue;
-          if ('metalness' in m) m.metalness = 0.0;
-          if ('roughness' in m) m.roughness = Math.max(0.55, m.roughness ?? 0.65);
-          // Keep character colors & textures clearly visible even in pitch-dark corridors
-          if (m.map) {
-            m.emissiveMap = m.map;
-            m.emissive = new THREE.Color(0x524c48);
-            m.emissiveIntensity = 0.55;
-          } else if (m.color && m.emissive) {
-            m.emissive.copy(m.color);
-            m.emissiveIntensity = 0.35;
-          }
-          m.needsUpdate = true;
-        }
+        const wrap = (src) => {
+          if (!src) return src;
+          if (seen.has(src)) return seen.get(src);
+          // Convert to Hellroom's native baked-light Lambert shader so the character
+          // reacts naturally to ceiling lamps, flicker, blackouts, night vision, and flashlight
+          // (zero artificial glow or glowing hair in dark rooms!)
+          const clean = {
+            uuid: src.uuid,
+            name: src.name || 'PlayerMat',
+            color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1),
+            map: src.map || null,
+            transparent: !!src.transparent,
+            opacity: src.opacity ?? 1,
+            side: src.side ?? THREE.FrontSide,
+            alphaTest: src.alphaTest || 0,
+            vertexColors: !!src.vertexColors,
+            normalMap: null,
+          };
+          const m = bakeMaterial(clean, 'uniform');
+          m.userData.bake.value.set(0.0, 0.0);
+          seen.set(src, m);
+          bakeMats.push(m);
+          return m;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(wrap) : wrap(o.material);
       }
     });
-    // Subtle local rim/fill light on the player avatar so 3D depth reads cleanly in TPS
-    const fill = new THREE.PointLight(0xfff2e4, 1.35, 3.0, 2);
-    fill.position.set(0.18, 1.48, -0.35);
-    root.add(fill);
-    this.avatarLight = fill;
+    this.avatarBakeMats = bakeMats;
+    this.avatarBakeT = 0;
     root.visible = false;
     scene.add(root);
     this.avatar = root;
@@ -115,6 +124,7 @@ export class Player {
     this.stamina = PLAYER.staminaMax; this.breath = PLAYER.breathMax; this.fear = 0;
     this.eye = PLAYER.eye;
     this.camDist = 0;
+    this.avatarBakeT = 0;
     if (this.avatar) {
       this.avatar.position.set(x, 0, z);
       this.avatar.rotation.y = yaw;
@@ -172,10 +182,15 @@ export class Player {
 
     // ----- battery -----
     const drain = (this.flashlight ? PLAYER.batteryDrainLight : 0) + (this.nightVision ? PLAYER.batteryDrainNV : 0);
+    const prevBatt = this.battery;
     this.battery = Math.max(0, this.battery - drain * dt * (game.def.drainMul || 1));
+    if (prevBatt >= 20 && this.battery < 20 && this.battery > 0 && game.voice) {
+      game.voice.play('battery_low', { cooldown: 45 });
+    }
     if (this.battery <= 0 && (this.flashlight || this.nightVision)) {
       this.flashlight = false; this.nightVision = false;
       game.hud.toast('Baterai kamera habis — cari baterai cadangan');
+      if (game.voice) game.voice.play('battery_empty', { cooldown: 30 });
     }
     // dying-battery stutter
     let flash = this.flashlight ? 1 : 0;
@@ -193,13 +208,13 @@ export class Player {
     this.holdingBreath = holding;
     if (holding) {
       this.breath -= PLAYER.breathDrain * dt * (game.diff.breath ?? 1);   // held breath lasts ~12.8 / 10 / 8.3 / 7.2 s by difficulty
-      if (this.breath <= 0) { this.breath = 0; game.audio.gasp(); game.emitNoise(this.pos.x, this.pos.z, NOISE.gasp, 'gasp'); game.hud.toast('Kamu terengah-engah!'); }
+      if (this.breath <= 0) { this.breath = 0; game.audio.gasp(); if (game.voice) game.voice.playRandom(['breath_gasp_1', 'breath_gasp_2'], { cooldown: 4 }); game.emitNoise(this.pos.x, this.pos.z, NOISE.gasp, 'gasp'); game.hud.toast('Kamu terengah-engah!'); }
     } else this.breath = Math.min(PLAYER.breathMax, this.breath + PLAYER.breathRegen * dt);
 
     if (this.hidden || !this.alive || this.locked) {
       this.vel.set(0, 0);
       this.moving = 0;
-      this._updateAvatar(dt, false);
+      this._updateAvatar(dt, false, game);
       this._applyCamera(dt, world, game);
       return;
     }
@@ -215,7 +230,7 @@ export class Player {
       this.yaw = this.peekBase + clamp(angleWrap(this.yaw - this.peekBase), -0.45, 0.45);
       this.pitch = clamp(this.pitch, -0.3, 0.25);
       this.vel.set(0, 0); this.moving = 0; this.lean = 0;
-      this._updateAvatar(dt, false);
+      this._updateAvatar(dt, false, game);
       this._applyCamera(dt, world, game);
       return;
     }
@@ -245,7 +260,7 @@ export class Player {
     this.sprinting = sprinting;
     if (sprinting) {
       this.stamina -= PLAYER.staminaDrain * dt * (game.def.staminaMul || 1) * (this.injuredT > 0 ? 1.3 : 1);
-      if (this.stamina <= 0) { this.stamina = 0; this.exhausted = true; game.audio.pant(); }
+      if (this.stamina <= 0) { this.stamina = 0; this.exhausted = true; game.audio.pant(); if (game.voice) game.voice.playRandom(['pant_1', 'pant_2', 'pant_3'], { categoryCooldown: 5 }); }
     } else {
       this.stamina = Math.min(PLAYER.staminaMax, this.stamina + PLAYER.staminaRegen * dt * (sp < 0.2 ? 1.5 : 1));
       if (this.exhausted && this.stamina > 35) this.exhausted = false;
@@ -256,7 +271,7 @@ export class Player {
       if (this.pantT <= 0) {
         this.pantT = 1.1;
         if (this.holdingBreath) game.stats.stifled = (game.stats.stifled || 0) + 1;
-        if (!this.holdingBreath) { game.audio.gasp(); game.emitNoise(this.pos.x, this.pos.z, NOISE.pant, 'pant'); game.hint('pant', 'Napasmu terengah setelah berlari, dan penghuni di dekatmu bisa mendengarnya. Tahan napas (' + (input.touch ? 'tombol napas' : input.keyName('breath')) + ') atau jangan berlari sampai habis.', 6); }
+        if (!this.holdingBreath) { game.audio.gasp(); if (game.voice) game.voice.playRandom(['pant_1', 'pant_2', 'pant_3'], { categoryCooldown: 4.5 }); game.emitNoise(this.pos.x, this.pos.z, NOISE.pant, 'pant'); game.hint('pant', 'Napasmu terengah setelah berlari, dan penghuni di dekatmu bisa mendengarnya. Tahan napas (' + (input.touch ? 'tombol napas' : input.keyName('breath')) + ') atau jangan berlari sampai habis.', 6); }
       }
     }
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.y * dt;
@@ -290,18 +305,26 @@ export class Player {
       }
     } else this.bob = damp(this.bob, Math.round(this.bob / Math.PI) * Math.PI, 6, dt);
     this.sprinting = sprinting;
-    this._updateAvatar(dt, true);
+    this._updateAvatar(dt, true, game);
     this._applyCamera(dt, world, game);
   }
 
-  _updateAvatar(dt, allowShow) {
+  _updateAvatar(dt, allowShow, game = null) {
     if (!this.avatar) return;
     const knocked = !this.alive;
     const show = (allowShow && this.tps && !this.hidden && !this.peekDoor && !this.zooming && !this.lookLock) || (knocked && this.tps && !this.lookLock);
     this.avatar.visible = show;
-    if (this.avatarLight) this.avatarLight.visible = show;
     if (!show) return;
     this.avatar.position.set(this.pos.x, this.y || 0, this.pos.z);
+    // Sample native room light field so Freya matches actual ceiling lights (no fake glow in dark rooms)
+    if (game && game.field && this.avatarBakeMats && this.avatarBakeMats.length) {
+      this.avatarBakeT = (this.avatarBakeT || 0) - dt;
+      if (this.avatarBakeT <= 0) {
+        this.avatarBakeT = 0.08;
+        const b = game.field.sample(this.pos.x, (this.y || 0) + 1.35, this.pos.z, null, null, null, null);
+        for (const m of this.avatarBakeMats) m.userData.bake.value.set(b[0], b[1]);
+      }
+    }
     // Smoothly turn character body toward movement direction (or camera yaw when standing still)
     const sp = this.vel.length();
     if (!knocked) {
