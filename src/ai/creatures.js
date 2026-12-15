@@ -2,7 +2,7 @@
 // entity type. Hunters reuse the configurable Monitor brain; the Shade and the
 // wall Eyes have their own rules.
 import * as THREE from 'three';
-import { CELL } from '../config.js';
+import { CELL, WALL_H } from '../config.js';
 import { DIRS, EDGE } from '../level/map.js';
 import { Entity, Monitor, Substitute } from './entities.js';
 import { findPath, randomReachableCell } from './path.js';
@@ -111,23 +111,69 @@ class Centipede extends Monitor {
     super(game, cell, 'centipede', { walk: 1.15, run: 3.8, sight: [12, 360, 28, 360], stepEvery: 0.45, stepVol: [0.1, 0.2], radius: 0.6 });
     this.reach = 0.6;
     this.keenNose = true;   // it follows wet prints from further and for longer
+    this.chaseDelay = [2.8, 3.8, 2.1, 0.14];   // burst-and-pause chase so player has time to hide
   }
   chaseSound() { this.game.audio.chorus(this.pos); }
 }
 
 // -------------------------------------------------------- Induk Laba-Laba ----
-// Fast and far-sighted; the hanging woman screams when it starts a chase.
+// Crawls upside-down along ceilings & hugs nearby walls, dropping down to strike or check lockers!
 class Spider extends Monitor {
   constructor(game, cell) {
     super(game, cell, 'spider', { walk: 1.7, run: 4.9, sight: [17, 140, 32, 360], stepEvery: 0.42, stepVol: [0.15, 0.3], radius: 0.7 });
     this.reach = 0.55;
     this.skitterT = 1;
+    this.chaseDelay = [2.6, 3.6, 2.0, 0.16];   // burst-and-pause chase delay so player has window to hide
+    this.ceilBlend = 1.0;                      // 1 = clinging upside-down to ceiling, 0 = on floor
+    this.wallRoll = 0.0;
   }
   chaseSound() { this.game.audio.scream(this.pos); }
   update(dt) {
     this.skitterT -= dt;
-    if (this.skitterT <= 0 && (this.velocity || 0) > 0.3) { this.skitterT = this.state === 'chase' ? 0.35 : 0.9; if (this.distTo(this.game.player.pos) < 22) this.game.audio.bones(this.pos); }
+    if (this.skitterT <= 0 && (this.velocity || 0) > 0.3) {
+      this.skitterT = this.state === 'chase' ? 0.35 : 0.9;
+      if (this.distTo(this.game.player.pos) < 22) this.game.audio.bones({ x: this.pos.x, y: this.ceilBlend > 0.5 ? WALL_H - 0.3 : 0.6, z: this.pos.z });
+    }
     super.update(dt);
+    // Ceiling & wall crawling: clings upside-down to the ceiling while patrolling/chasing,
+    // hugs adjacent corridor walls with spider-tilt, and drops down onto the floor when striking or checking lockers!
+    const g = this.game, p = g.player, m = g.map;
+    const d = this.distTo(p.pos);
+    const [cx, cz] = this.cell();
+    const ci = cx + cz * m.W;
+    const hasCeil = !(g.gen && ((g.gen.noCeil && g.gen.noCeil[ci]) || (g.gen.openAbove && g.gen.openAbove[ci])));
+    const dropping = !hasCeil || this.state === 'attack' || this.state === 'locker' || (this.state === 'chase' && d < 2.8);
+    const wantCeil = dropping ? 0.0 : 1.0;
+    const rate = dropping ? 7.5 : 3.2;
+    this.ceilBlend += (wantCeil - this.ceilBlend) * Math.min(1, dt * rate);
+
+    // Detect closest wall beside spider so it visibly angles onto walls while scuttling along the ceiling
+    let targetWallRoll = 0, wallOffX = 0, wallOffZ = 0;
+    if (this.ceilBlend > 0.35) {
+      const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+      const cellX = (cx + 0.5) * CELL, cellZ = (cz + 0.5) * CELL;
+      const offR = (this.pos.x - cellX) * rx + (this.pos.z - cellZ) * rz;
+      if (Math.abs(offR) > 0.35) {
+        targetWallRoll = -Math.sign(offR) * 0.42 * this.ceilBlend;
+        wallOffX = rx * Math.sign(offR) * 0.22 * this.ceilBlend;
+        wallOffZ = rz * Math.sign(offR) * 0.22 * this.ceilBlend;
+      }
+    }
+    this.wallRoll += (targetWallRoll - this.wallRoll) * Math.min(1, dt * 5);
+
+    if (this.obj && g.deathT < 0) {
+      const floorY = (g.stairs && g.stairs.length) ? g.groundY(this.pos.x, this.pos.z) : 0;
+      const ceilH = (WALL_H - 0.14) * this.ceilBlend;
+      const transitionPitch = Math.sin(this.ceilBlend * Math.PI) * 0.55;
+      this.obj.position.set(this.pos.x + wallOffX, floorY + ceilH + (this.dropY || 0), this.pos.z + wallOffZ);
+      this.obj.rotation.order = 'YXZ';
+      this.obj.rotation.set(transitionPitch, this.yaw, Math.PI * this.ceilBlend + this.wallRoll);
+      // Sample light near ceiling height when up on the ceiling so she's visible crawling overhead
+      if (this.ceilBlend > 0.5 && this.obj.userData && this.obj.userData.bakeMats && g.field) {
+        const b = g.field.sample(this.pos.x, floorY + WALL_H - 0.45, this.pos.z, null, null, null, null);
+        for (const bm of this.obj.userData.bakeMats) bm.userData.bake.value.set(Math.max(0.12, b[0]), b[1]);
+      }
+    }
   }
 }
 
@@ -217,6 +263,7 @@ class StatueEcho extends Monitor {
     super(game, cell, 'echo', { walk: 1.6, run: 4.55, sight: [14, 150, 30, 360], stepEvery: 0.55, stepVol: [0.1, 0.22], radius: 0.45 });
     this.reach = 0.3;
     this.statue = true;
+    this.chaseDelay = [2.6, 3.6, 2.0, 0.15];   // burst-and-pause chase delay so player has window to hide
     this.baseWalk = this.walk;
     this.hintText = 'Gema Retak bersembunyi di dalam salah satu patung, biasanya di arah yang kamu tuju. Patungnya berbisik dan menghadapmu saat kamu tidak melihat. Kalau sebuah patung mulai bergetar dan berderak, mundur: butuh sekitar dua detik sebelum ia pecah.';
     this.deathText = 'Gema Retak keluar dari patung di dekatmu. Patung yang bergetar dan berderak adalah peringatannya: menjauh sebelum ia pecah, dan ia akan tenang lagi. Kalau ia sudah keluar, ia diam sebentar sebelum mengejar. Pakai waktu itu untuk lari, putuskan pandangannya, lalu sembunyi.';
