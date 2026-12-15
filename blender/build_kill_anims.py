@@ -13,9 +13,9 @@ os.makedirs(PREVIEW_DIR, exist_ok=True)
 NO_RENDER = "--no-render" in sys.argv
 
 FPS = 60
-DUR = 3.0
-N_FRAMES = int(FPS * DUR)  # 180 frames @ 60fps = 3.0s
-STEP = 3                   # 20 keyframes/sec -> 61 smooth samples per 3.0s clip (super compact & fluid)
+DUR = 2.0
+N_FRAMES = int(FPS * DUR)  # 120 frames @ 60fps = 2.0s
+STEP = 2                   # 30 keyframes/sec -> 61 ultra-fluid samples per 2.0s clip
 FRAMES = list(range(0, N_FRAMES, STEP)) + [N_FRAMES]
 TIMES = [f / FPS for f in FRAMES]
 
@@ -175,46 +175,41 @@ def kill_pale(u, _):
 
 
 def kill_spider(u, _):
-    # Induk Laba-Laba: rears up high spreading 8 legs & fangs wide, then slams down onto Laura's torso twice!
-    if u < 0.28:
-        k = u / 0.28
-        rear, slam = k, 0.0
-    elif u < 0.48:
-        k = (u - 0.28) / 0.20
-        rear, slam = 1.0 - k, k
-    elif u < 0.68:
-        k = (u - 0.48) / 0.20
-        rear, slam = 0.75 * k, 1.0 - 0.75 * k
-    else:
-        k = min(1.0, (u - 0.68) / 0.16)
-        rear, slam = 0.75 * (1.0 - k), 0.25 + 0.75 * k
-    vib = math.sin(u * math.tau * 12)
+    # Induk Laba-Laba: stands tall, scoops & LIFTS Laura high into the air in a tight hug with both arms,
+    # then bites & devours her repeatedly with FangL/R & Head while holding her suspended!
+    lift = min(1.0, u / 0.26)
+    lift_e = 1.0 - (1.0 - lift) ** 3
+    bite = max(0.0, math.sin(max(0.0, u - 0.22) * math.tau * 3.8)) * lift_e
+    sway = math.sin(u * math.tau * 2.5) * lift_e
     d = {
-        "Hips":      {"loc": (0.0, 0.28 * rear - 0.56 * slam, -0.10 * rear + 0.28 * slam),
-                      "rot": (-28 * rear + 38 * slam, vib * 4 * slam, vib * 5 * slam)},
-        "Abdomen":   (25 * rear - 18 * slam + vib * 6, 0, vib * 8),
-        "Spine":     (-18 * rear + 28 * slam, 0, 0),
-        "Chest":     (-16 * rear + 32 * slam, vib * 6, 0),
-        "Head":      (-12 * rear + 28 * slam, vib * 10, vib * 8),
-        "FangL":     (14 * slam, -36 * rear + 22 * slam + vib * 10, -18 * rear),
-        "FangR":     (14 * slam,  36 * rear - 22 * slam - vib * 10,  18 * rear),
-        "ShoulderL": (-45 * rear + 55 * slam, -24, 28 * rear),
-        "ElbowL":    (-30 * rear - 50 * slam, 0, 0),
-        "HandL":     (25 * slam, 0, 0),
-        "ShoulderR": (-45 * rear + 55 * slam,  24, -28 * rear),
-        "ElbowR":    (-30 * rear - 50 * slam, 0, 0),
-        "HandR":     (25 * slam, 0, 0),
+        "Hips":      {"loc": (0.0, 0.22 * lift_e, 0.08 * lift_e),
+                      "rot": (-14 * lift_e + 10 * bite, sway * 8, sway * 5)},
+        "Abdomen":   (18 * lift_e - 8 * bite, sway * 10, sway * 8),
+        "Spine":     (10 * lift_e + 12 * bite, -sway * 6, 0),
+        "Chest":     (14 * lift_e + 18 * bite, sway * 8, 0),
+        "Head":      (16 * lift_e + 32 * bite, sway * 12, sway * 10),
+        # Fangs snap wide then clamp shut repeatedly onto lifted Laura!
+        "FangL":     (12 * lift_e + 16 * bite, -34 * (1 - bite) + 28 * bite, -14),
+        "FangR":     (12 * lift_e + 16 * bite,  34 * (1 - bite) - 28 * bite,  14),
+        # Front arms scoop UP and wrap tightly around Laura in a deadly embrace!
+        "ShoulderL": (42 * lift_e + 12 * bite,  34 * lift_e, -22 * lift_e),
+        "ElbowL":    (-78 * lift_e - 14 * bite, 26 * lift_e,  24 * lift_e),
+        "HandL":     (28 * lift_e,  22 * lift_e, 0),
+        "ShoulderR": (42 * lift_e + 12 * bite, -34 * lift_e,  22 * lift_e),
+        "ElbowR":    (-78 * lift_e - 14 * bite, -26 * lift_e, -24 * lift_e),
+        "HandR":     (28 * lift_e, -22 * lift_e, 0),
     }
     for i in (0, 1):
-        ph = math.sin(u * math.tau * 6 + i * 1.4)
-        d[f"HipL{i}"]  = (-24 * rear + 36 * slam + ph * 8, 15, -18 * slam)
-        d[f"KneeL{i}"] = (30 * rear - 48 * slam, 0, 0)
-        d[f"HipR{i}"]  = (-24 * rear + 36 * slam - ph * 8, -15, 18 * slam)
-        d[f"KneeR{i}"] = (30 * rear - 48 * slam, 0, 0)
-        d[f"SLegL{i}"] = (-38 * rear + 48 * slam + ph * 10, 0, -20)
-        d[f"STibL{i}"] = (20 * rear - 40 * slam, 0, 0)
-        d[f"SLegR{i}"] = (-38 * rear + 48 * slam - ph * 10, 0, 20)
-        d[f"STibR{i}"] = (20 * rear - 40 * slam, 0, 0)
+        ph = math.sin(u * math.tau * 4.5 + i * 1.4)
+        # 4 giant legs braced wide & tall holding her weight up off the ground
+        d[f"HipL{i}"]  = (-16 * lift_e + ph * 5,  14, -10 * lift_e)
+        d[f"KneeL{i}"] = (18 * lift_e, 0, 0)
+        d[f"HipR{i}"]  = (-16 * lift_e - ph * 5, -14,  10 * lift_e)
+        d[f"KneeR{i}"] = (18 * lift_e, 0, 0)
+        d[f"SLegL{i}"] = (28 * lift_e + ph * 12,  24 * lift_e, -18)
+        d[f"STibL{i}"] = (-45 * lift_e, 0, 0)
+        d[f"SLegR{i}"] = (28 * lift_e - ph * 12, -24 * lift_e,  18)
+        d[f"STibR{i}"] = (-45 * lift_e, 0, 0)
     return d
 
 
@@ -302,27 +297,43 @@ def kill_eyes(u, _):
 
 
 def kill_clock(u, _):
-    # Jam Berlidah: rigid clockwork ticks -> throws HoodDoor/TrunkDoor open -> lashes 3-segment Tongue down onto Laura 3x!
-    beat = (u * 3.0) % 1.0
-    slam = math.sin(((beat - 0.52) / 0.48) * math.pi) if beat > 0.52 else 0.0
-    open_k = min(1.0, u / 0.18)
-    tick = math.floor(u * 12.0)
+    # Jam Berlidah: straddles directly OVER fallen Laura on its two giant muscular legs,
+    # repeatedly SQUATTING UP and SLAMMING the heavy wooden bottom of the clock cabinet straight DOWN onto her 3x!
+    cyc = (u * 3.0) % 1.0
+    # 0.00..0.48: rise up high preparing stomp; 0.48..0.68: fast heavy SLAM straight down; 0.68..1.00: crush bounce
+    if cyc < 0.48:
+        t = cyc / 0.48
+        sq = 1.0 - t * t   # rises up from squat to tall
+        slam = 0.0
+    elif cyc < 0.68:
+        t = (cyc - 0.48) / 0.20
+        sq = t * t         # drops fast straight down!
+        slam = t * t
+    else:
+        t = (cyc - 0.68) / 0.32
+        sq = 1.0 - math.sin(t * math.pi) * 0.14   # heavy cabinet crush settle
+        slam = 1.0
+    rattle = math.sin(u * math.tau * 18.0) * slam
     return {
-        "Hips":      {"loc": (0.0, -0.28 * open_k - 0.22 * slam, 0.22 * open_k + 0.16 * slam),
-                      "rot": (18 * open_k + 34 * slam, 0, (1 if tick % 2 == 0 else -1) * 5)},
-        "Head":      (16 * open_k + 26 * slam, 0, (1 if tick % 2 == 0 else -1) * 8),
-        "HoodDoor":  (0, -105 * open_k, 0),
-        "TrunkDoor": (0,  105 * open_k, 0),
+        # Hips drops straight DOWN (-0.68m) slamming the clock cabinet base directly onto Laura!
+        "Hips":      {"loc": (0.0, 0.16 * (1.0 - sq) - 0.68 * sq, 0.0),
+                      "rot": (6 * sq + rattle * 3, 0, rattle * 4)},
+        "Head":      (8 * sq + rattle * 5, 0, rattle * 6),
+        "HoodDoor":  (0, -75 - 35 * slam, 0),
+        "TrunkDoor": (0,  75 + 35 * slam, 0),
         "ClockHour": (0, 0, u * 720.0),
         "ClockMin":  (0, 0, -u * 1800.0),
-        "Pendulum":  (0, 0, math.sin(u * math.tau * 6.0) * 35),
-        "Tongue0":   (45 * open_k + 48 * slam, math.sin(u * 25) * 12, 0),
-        "Tongue1":   (32 * open_k + 38 * slam, -math.sin(u * 25) * 16, 0),
-        "Tongue2":   (25 * open_k + 42 * slam, math.sin(u * 30) * 20, 0),
-        "HipL":      (-28 * open_k - 18 * slam, 12, -8),
-        "KneeL":     (52 * open_k + 30 * slam, 0, 0),
-        "HipR":      (-28 * open_k - 18 * slam, -12, 8),
-        "KneeR":     (52 * open_k + 30 * slam, 0, 0),
+        "Pendulum":  (0, 0, math.sin(u * math.tau * 6.0) * 42),
+        "Tongue0":   (25 + 45 * slam, rattle * 14, 0),
+        "Tongue1":   (20 + 35 * slam, -rattle * 18, 0),
+        "Tongue2":   (15 + 38 * slam, rattle * 22, 0),
+        # Giant muscular legs bend deep outward like a heavy crushing squat!
+        "HipL":      (-72 * sq,  26 * sq, -28 * sq),
+        "KneeL":     (118 * sq, 0, 0),
+        "FootL":     (-46 * sq, 0, 0),
+        "HipR":      (-72 * sq, -26 * sq,  28 * sq),
+        "KneeR":     (118 * sq, 0, 0),
+        "FootR":     (-46 * sq, 0, 0),
     }
 
 

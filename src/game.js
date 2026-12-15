@@ -881,7 +881,8 @@ export class Game {
       return;
     }
     p.alive = false;
-    if (p.playAnim) p.playAnim('Knock', 1.25, 0.04, true);
+    p.killAnim = entity.kind === 'spider' ? 'Grabbed' : 'Knock';
+    if (p.playAnim) p.playAnim(p.killAnim, 1.0, 0.04, true);
     if (this.deathKey && !this.def.test) DEATHS.set(this.deathKey, (DEATHS.get(this.deathKey) || 0) + 1);
     this.busy = true;
     this.deathT = 0;
@@ -1610,29 +1611,33 @@ export class Game {
         this.glitch = this.clear ? 0 : T < 0.14 ? 0.75 : 0.04;
         this.vhs.uniforms.uFade.value = 0;
       } else {
-        // Stage 2 (0.45..4.05s): 3.6s rock-steady kill-cam showing fallen Laura + monster's Blender-rigged 'Kill' finisher!
-        // Stage 3 (4.05..4.90s): red blood screen hits right AFTER monster finishes attacking!
+        // Stage 2 (0.45..2.45s = 2.0s): rock-steady kill-cam showing Laura struggling + monster's Blender 'Kill' finisher!
+        // Stage 3 (2.45..3.25s): red blood screen hits right AFTER the 2.0s monster finisher ends!
         this.deathCam = true;
-        const inBlood = T >= 4.05;
-        const u = clamp((T - 0.45) / 3.60, 0, 1);
+        const inBlood = T >= 2.45;
+        const u = clamp((T - 0.45) / 2.00, 0, 1);
         const anc = this.deathAnchor || { x: p.pos.x, y: p.y || 0, z: p.pos.z, yaw: p.yaw };
         const fx = -Math.sin(anc.yaw), fz = -Math.cos(anc.yaw);
         const rx = Math.cos(anc.yaw), rz = -Math.sin(anc.yaw);
-        const bodyX = anc.x - fx * 0.58, bodyZ = anc.z - fz * 0.58, floorY = anc.y;
+        // For spider (lifted in air), Laura stays near anc.x/z; for floor kills, she collapses ~0.58m backward onto her back
+        const isSpider = k.kind === 'spider';
+        const bodyX = isSpider ? anc.x : anc.x - fx * 0.58;
+        const bodyZ = isSpider ? anc.z : anc.z - fz * 0.58;
+        const floorY = anc.y;
 
-        // Per-monster framing, signature spotlight color & synced audio impact beats (Blender 'Kill' clip drives all rig motion!)
+        // Per-monster framing, target look height, spotlight color & synced audio impact beats
         const cfg = {
-          pale:      { dist: 0.48, camD: 1.95, camH: 1.05, col: 0xfff0e2, hits: [0.16, 0.38, 0.62, 0.84] },
-          spider:    { dist: 0.62, camD: 2.35, camH: 1.32, col: 0xe8ffd8, hits: [0.36, 0.74] },
-          gaper:     { dist: 0.56, camD: 2.05, camH: 1.12, col: 0xfff4ee, hits: [0.24, 0.50, 0.76] },
-          shade:     { dist: 0.52, camD: 2.15, camH: 1.18, col: 0xdcc8ff, hits: [0.46, 0.78] },
-          centipede: { dist: 0.55, camD: 2.20, camH: 1.18, col: 0xffe8d2, hits: [0.20, 0.48, 0.76] },
-          eyes:      { dist: 0.48, camD: 2.10, camH: 1.22, col: 0xffdfba, hits: [0.35, 0.78] },
-          clock:     { dist: 0.58, camD: 2.25, camH: 1.26, col: 0xffe6b8, hits: [0.26, 0.58, 0.88] },
-          weaver:    { dist: 0.52, camD: 2.05, camH: 1.12, col: 0xf2ede0, hits: [0.18, 0.44, 0.70, 0.88] },
-          echo:      { dist: 0.58, camD: 2.15, camH: 1.18, col: 0xffecd2, hits: [0.44, 0.78] },
-          squid:     { dist: 0.54, camD: 2.10, camH: 1.15, col: 0xd6f4ff, hits: [0.48, 0.78] },
-        }[k.kind] || { dist: 0.52, camD: 2.05, camH: 1.12, col: 0xfff0e2, hits: [0.22, 0.54, 0.82] };
+          pale:      { dist: 0.48, camD: 1.95, camH: 1.05, lookY: 0.52, col: 0xfff0e2, hits: [0.18, 0.44, 0.68, 0.88] },
+          spider:    { dist: 0.36, camD: 2.35, camH: 1.52, lookY: 1.15, col: 0xe8ffd8, hits: [0.34, 0.62, 0.86] },
+          gaper:     { dist: 0.56, camD: 2.05, camH: 1.12, lookY: 0.52, col: 0xfff4ee, hits: [0.24, 0.52, 0.78] },
+          shade:     { dist: 0.52, camD: 2.15, camH: 1.18, lookY: 0.55, col: 0xdcc8ff, hits: [0.46, 0.80] },
+          centipede: { dist: 0.55, camD: 2.20, camH: 1.18, lookY: 0.55, col: 0xffe8d2, hits: [0.22, 0.50, 0.78] },
+          eyes:      { dist: 0.48, camD: 2.10, camH: 1.22, lookY: 0.62, col: 0xffdfba, hits: [0.36, 0.80] },
+          clock:     { dist: 0.08, camD: 2.35, camH: 1.24, lookY: 0.68, col: 0xffe6b8, hits: [0.22, 0.55, 0.88] },
+          weaver:    { dist: 0.52, camD: 2.05, camH: 1.12, lookY: 0.52, col: 0xf2ede0, hits: [0.20, 0.46, 0.72, 0.90] },
+          echo:      { dist: 0.58, camD: 2.15, camH: 1.18, lookY: 0.55, col: 0xffecd2, hits: [0.44, 0.80] },
+          squid:     { dist: 0.54, camD: 2.10, camH: 1.15, lookY: 0.55, col: 0xd6f4ff, hits: [0.48, 0.80] },
+        }[k.kind] || { dist: 0.52, camD: 2.05, camH: 1.12, lookY: 0.52, col: 0xfff0e2, hits: [0.22, 0.56, 0.84] };
 
         // Lock camera side ONCE on frame 0 of Stage 2 so camera NEVER flips or jitters left/right!
         if (!this.deathCamSide) {
@@ -1658,14 +1663,20 @@ export class Game {
         }
         this.deathThud = Math.max(0, (this.deathThud || 0) - dt * 5.0);
 
-        // Place monster cleanly ON the floor facing Laura (+Z toward bodyX/bodyZ) and play its Blender 'Kill' clip!
+        // Place monster cleanly ON the floor facing Laura (+Z toward bodyX/bodyZ) and play its 2.0s Blender 'Kill' clip!
         k.pos.set(bodyX + fx * cfg.dist, floorY, bodyZ + fz * cfg.dist);
-        k.yaw = Math.atan2(bodyX - k.pos.x, bodyZ - k.pos.z);
+        k.yaw = cfg.dist > 0.12 ? Math.atan2(bodyX - k.pos.x, bodyZ - k.pos.z) : anc.yaw + Math.PI;
         if (!this.deathKillStarted) {
           this.deathKillStarted = true;
-          if (k.play) k.play(k.actions && k.actions.Kill ? 'Kill' : (k.actions && k.actions.Attack ? 'Attack' : 'Idle'), 0.08, true);
+          // Force BOTH Laura's struggling Knock/Grabbed AND monster's Kill clip to restart cleanly from frame 0 at 100% weight!
+          if (p.mixer) p.mixer.timeScale = 1;
+          if (p.curAnim) { p.curAnim.stop(); p.curAnim = null; }
+          if (p.playAnim) p.playAnim(p.killAnim || 'Knock', 1.0, 0.02, true);
+          if (k.mixer) k.mixer.timeScale = 1;
+          if (k.current) { k.current.stop(); k.current = null; }
+          if (k.play) k.play(k.actions && k.actions.Kill ? 'Kill' : (k.actions && k.actions.Attack ? 'Attack' : 'Idle'), 0, true);
         }
-        if (k.mixer) k.mixer.update(dt * 0.92);
+        if (k.mixer) k.mixer.update(dt);
         if (k.obj) {
           k.obj.visible = true;
           k.obj.position.set(k.pos.x, k.pos.y, k.pos.z);
@@ -1678,28 +1689,28 @@ export class Game {
           k.obj.updateMatrixWorld(true);
         }
 
-        // Rock-steady cinematic dolly camera locked to one side, smoothly framing Laura on the floor + monster attacking above!
+        // Rock-steady cinematic dolly camera locked to one side, framing Laura + monster cleanly!
         const sgn = this.deathCamSide;
         const orbit = u * 0.22 * sgn;
         const cOffX = (rx * sgn * Math.cos(orbit) + fx * Math.sin(orbit)) * 1.45 + fx * 0.42;
         const cOffZ = (rz * sgn * Math.cos(orbit) + fz * Math.sin(orbit)) * 1.45 + fz * 0.42;
         const zoom = 1.0 - u * 0.14;
         const [cx, cz] = this.world.collide(bodyX + cOffX * (cfg.camD * zoom / 1.5), bodyZ + cOffZ * (cfg.camD * zoom / 1.5), 0.24);
-        const thudY = Math.sin(T * 42) * 0.018 * (this.deathThud || 0);
-        this.camera.position.set(cx, floorY + cfg.camH * (1.0 - u * 0.12) + thudY, cz);
-        this.camera.lookAt(bodyX + fx * 0.22, floorY + 0.52, bodyZ + fz * 0.22);
+        const thudY = Math.sin(T * 42) * 0.022 * (this.deathThud || 0);
+        this.camera.position.set(cx, floorY + cfg.camH * (1.0 - u * 0.08) + thudY, cz);
+        this.camera.lookAt(bodyX + fx * (isSpider ? 0.12 : 0.20), floorY + cfg.lookY, bodyZ + fz * (isSpider ? 0.12 : 0.20));
         const fovK = 54 - u * 8;
         this.camera.fov += (fovK - this.camera.fov) * Math.min(1, dt * 8);
         this.camera.updateProjectionMatrix();
 
-        // Stage 2: clean bright cinematic spotlight (zero red screen!)
-        // Stage 3 (T >= 4.05s): trigger finale red blood screen right AFTER the 3s monster attack finishes!
+        // Stage 2 (2.0s): clean bright cinematic spotlight (zero red screen!)
+        // Stage 3 (T >= 2.45s): trigger finale red blood screen right AFTER the 2.0s monster finisher ends!
         if (!inBlood) {
           this.scareFrame = 0;
           this.glitch = 0;
           this.vhs.uniforms.uFade.value = 0;
           if (this.scareLight) {
-            this.scareLight.position.set(bodyX + cOffX * 0.45, floorY + 1.75, bodyZ + cOffZ * 0.45);
+            this.scareLight.position.set(bodyX + cOffX * 0.45, floorY + 1.85, bodyZ + cOffZ * 0.45);
             this.scareLight.color.setHex(cfg.col);
             this.scareLight.intensity = 6.5;
           }
@@ -1712,7 +1723,7 @@ export class Game {
             this.audio.flashHit();
             this.input.rumble(450, 1.0);
           }
-          const bU = clamp((T - 4.05) / 0.85, 0, 1);
+          const bU = clamp((T - 2.45) / 0.80, 0, 1);
           this.scareFrame = this.scareLv === 'tenang' ? 0 : (bU < 0.55 ? 1 : 0);
           if (this.scareLight) {
             this.scareLight.color.setHex(0xff1410);
@@ -1722,7 +1733,7 @@ export class Game {
           this.vhs.uniforms.uFade.value = clamp((bU - 0.25) / 0.75, 0, 1);
         }
 
-        if (T > 4.90 && this.state === 'playing') {
+        if (T > 3.25 && this.state === 'playing') {
           this.deathCam = false;
           document.body.classList.remove('injured');
           if (k.obj) { k.obj.rotation.order = 'XYZ'; k.obj.rotation.set(0, k.yaw, 0); }

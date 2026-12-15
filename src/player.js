@@ -120,7 +120,7 @@ export class Player {
     this.pos.set(x, 0, z); this.y = 0;
     this.yaw = yaw; this.pitch = 0; this.bodyYaw = yaw;
     this.vel.set(0, 0);
-    this.crouched = false; this.hidden = null; this.alive = true; this.lookLock = null;
+    this.crouched = false; this.hidden = null; this.alive = true; this.lookLock = null; this.killAnim = 'Knock';
     this.stamina = PLAYER.staminaMax; this.breath = PLAYER.breathMax; this.fear = 0;
     this.eye = PLAYER.eye;
     this.camDist = 0;
@@ -340,7 +340,8 @@ export class Player {
     this.avatar.rotation.y = this.bodyYaw ?? this.yaw;
     // Smooth 60fps animation state machine with natural crossfades
     if (knocked) {
-      this.playAnim('Knock', 1.15, 0.06, true);
+      const ka = (this.killAnim && this.actions[this.killAnim]) ? this.killAnim : 'Knock';
+      this.playAnim(ka, 1.0, 0.06, true);
     } else if (this.hidden || this.entering) {
       this.playAnim('Hide', 1.0, 0.22);
     } else if (this.crouched) {

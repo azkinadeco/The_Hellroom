@@ -1,12 +1,13 @@
-"""Build ultra-articulated, 60 FPS rigged & animated player_girl.glb from Laura/Tachy 4.0+.blend.
-32-bone full humanoid rig:
-  - Spine chain: Root -> Pelvis -> Spine -> Spine2 -> Chest -> Neck -> Head
-  - Facial blink: Eyelid_L, Eyelid_R (smooth anatomical eye blinking over eyeballs)
-  - Arms & Hands: Shoulder -> UpperArm -> Forearm -> Hand (wrist) -> Fingers -> FingersTip + Thumb (L/R)
-  - Legs & Feet: Thigh -> Shin -> Foot (ankle) -> Toe (heel-strike / toe-off roll) (L/R)
-60 FPS biomechanical animations (BEZIER smooth curves, phase lag, weight shift, hip sway,
-wrist drag, finger curl, ankle/toe roll, breathing, eye blink):
-  Idle, Walk, Run, Crouch, CrouchWalk, Hide, Knock.
+"""Build 48-bone ultra-articulated, 60 FPS rigged & animated player_girl.glb from Laura/Tachy 4.0+.blend.
+48-bone full humanoid rig:
+  - Fluid spine & neck: Root -> Pelvis -> Spine -> Spine2 -> Spine3 -> Chest -> Neck -> Neck2 -> Head
+  - Precision facial blink: Eyelid_L, Eyelid_R (strictly upper eyelid/lash margin Z=1.547..1.559; ZERO eyebrow movement!)
+  - Articulated arms, forearm twist, wrists & staggered fingers (L/R):
+      Shoulder -> UpperArm -> Forearm -> ForearmTwist -> Hand ->
+        Index1->Index2, Middle1->Middle2, RingPinky1->RingPinky2, Thumb1->Thumb2
+  - Articulated legs, ankles & toes (L/R): Thigh -> Shin -> Foot -> Toe
+60 FPS biomechanical BEZIER animations:
+  Idle, Walk, Run, Crouch, CrouchWalk, Hide, Knock (frantic floor struggle!), Grabbed (lifted & thrashing for Spider!).
 """
 import bpy, math, os, sys
 from mathutils import Vector, Matrix
@@ -149,12 +150,25 @@ for m in keep_meshes:
 # Exact measured anatomical joints
 sh_L  = Vector((0.138, -0.032, 1.308))
 el_L  = Vector((0.212,  0.004, 1.114))
+ftw_L = Vector((0.238,  0.052, 1.050))
 wr_L  = Vector((0.262,  0.095, 0.992))
-kn_L  = Vector((0.278,  0.142, 0.944))
-fm_L  = Vector((0.289,  0.178, 0.916))
-ft_L  = Vector((0.295,  0.210, 0.895))
-th0_L = Vector((0.264,  0.132, 0.985))
-th1_L = Vector((0.252,  0.182, 0.968))
+
+# Staggered finger chains on Left hand (Index highest/most forward, Middle center, RingPinky lower/back, Thumb medial)
+kn_idx_L = Vector((0.275, 0.148, 0.955))
+md_idx_L = Vector((0.285, 0.184, 0.930))
+tp_idx_L = Vector((0.292, 0.212, 0.908))
+
+kn_mid_L = Vector((0.279, 0.142, 0.942))
+md_mid_L = Vector((0.290, 0.178, 0.914))
+tp_mid_L = Vector((0.296, 0.208, 0.892))
+
+kn_rng_L = Vector((0.282, 0.132, 0.928))
+md_rng_L = Vector((0.291, 0.165, 0.902))
+tp_rng_L = Vector((0.296, 0.194, 0.884))
+
+th0_L = Vector((0.262, 0.126, 0.985))
+th1_L = Vector((0.256, 0.158, 0.976))
+th2_L = Vector((0.249, 0.188, 0.966))
 
 hip_L  = Vector((0.095,  0.000, 0.880))
 knee_L = Vector((0.101, -0.034, 0.460))
@@ -167,7 +181,7 @@ eye_L  = Vector((0.030,  0.048, 1.550))
 def mir(v):
     return Vector((-v.x, v.y, v.z))
 
-print("[4/6] Building 32-bone Full Humanoid Rig (spine, eyelids, wrists, fingers, thumbs, ankles, toes)...")
+print("[4/6] Building 48-bone Ultra-Articulated Humanoid Rig...")
 arm_data = bpy.data.armatures.new("LauraRig")
 arm = bpy.data.objects.new("LauraRig", arm_data)
 bpy.context.scene.collection.objects.link(arm)
@@ -184,27 +198,35 @@ def add_bone(name, head, tail, parent=None, connect=False):
         b.use_connect = connect
     return b
 
-# Articulated Spine + Neck + Head + Eyelids
+# 3-segment Spine + 2-segment Neck + Head + Precision Eyelids
 add_bone("Root",     (0.0, 0.0, 0.0),   (0.0, 0.0, 0.16))
-add_bone("Pelvis",   (0.0, 0.0, 0.88),  (0.0, 0.0, 0.99), "Root")
-add_bone("Spine",    (0.0, 0.0, 0.99),  (0.0, 0.0, 1.12), "Pelvis", True)
-add_bone("Spine2",   (0.0, 0.0, 1.12),  (0.0, 0.0, 1.25), "Spine",  True)
-add_bone("Chest",    (0.0, 0.0, 1.25),  (0.0, 0.0, 1.38), "Spine2", True)
-add_bone("Neck",     (0.0, 0.0, 1.38),  (0.0, 0.0, 1.46), "Chest",  True)
-add_bone("Head",     (0.0, 0.0, 1.46),  (0.0, 0.0, 1.68), "Neck",   True)
-add_bone("Eyelid_L", eye_L, eye_L + Vector((0.0, 0.032, 0.006)), "Head")
-add_bone("Eyelid_R", mir(eye_L), mir(eye_L) + Vector((0.0, 0.032, 0.006)), "Head")
+add_bone("Pelvis",   (0.0, 0.0, 0.88),  (0.0, 0.0, 0.97), "Root")
+add_bone("Spine",    (0.0, 0.0, 0.97),  (0.0, 0.0, 1.07), "Pelvis", True)
+add_bone("Spine2",   (0.0, 0.0, 1.07),  (0.0, 0.0, 1.18), "Spine",  True)
+add_bone("Spine3",   (0.0, 0.0, 1.18),  (0.0, 0.0, 1.28), "Spine2", True)
+add_bone("Chest",    (0.0, 0.0, 1.28),  (0.0, 0.0, 1.38), "Spine3", True)
+add_bone("Neck",     (0.0, 0.0, 1.38),  (0.0, 0.0, 1.43), "Chest",  True)
+add_bone("Neck2",    (0.0, 0.0, 1.43),  (0.0, 0.0, 1.48), "Neck",   True)
+add_bone("Head",     (0.0, 0.0, 1.48),  (0.0, 0.0, 1.68), "Neck2",  True)
+add_bone("Eyelid_L", eye_L, eye_L + Vector((0.0, 0.028, 0.003)), "Head")
+add_bone("Eyelid_R", mir(eye_L), mir(eye_L) + Vector((0.0, 0.028, 0.003)), "Head")
 
-# Left & Right Arms + Wrists + Fingers + Finger Tips + Thumbs
+# Left & Right Arms + ForearmTwist + Wrist + Individual Staggered Fingers + 2-segment Thumb
 for side, fn in (("L", lambda v: v), ("R", mir)):
     sx = 0.038 if side == "L" else -0.038
-    add_bone(f"Shoulder_{side}",   (sx, sh_L.y, sh_L.z + 0.02), fn(sh_L), "Chest")
-    add_bone(f"UpperArm_{side}",   fn(sh_L),  fn(el_L),  f"Shoulder_{side}", True)
-    add_bone(f"Forearm_{side}",    fn(el_L),  fn(wr_L),  f"UpperArm_{side}", True)
-    add_bone(f"Hand_{side}",       fn(wr_L),  fn(kn_L),  f"Forearm_{side}",  True)
-    add_bone(f"Fingers_{side}",    fn(kn_L),  fn(fm_L),  f"Hand_{side}",     True)
-    add_bone(f"FingersTip_{side}", fn(fm_L),  fn(ft_L),  f"Fingers_{side}",  True)
-    add_bone(f"Thumb_{side}",      fn(th0_L), fn(th1_L), f"Hand_{side}",     False)
+    add_bone(f"Shoulder_{side}",     (sx, sh_L.y, sh_L.z + 0.02), fn(sh_L), "Chest")
+    add_bone(f"UpperArm_{side}",     fn(sh_L),  fn(el_L),  f"Shoulder_{side}",     True)
+    add_bone(f"Forearm_{side}",      fn(el_L),  fn(ftw_L), f"UpperArm_{side}",     True)
+    add_bone(f"ForearmTwist_{side}", fn(ftw_L), fn(wr_L),  f"Forearm_{side}",      True)
+    add_bone(f"Hand_{side}",         fn(wr_L),  fn(kn_mid_L), f"ForearmTwist_{side}", True)
+    add_bone(f"Index1_{side}",       fn(kn_idx_L), fn(md_idx_L), f"Hand_{side}", False)
+    add_bone(f"Index2_{side}",       fn(md_idx_L), fn(tp_idx_L), f"Index1_{side}", True)
+    add_bone(f"Middle1_{side}",      fn(kn_mid_L), fn(md_mid_L), f"Hand_{side}", False)
+    add_bone(f"Middle2_{side}",      fn(md_mid_L), fn(tp_mid_L), f"Middle1_{side}", True)
+    add_bone(f"RingPinky1_{side}",   fn(kn_rng_L), fn(md_rng_L), f"Hand_{side}", False)
+    add_bone(f"RingPinky2_{side}",   fn(md_rng_L), fn(tp_rng_L), f"RingPinky1_{side}", True)
+    add_bone(f"Thumb1_{side}",       fn(th0_L), fn(th1_L), f"Hand_{side}", False)
+    add_bone(f"Thumb2_{side}",       fn(th1_L), fn(th2_L), f"Thumb1_{side}", True)
 
 # Left & Right Legs + Ankles + Toes
 for side, fn in (("L", lambda v: v), ("R", mir)):
@@ -216,6 +238,7 @@ for side, fn in (("L", lambda v: v), ("R", mir)):
 bone_segs = {b.name: (b.head.copy(), b.tail.copy()) for b in eb}
 bone_names = list(bone_segs.keys())
 bpy.ops.object.mode_set(mode='OBJECT')
+print(f"    Created {len(bone_names)} articulated bones.")
 
 def seg_dist(p, a, b):
     ab = b - a
@@ -225,7 +248,7 @@ def seg_dist(p, a, b):
     t = max(0.0, min(1.0, (p - a).dot(ab) / l2))
     return (p - (a + ab * t)).length
 
-# Assign smooth anatomical weights across all 7 meshes (including eyelids, fingers, thumbs, toes)
+# Assign precision anatomical vertex weights (strict eyelid margin so eyebrows NEVER move!)
 for m in keep_meshes:
     m.parent = arm
     mod = m.modifiers.new("Armature", 'ARMATURE')
@@ -239,16 +262,14 @@ for m in keep_meshes:
         continue
 
     if nm == "eyelashes":
-        # Upper eyelashes follow Eyelid_L/R smoothly for realistic blinking!
+        # Strictly upper eyelash margin Z in [1.548, 1.561] -> eyebrows above 1.561 stay 100% still on Head!
         for v in m.data.vertices:
             p = v.co
             side = "L" if p.x >= 0.0 else "R"
-            if p.z >= 1.551:
-                t = max(0.0, min(1.0, (p.z - 1.551) / 0.008))
-                w_lid = 0.25 + 0.75 * t
+            if 1.548 <= p.z <= 1.561 and 0.012 <= abs(p.x) <= 0.048:
+                w_lid = 0.95
                 vgroups[f"Eyelid_{side}"].add([v.index], w_lid, 'REPLACE')
-                if w_lid < 1.0:
-                    vgroups["Head"].add([v.index], 1.0 - w_lid, 'REPLACE')
+                vgroups["Head"].add([v.index], 1.0 - w_lid, 'REPLACE')
             else:
                 vgroups["Head"].add([v.index], 1.0, 'REPLACE')
         continue
@@ -276,7 +297,6 @@ for m in keep_meshes:
                     cands.append("Pelvis")
                 for bn in cands:
                     d = seg_dist(p, *bone_segs[bn])
-                    # Crisp foot/toe bend near the ball of the foot
                     if bn == f"Toe_{side}" and p.y > 0.015 and p.z < 0.055:
                         w[bn] = 2.4 / (d * d * d + 0.00012)
                     elif bn == f"Foot_{side}" and p.z < 0.11:
@@ -288,47 +308,54 @@ for m in keep_meshes:
                     d = seg_dist(p, *bone_segs[bn])
                     w[bn] = 1.0 / (d * d * d + 0.0005)
         else:
-            # Body & Shirt
-            # Subtle upper-eyelid skin rim follows Eyelid_L/R during blink!
-            if nm == "body" and 1.552 <= p.z <= 1.571 and p.y > 0.042 and 0.010 <= abs(p.x) <= 0.052:
+            # Precision upper-eyelid rim on body: STRICTLY Z in [1.547, 1.559] (ZERO eyebrow weight!)
+            if nm == "body" and 1.547 <= p.z <= 1.559 and p.y > 0.044 and 0.014 <= abs(p.x) <= 0.046:
                 ey = eye_L if side == "L" else mir(eye_L)
-                dx = (p.x - ey.x) / 0.022
-                dz = (p.z - 1.560) / 0.010
+                dx = (p.x - ey.x) / 0.016
+                dz = (p.z - 1.553) / 0.006
                 r2 = dx * dx + dz * dz
                 if r2 < 1.0:
-                    wl = 0.85 * (1.0 - r2)
+                    wl = 0.90 * (1.0 - r2)
                     vgroups[f"Eyelid_{side}"].add([v.index], wl, 'REPLACE')
                     vgroups["Head"].add([v.index], 1.0 - wl, 'REPLACE')
                     continue
 
-            arm_bones = [f"UpperArm_{side}", f"Forearm_{side}", f"Hand_{side}", f"Fingers_{side}", f"FingersTip_{side}", f"Thumb_{side}"]
+            arm_bones = [
+                f"UpperArm_{side}", f"Forearm_{side}", f"ForearmTwist_{side}", f"Hand_{side}",
+                f"Index1_{side}", f"Index2_{side}", f"Middle1_{side}", f"Middle2_{side}",
+                f"RingPinky1_{side}", f"RingPinky2_{side}", f"Thumb1_{side}", f"Thumb2_{side}",
+            ]
             d_arm = min(seg_dist(p, *bone_segs[bn]) for bn in arm_bones)
-            d_torso = min(seg_dist(p, *bone_segs[bn]) for bn in ["Pelvis", "Spine", "Spine2", "Chest", "Neck", "Head"])
+            d_torso = min(seg_dist(p, *bone_segs[bn]) for bn in ["Pelvis", "Spine", "Spine2", "Spine3", "Chest", "Neck", "Neck2", "Head"])
 
             if p.z > 1.40:
-                for bn in ["Chest", "Neck", "Head"]:
+                for bn in ["Chest", "Neck", "Neck2", "Head"]:
                     d = seg_dist(p, *bone_segs[bn])
-                    bias = 1.9 if bn == "Head" else 1.0
-                    w[bn] = bias / (d * d * d + 0.00025)
+                    bias = 2.0 if bn == "Head" else 1.0
+                    w[bn] = bias / (d * d * d + 0.00022)
             elif p.z > 0.84 and ((p.z > 1.02 and abs(p.x) > 0.145) or abs(p.x) > 0.205) and d_arm < d_torso * 1.15:
-                # Fine hand/finger/thumb weighting when past the wrist!
+                # Fine hand/finger/thumb weighting when past the wrist
                 if p.z < 1.015 and p.y > 0.085 and abs(p.x) > 0.235:
-                    # Thumb sits higher/more medial (smaller |x|, higher z) than the 4 fingers
-                    is_thumb = (p.z > 0.955 and p.y > 0.125 and abs(p.x) < 0.272)
+                    is_thumb = (p.z > 0.955 and p.y > 0.120 and abs(p.x) < 0.270)
                     if is_thumb:
-                        cands = [f"Hand_{side}", f"Thumb_{side}"]
+                        cands = [f"Hand_{side}", f"Thumb1_{side}", f"Thumb2_{side}"]
                     else:
-                        cands = [f"Forearm_{side}", f"Hand_{side}", f"Fingers_{side}", f"FingersTip_{side}"]
+                        cands = [
+                            f"ForearmTwist_{side}", f"Hand_{side}",
+                            f"Index1_{side}", f"Index2_{side}",
+                            f"Middle1_{side}", f"Middle2_{side}",
+                            f"RingPinky1_{side}", f"RingPinky2_{side}",
+                        ]
                     for bn in cands:
                         d = seg_dist(p, *bone_segs[bn])
-                        w[bn] = 1.0 / (d * d * d + 0.00004)
+                        w[bn] = 1.0 / (d * d * d + 0.000025)
                 else:
-                    cands = [f"Shoulder_{side}", f"UpperArm_{side}", f"Forearm_{side}", f"Hand_{side}"]
+                    cands = [f"Shoulder_{side}", f"UpperArm_{side}", f"Forearm_{side}", f"ForearmTwist_{side}", f"Hand_{side}"]
                     if abs(p.x) < 0.19 and p.z > 1.15:
                         cands.append("Chest")
                     for bn in cands:
                         d = seg_dist(p, *bone_segs[bn])
-                        w[bn] = 1.0 / (d * d * d + 0.00022)
+                        w[bn] = 1.0 / (d * d * d + 0.00020)
             elif p.z < 0.86:
                 cands = [f"Thigh_{side}", f"Shin_{side}"]
                 if p.z > 0.72:
@@ -337,10 +364,10 @@ for m in keep_meshes:
                     d = seg_dist(p, *bone_segs[bn])
                     w[bn] = 1.0 / (d * d * d + 0.0004)
             else:
-                cands = ["Pelvis", "Spine", "Spine2", "Chest", f"Shoulder_{side}"]
+                cands = ["Pelvis", "Spine", "Spine2", "Spine3", "Chest", f"Shoulder_{side}"]
                 for bn in cands:
                     d = seg_dist(p, *bone_segs[bn])
-                    w[bn] = 1.0 / (d * d * d + 0.00045)
+                    w[bn] = 1.0 / (d * d * d + 0.00042)
 
         top = sorted(w.items(), key=lambda kv: kv[1], reverse=True)[:3]
         tot = sum(val for _, val in top)
@@ -348,19 +375,12 @@ for m in keep_meshes:
             for bn, val in top:
                 vgroups[bn].add([v.index], val / tot, 'REPLACE')
 
-print("[5/6] Baking 60 FPS natural biomechanical animations (Idle, Walk, Run, Crouch, CrouchWalk, Hide, Knock)...")
+print("[5/6] Baking 60 FPS fluid biomechanical animations (Idle, Walk, Run, Crouch, CrouchWalk, Hide, Knock, Grabbed)...")
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode='POSE')
 pb = arm.pose.bones
 for pbone in pb:
     pbone.rotation_mode = 'XYZ'
-
-# World-space helpers (Laura faces +Y, +X is her Left, +Z is Up):
-# - Torso (+Z): (-rx) leans FORWARD (+Y), (+rx) leans BACK (-Y); (+ry) rolls right, (+rz) twists CCW
-# - Legs (-Z):  (+rx) swings leg FORWARD (+Y), (-rx) swings leg / bends knee BACK (-Y)
-# - Foot (+Y):  (+rx) toes UP (heel strike), (-rx) toes DOWN (push-off)
-# - Toe (+Y):   (+rx) toes bend UP to stay flat while heel lifts!
-# - Eyelid (+Y):(-rx) closes upper eyelid DOWN over eyeball!
 
 def set_world_rot(bn, rx, ry, rz):
     b = arm.data.bones[bn]
@@ -384,28 +404,30 @@ def set_arm_rot(side, drop, swing, twist=0.0):
     m_local = m_rest.inverted() @ m_world @ m_rest
     pb[bn].rotation_euler = m_local.to_euler('XYZ')
 
-def set_hand_curl(side, wrist_flex=0.0, wrist_yaw=0.0, curl=0.45, thumb=0.35):
+def set_hand_staggered(side, wrist_flex=0.0, wrist_yaw=0.0, fore_twist=0.0, curl=0.45, thumb=0.35):
+    """Organic staggered human finger curl: Index looser, Middle medium, Ring/Pinky curled more!"""
     sgn = 1.0 if side == "L" else -1.0
-    # Natural relaxed wrist angle + lag
+    set_world_rot(f"ForearmTwist_{side}", 0.0, sgn * fore_twist, 0.0)
     set_world_rot(f"Hand_{side}", wrist_flex, -sgn * 0.08, sgn * wrist_yaw)
-    # Curl fingers inward toward the palm (eliminates stiff splayed mannequin hands!)
-    set_world_rot(f"Fingers_{side}",    0.10 * curl, -sgn * 0.55 * curl,  sgn * 0.72 * curl)
-    set_world_rot(f"FingersTip_{side}", 0.12 * curl, -sgn * 0.65 * curl,  sgn * 0.85 * curl)
-    # Tuck thumb softly inward across palm
-    set_world_rot(f"Thumb_{side}",     -0.25 * thumb, -sgn * 0.35 * thumb, -sgn * 0.45 * thumb)
+    # Staggered curl ratios: index 0.78x, middle 1.0x, ring/pinky 1.22x
+    for nm1, nm2, mul in (("Index1", "Index2", 0.78), ("Middle1", "Middle2", 1.00), ("RingPinky1", "RingPinky2", 1.24)):
+        c1 = curl * mul
+        c2 = curl * mul * 1.15
+        set_world_rot(f"{nm1}_{side}", 0.08 * c1, -sgn * 0.52 * c1, sgn * 0.70 * c1)
+        set_world_rot(f"{nm2}_{side}", 0.10 * c2, -sgn * 0.62 * c2, sgn * 0.82 * c2)
+    set_world_rot(f"Thumb1_{side}", -0.22 * thumb, -sgn * 0.30 * thumb, -sgn * 0.38 * thumb)
+    set_world_rot(f"Thumb2_{side}", -0.18 * thumb, -sgn * 0.36 * thumb, -sgn * 0.42 * thumb)
 
 def set_blink(amount):
-    """amount in 0..1: 0 = eyes open, 1 = eyes smoothly closed."""
-    a = -0.56 * max(0.0, min(1.0, amount))
+    """Precision eyelid blink (sweeps strictly upper eyelids & lashes down over eyeballs; eyebrows stay 100% still!)."""
+    a = -0.44 * max(0.0, min(1.0, amount))
     set_world_rot("Eyelid_L", a, 0.0, 0.0)
     set_world_rot("Eyelid_R", a, 0.0, 0.0)
 
-def blink_pulse(u, center=0.62, half_width=0.032):
-    """Natural crisp 0.13s blink pulse centered at normalized cycle time `center`."""
+def blink_pulse(u, center=0.58, half_width=0.028):
     d = abs(u - center)
     if d >= half_width:
         return 0.0
-    # Smooth bell curve (fast close, slightly softer open)
     x = 1.0 - d / half_width
     return x * x * (3.0 - 2.0 * x)
 
@@ -416,10 +438,10 @@ def arms_natural(swing_L=0.0, swing_R=0.0, elbow_L=0.14, elbow_R=0.14, drop_L=0.
     set_world_rot("Shoulder_R",  swing_R * 0.12, -shrug_R,  swing_R * 0.14)
     set_arm_rot("L", drop_L, swing_L, twist_L)
     set_arm_rot("R", drop_R, swing_R, twist_R)
-    set_world_rot("Forearm_L", elbow_L, 0.0,  twist_L * 0.45)
-    set_world_rot("Forearm_R", elbow_R, 0.0, -twist_R * 0.45)
-    set_hand_curl("L", wrist_flex=wrist_L, wrist_yaw=0.06, curl=curl_L, thumb=curl_L * 0.85)
-    set_hand_curl("R", wrist_flex=wrist_R, wrist_yaw=0.06, curl=curl_R, thumb=curl_R * 0.85)
+    set_world_rot("Forearm_L", elbow_L, 0.0,  twist_L * 0.42)
+    set_world_rot("Forearm_R", elbow_R, 0.0, -twist_R * 0.42)
+    set_hand_staggered("L", wrist_flex=wrist_L, wrist_yaw=0.06, fore_twist=twist_L * 0.35, curl=curl_L, thumb=curl_L * 0.85)
+    set_hand_staggered("R", wrist_flex=wrist_R, wrist_yaw=0.06, fore_twist=twist_R * 0.35, curl=curl_R, thumb=curl_R * 0.85)
 
 def reset_pose():
     for pbone in pb:
@@ -433,7 +455,6 @@ def key_pose(frame):
         pbone.keyframe_insert(data_path="rotation_euler", frame=frame)
 
 def make_action(name, n_frames, pose_fn, loop=True, step=2):
-    """Sample at 60 FPS with smooth BEZIER f-curves (step=2 => 30 keys/sec interpolated at 60fps)."""
     act = bpy.data.actions.new(name=name)
     act.use_fake_user = True
     arm.animation_data_create()
@@ -444,7 +465,6 @@ def make_action(name, n_frames, pose_fn, loop=True, step=2):
         reset_pose()
         pose_fn(u)
         key_pose(f + 1)
-    # Set smooth BEZIER interpolation on all f-curves for ultra-fluid 60fps playback
     for fc in act.fcurves:
         for kp in fc.keyframe_points:
             kp.interpolation = 'BEZIER'
@@ -457,22 +477,22 @@ def make_action(name, n_frames, pose_fn, loop=True, step=2):
     arm.animation_data.action = None
     return act
 
-# ----- 1. IDLE (3.0s @ 60fps = 180 frames): contrapposto weight shift, breathing, head look, soft hands, blink -----
+# ----- 1. IDLE (3.0s @ 60fps): contrapposto weight shift, breathing, head scan, staggered relaxed fingers, precision blink -----
 def pose_idle(u):
     t = u * math.tau
-    br = math.sin(t * 2.0)       # 2 natural breaths per 3s cycle
-    sway = math.sin(t)           # slow organic weight shift
+    br = math.sin(t * 2.0)
+    sway = math.sin(t)
     look = math.sin(t - 0.6)
-    # Soft contrapposto hip shift & subtle knee unlock
     set_world_loc("Pelvis", sway * 0.016, 0.0, br * 0.005 - 0.010)
     set_world_rot("Pelvis", -0.02, sway * 0.028, -sway * 0.025)
-    set_world_rot("Spine",   0.01 + br * 0.010, -sway * 0.018, sway * 0.018)
-    set_world_rot("Spine2",  0.01 + br * 0.014, -sway * 0.014, sway * 0.014)
-    set_world_rot("Chest",   br * 0.022, 0.0, 0.0)
-    set_world_rot("Neck",   -br * 0.012, look * 0.025, look * 0.045)
-    set_world_rot("Head",   -br * 0.014 + math.sin(t * 2.0 + 0.5) * 0.012, -look * 0.02, look * 0.065)
-    # Subtle relaxed knees & grounded ankles
-    set_world_rot("Thigh_L",  0.05 + sway * 0.025,  0.015, 0.02)
+    set_world_rot("Spine",   0.01 + br * 0.008, -sway * 0.014, sway * 0.014)
+    set_world_rot("Spine2",  0.01 + br * 0.010, -sway * 0.012, sway * 0.012)
+    set_world_rot("Spine3",  br * 0.012, -sway * 0.008, sway * 0.008)
+    set_world_rot("Chest",   br * 0.018, 0.0, 0.0)
+    set_world_rot("Neck",   -br * 0.008, look * 0.018, look * 0.032)
+    set_world_rot("Neck2",  -br * 0.008, look * 0.014, look * 0.028)
+    set_world_rot("Head",   -br * 0.012 + math.sin(t * 2.0 + 0.5) * 0.012, -look * 0.018, look * 0.055)
+    set_world_rot("Thigh_L",  0.05 + sway * 0.025,  0.015,  0.02)
     set_world_rot("Thigh_R",  0.05 - sway * 0.025, -0.015, -0.02)
     set_world_rot("Shin_L",  -0.09 - sway * 0.04, 0.0, 0.0)
     set_world_rot("Shin_R",  -0.09 + sway * 0.04, 0.0, 0.0)
@@ -480,82 +500,52 @@ def pose_idle(u):
     set_world_rot("Foot_R",   0.04 - sway * 0.015, 0.0, 0.0)
     set_world_rot("Toe_L",    0.02, 0.0, 0.0)
     set_world_rot("Toe_R",    0.02, 0.0, 0.0)
-    # Relaxed hanging arms with gentle breathing rise & curled fingers
     arms_natural(
-        swing_L=0.03 + br * 0.018 - sway * 0.02,
-        swing_R=0.03 + br * 0.018 + sway * 0.02,
-        elbow_L=0.14 + br * 0.025,
-        elbow_R=0.14 + br * 0.025,
-        drop_L=0.22 - br * 0.016,
-        drop_R=0.22 - br * 0.016,
-        shrug_L=0.05 - br * 0.02,
-        shrug_R=0.05 - br * 0.02,
-        wrist_L=-0.06 - br * 0.03,
-        wrist_R=-0.06 - br * 0.03,
-        curl_L=0.45 + br * 0.05,
-        curl_R=0.45 + br * 0.05,
+        swing_L=0.03 + br * 0.018 - sway * 0.02, swing_R=0.03 + br * 0.018 + sway * 0.02,
+        elbow_L=0.14 + br * 0.025, elbow_R=0.14 + br * 0.025,
+        drop_L=0.22 - br * 0.016, drop_R=0.22 - br * 0.016,
+        shrug_L=0.05 - br * 0.02, shrug_R=0.05 - br * 0.02,
+        wrist_L=-0.06 - br * 0.03, wrist_R=-0.06 - br * 0.03,
+        curl_L=0.48 + br * 0.05, curl_R=0.48 + br * 0.05,
     )
-    set_blink(blink_pulse(u, center=0.58, half_width=0.028))
+    set_blink(blink_pulse(u, center=0.58, half_width=0.026))
 
-# ----- 2. WALK (1.0s @ 60fps = 60 frames): hip figure-8, counter-spine, phase-lagged arms/wrists, heel-toe roll -----
+# ----- 2. WALK (1.0s @ 60fps, step=1): fluid 60fps figure-8 hip sway, counter-spine, phase-lagged wrists, heel-toe roll -----
 def pose_walk(u):
     t = u * math.tau
     s = math.sin(t)
     c = math.cos(t)
-    # Double-frequency vertical bounce (peaks at mid-stance, dips at contact)
     bob = -math.cos(2.0 * t) * 0.020
-    # Lateral weight shift onto stance foot + hip drop + pelvic twist
     set_world_loc("Pelvis", s * 0.022, 0.0, bob - 0.016)
     set_world_rot("Pelvis", -0.045, -s * 0.055, -s * 0.085)
-    # Smooth counter-rotation up the spine
-    set_world_rot("Spine",  -0.025,  s * 0.035,  s * 0.055)
-    set_world_rot("Spine2", -0.020,  s * 0.025,  s * 0.055)
-    set_world_rot("Chest",  -0.015,  s * 0.015,  s * 0.045)
-    set_world_rot("Neck",    0.030, -s * 0.015, -s * 0.035)
-    set_world_rot("Head",    0.040 + math.cos(2.0 * t) * 0.012, -s * 0.015, -s * 0.035)
-
-    # Legs with realistic swing & knee flexion + heel-strike / toe-off roll
-    th_L =  s * 0.42 + 0.04
-    th_R = -s * 0.42 + 0.04
-    # Knee bends sharply on swing-through, slight cushion bend on heel contact
-    kn_L = -(max(0.0, -c) * 0.62 + max(0.0, s) * 0.10 + 0.05)
-    kn_R = -(max(0.0,  c) * 0.62 + max(0.0, -s) * 0.10 + 0.05)
-    # Ankle: toes UP at heel-strike (s>0, c>0), plantar-flex push-off at back (s<0)
-    ft_L =  max(0.0, s) * 0.18 - max(0.0, -s) * 0.28 + c * 0.08
-    ft_R =  max(0.0, -s) * 0.18 - max(0.0, s) * 0.28 - c * 0.08
-    # Toe bends up to stay flat on floor during heel-lift push-off!
-    to_L =  max(0.0, -s) * 0.38
-    to_R =  max(0.0,  s) * 0.38
-
-    set_world_rot("Thigh_L", th_L, 0.01, 0.0)
-    set_world_rot("Thigh_R", th_R, -0.01, 0.0)
-    set_world_rot("Shin_L",  kn_L, 0.0, 0.0)
-    set_world_rot("Shin_R",  kn_R, 0.0, 0.0)
-    set_world_rot("Foot_L",  ft_L, 0.0, 0.0)
-    set_world_rot("Foot_R",  ft_R, 0.0, 0.0)
-    set_world_rot("Toe_L",   to_L, 0.0, 0.0)
-    set_world_rot("Toe_R",   to_R, 0.0, 0.0)
-
-    # Phase-delayed arm swing (trails legs by 0.24 rad for organic momentum!) + loose wrist lag
+    set_world_rot("Spine",  -0.018,  s * 0.026,  s * 0.042)
+    set_world_rot("Spine2", -0.016,  s * 0.020,  s * 0.042)
+    set_world_rot("Spine3", -0.014,  s * 0.016,  s * 0.036)
+    set_world_rot("Chest",  -0.012,  s * 0.012,  s * 0.034)
+    set_world_rot("Neck",    0.020, -s * 0.010, -s * 0.024)
+    set_world_rot("Neck2",   0.018, -s * 0.008, -s * 0.022)
+    set_world_rot("Head",    0.034 + math.cos(2.0 * t) * 0.010, -s * 0.012, -s * 0.028)
+    set_world_rot("Thigh_L",  s * 0.42 + 0.04,  0.01, 0.0)
+    set_world_rot("Thigh_R", -s * 0.42 + 0.04, -0.01, 0.0)
+    set_world_rot("Shin_L",  -(max(0.0, -c) * 0.62 + max(0.0, s) * 0.10 + 0.05), 0.0, 0.0)
+    set_world_rot("Shin_R",  -(max(0.0,  c) * 0.62 + max(0.0, -s) * 0.10 + 0.05), 0.0, 0.0)
+    set_world_rot("Foot_L",   max(0.0, s) * 0.18 - max(0.0, -s) * 0.28 + c * 0.08, 0.0, 0.0)
+    set_world_rot("Foot_R",   max(0.0, -s) * 0.18 - max(0.0, s) * 0.28 - c * 0.08, 0.0, 0.0)
+    set_world_rot("Toe_L",    max(0.0, -s) * 0.38, 0.0, 0.0)
+    set_world_rot("Toe_R",    max(0.0,  s) * 0.38, 0.0, 0.0)
     sa = math.sin(t - 0.24)
     sw = math.sin(t - 0.58)
     arms_natural(
-        swing_L=-sa * 0.40 + 0.04,
-        swing_R= sa * 0.40 + 0.04,
-        elbow_L=0.18 + max(0.0, -sa) * 0.28,
-        elbow_R=0.18 + max(0.0,  sa) * 0.28,
-        drop_L=0.22,
-        drop_R=0.22,
-        twist_L=max(0.0, -sa) * 0.10,
-        twist_R=max(0.0,  sa) * 0.10,
-        wrist_L=-sw * 0.14 - 0.05,
-        wrist_R= sw * 0.14 - 0.05,
-        curl_L=0.46 + max(0.0, -sa) * 0.12,
-        curl_R=0.46 + max(0.0,  sa) * 0.12,
+        swing_L=-sa * 0.40 + 0.04, swing_R=sa * 0.40 + 0.04,
+        elbow_L=0.18 + max(0.0, -sa) * 0.28, elbow_R=0.18 + max(0.0, sa) * 0.28,
+        drop_L=0.22, drop_R=0.22,
+        twist_L=max(0.0, -sa) * 0.10, twist_R=max(0.0, sa) * 0.10,
+        wrist_L=-sw * 0.14 - 0.05, wrist_R=sw * 0.14 - 0.05,
+        curl_L=0.50 + max(0.0, -sa) * 0.12, curl_R=0.50 + max(0.0, sa) * 0.12,
     )
-    set_blink(blink_pulse(u, center=0.72, half_width=0.055))
+    set_blink(blink_pulse(u, center=0.72, half_width=0.05))
 
-# ----- 3. RUN (0.67s @ 60fps = 40 frames): athletic drive, crisp knee lift, diagonal pumping arms, curled hands -----
+# ----- 3. RUN (0.67s @ 60fps, step=1): athletic 60fps sprint -----
 def pose_run(u):
     t = u * math.tau
     s = math.sin(t)
@@ -563,65 +553,49 @@ def pose_run(u):
     bob = -math.cos(2.0 * t) * 0.046
     set_world_loc("Pelvis", s * 0.018, 0.0, bob - 0.042)
     set_world_rot("Pelvis", -0.16, -s * 0.065, -s * 0.12)
-    set_world_rot("Spine",  -0.07,  s * 0.040,  s * 0.08)
-    set_world_rot("Spine2", -0.06,  s * 0.030,  s * 0.08)
-    set_world_rot("Chest",  -0.05,  s * 0.020,  s * 0.06)
-    set_world_rot("Neck",    0.12, -s * 0.020, -s * 0.05)
-    set_world_rot("Head",    0.16 + math.cos(2.0 * t) * 0.025, -s * 0.020, -s * 0.05)
-
-    # Athletic stride: high knee drive + sharp heel kick-up + springy ankle push-off
-    th_L =  s * 0.72 + 0.14
-    th_R = -s * 0.72 + 0.14
-    kn_L = -(max(0.0, -c) * 1.08 + max(0.0, s) * 0.14 + 0.12)
-    kn_R = -(max(0.0,  c) * 1.08 + max(0.0, -s) * 0.14 + 0.12)
-    ft_L =  max(0.0, s) * 0.16 - max(0.0, -s) * 0.42 + c * 0.12
-    ft_R =  max(0.0, -s) * 0.16 - max(0.0, s) * 0.42 - c * 0.12
-    to_L =  max(0.0, -s) * 0.46
-    to_R =  max(0.0,  s) * 0.46
-
-    set_world_rot("Thigh_L", th_L, 0.01, 0.0)
-    set_world_rot("Thigh_R", th_R, -0.01, 0.0)
-    set_world_rot("Shin_L",  kn_L, 0.0, 0.0)
-    set_world_rot("Shin_R",  kn_R, 0.0, 0.0)
-    set_world_rot("Foot_L",  ft_L, 0.0, 0.0)
-    set_world_rot("Foot_R",  ft_R, 0.0, 0.0)
-    set_world_rot("Toe_L",   to_L, 0.0, 0.0)
-    set_world_rot("Toe_R",   to_R, 0.0, 0.0)
-
-    # Energetic diagonal runner arms with curled fingers & wrist snap
+    set_world_rot("Spine",  -0.05,  s * 0.030,  s * 0.06)
+    set_world_rot("Spine2", -0.05,  s * 0.025,  s * 0.06)
+    set_world_rot("Spine3", -0.04,  s * 0.020,  s * 0.05)
+    set_world_rot("Chest",  -0.04,  s * 0.015,  s * 0.05)
+    set_world_rot("Neck",    0.08, -s * 0.014, -s * 0.03)
+    set_world_rot("Neck2",   0.08, -s * 0.012, -s * 0.03)
+    set_world_rot("Head",    0.14 + math.cos(2.0 * t) * 0.022, -s * 0.016, -s * 0.04)
+    set_world_rot("Thigh_L",  s * 0.72 + 0.14,  0.01, 0.0)
+    set_world_rot("Thigh_R", -s * 0.72 + 0.14, -0.01, 0.0)
+    set_world_rot("Shin_L",  -(max(0.0, -c) * 1.08 + max(0.0, s) * 0.14 + 0.12), 0.0, 0.0)
+    set_world_rot("Shin_R",  -(max(0.0,  c) * 1.08 + max(0.0, -s) * 0.14 + 0.12), 0.0, 0.0)
+    set_world_rot("Foot_L",   max(0.0, s) * 0.16 - max(0.0, -s) * 0.42 + c * 0.12, 0.0, 0.0)
+    set_world_rot("Foot_R",   max(0.0, -s) * 0.16 - max(0.0, s) * 0.42 - c * 0.12, 0.0, 0.0)
+    set_world_rot("Toe_L",    max(0.0, -s) * 0.46, 0.0, 0.0)
+    set_world_rot("Toe_R",    max(0.0,  s) * 0.46, 0.0, 0.0)
     sa = math.sin(t - 0.18)
     sw = math.sin(t - 0.42)
     arms_natural(
-        swing_L=-sa * 0.72 + 0.14,
-        swing_R= sa * 0.72 + 0.14,
-        elbow_L=0.92 + max(0.0, -sa) * 0.32,
-        elbow_R=0.92 + max(0.0,  sa) * 0.32,
-        drop_L=0.16,
-        drop_R=0.16,
-        twist_L=0.16 + max(0.0, -sa) * 0.14,
-        twist_R=0.16 + max(0.0,  sa) * 0.14,
-        shrug_L=0.02,
-        shrug_R=0.02,
-        wrist_L=-sw * 0.16,
-        wrist_R= sw * 0.16,
-        curl_L=0.82,
-        curl_R=0.82,
+        swing_L=-sa * 0.72 + 0.14, swing_R=sa * 0.72 + 0.14,
+        elbow_L=0.92 + max(0.0, -sa) * 0.32, elbow_R=0.92 + max(0.0, sa) * 0.32,
+        drop_L=0.16, drop_R=0.16,
+        twist_L=0.16 + max(0.0, -sa) * 0.14, twist_R=0.16 + max(0.0, sa) * 0.14,
+        shrug_L=0.02, shrug_R=0.02,
+        wrist_L=-sw * 0.16, wrist_R=sw * 0.16,
+        curl_L=0.86, curl_R=0.86,
     )
     set_blink(0.0)
 
-# ----- 4. CROUCH (2.5s @ 60fps = 150 frames): grounded stealth stance, breathing, alert head scan, blink -----
+# ----- 4. CROUCH (2.5s @ 60fps) -----
 def pose_crouch(u):
     t = u * math.tau
     br = math.sin(t * 2.0)
     scan = math.sin(t)
     set_world_loc("Pelvis", scan * 0.010, 0.0, -0.32 + br * 0.008)
     set_world_rot("Pelvis", -0.24, scan * 0.02, 0.0)
-    set_world_rot("Spine",  -0.10, 0.0, 0.0)
-    set_world_rot("Spine2", -0.08 + br * 0.015, 0.0, 0.0)
-    set_world_rot("Chest",  -0.06 + br * 0.018, 0.0, 0.0)
-    set_world_rot("Neck",    0.16, 0.0, scan * 0.05)
-    set_world_rot("Head",    0.22 - br * 0.015, -scan * 0.02, scan * 0.09)
-    set_world_rot("Thigh_L",  0.82, 0.02, 0.0)
+    set_world_rot("Spine",  -0.08, 0.0, 0.0)
+    set_world_rot("Spine2", -0.06 + br * 0.012, 0.0, 0.0)
+    set_world_rot("Spine3", -0.05 + br * 0.012, 0.0, 0.0)
+    set_world_rot("Chest",  -0.05 + br * 0.015, 0.0, 0.0)
+    set_world_rot("Neck",    0.10, 0.0, scan * 0.03)
+    set_world_rot("Neck2",   0.10, 0.0, scan * 0.03)
+    set_world_rot("Head",    0.20 - br * 0.015, -scan * 0.02, scan * 0.08)
+    set_world_rot("Thigh_L",  0.82,  0.02, 0.0)
     set_world_rot("Thigh_R",  0.76, -0.02, 0.0)
     set_world_rot("Shin_L",  -1.18, 0.0, 0.0)
     set_world_rot("Shin_R",  -1.12, 0.0, 0.0)
@@ -630,22 +604,14 @@ def pose_crouch(u):
     set_world_rot("Toe_L",    0.05, 0.0, 0.0)
     set_world_rot("Toe_R",    0.05, 0.0, 0.0)
     arms_natural(
-        swing_L=0.26 + br * 0.02,
-        swing_R=0.26 + br * 0.02,
-        elbow_L=0.60 + br * 0.03,
-        elbow_R=0.60 + br * 0.03,
-        drop_L=0.18,
-        drop_R=0.18,
-        twist_L=0.14,
-        twist_R=0.14,
-        wrist_L=-0.10,
-        wrist_R=-0.10,
-        curl_L=0.58,
-        curl_R=0.58,
+        swing_L=0.26 + br * 0.02, swing_R=0.26 + br * 0.02,
+        elbow_L=0.60 + br * 0.03, elbow_R=0.60 + br * 0.03,
+        drop_L=0.18, drop_R=0.18, twist_L=0.14, twist_R=0.14,
+        wrist_L=-0.10, wrist_R=-0.10, curl_L=0.60, curl_R=0.60,
     )
-    set_blink(blink_pulse(u, center=0.45, half_width=0.032))
+    set_blink(blink_pulse(u, center=0.45, half_width=0.03))
 
-# ----- 5. CROUCH WALK (1.1s @ 60fps = 66 frames): stealthy low creeping stride with ankle/toe roll -----
+# ----- 5. CROUCH WALK (1.1s @ 60fps, step=1) -----
 def pose_crouch_walk(u):
     t = u * math.tau
     s = math.sin(t)
@@ -653,12 +619,14 @@ def pose_crouch_walk(u):
     bob = -math.cos(2.0 * t) * 0.020
     set_world_loc("Pelvis", s * 0.020, 0.0, -0.31 + bob)
     set_world_rot("Pelvis", -0.26, -s * 0.045, -s * 0.07)
-    set_world_rot("Spine",  -0.10,  s * 0.025,  s * 0.05)
-    set_world_rot("Spine2", -0.08,  s * 0.020,  s * 0.04)
-    set_world_rot("Chest",  -0.06,  0.0,        s * 0.04)
-    set_world_rot("Neck",    0.16,  0.0,       -s * 0.04)
-    set_world_rot("Head",    0.24,  0.0,       -s * 0.04)
-    set_world_rot("Thigh_L",  0.78 + s * 0.32, 0.02, 0.0)
+    set_world_rot("Spine",  -0.08,  s * 0.020,  s * 0.04)
+    set_world_rot("Spine2", -0.06,  s * 0.016,  s * 0.03)
+    set_world_rot("Spine3", -0.05,  s * 0.012,  s * 0.03)
+    set_world_rot("Chest",  -0.05,  0.0,        s * 0.03)
+    set_world_rot("Neck",    0.10,  0.0,       -s * 0.02)
+    set_world_rot("Neck2",   0.10,  0.0,       -s * 0.02)
+    set_world_rot("Head",    0.22,  0.0,       -s * 0.03)
+    set_world_rot("Thigh_L",  0.78 + s * 0.32,  0.02, 0.0)
     set_world_rot("Thigh_R",  0.78 - s * 0.32, -0.02, 0.0)
     set_world_rot("Shin_L", -(1.12 + max(0.0, -c) * 0.34), 0.0, 0.0)
     set_world_rot("Shin_R", -(1.12 + max(0.0,  c) * 0.34), 0.0, 0.0)
@@ -668,35 +636,29 @@ def pose_crouch_walk(u):
     set_world_rot("Toe_R",    max(0.0,  s) * 0.34, 0.0, 0.0)
     sa = math.sin(t - 0.22)
     arms_natural(
-        swing_L=0.24 - sa * 0.22,
-        swing_R=0.24 + sa * 0.22,
-        elbow_L=0.64 + max(0.0, -sa) * 0.16,
-        elbow_R=0.64 + max(0.0,  sa) * 0.16,
-        drop_L=0.18,
-        drop_R=0.18,
-        twist_L=0.14,
-        twist_R=0.14,
-        wrist_L=-0.10 - sa * 0.08,
-        wrist_R=-0.10 + sa * 0.08,
-        curl_L=0.60,
-        curl_R=0.60,
+        swing_L=0.24 - sa * 0.22, swing_R=0.24 + sa * 0.22,
+        elbow_L=0.64 + max(0.0, -sa) * 0.16, elbow_R=0.64 + max(0.0, sa) * 0.16,
+        drop_L=0.18, drop_R=0.18, twist_L=0.14, twist_R=0.14,
+        wrist_L=-0.10 - sa * 0.08, wrist_R=-0.10 + sa * 0.08, curl_L=0.62, curl_R=0.62,
     )
-    set_blink(blink_pulse(u, center=0.65, half_width=0.05))
+    set_blink(blink_pulse(u, center=0.65, half_width=0.045))
 
-# ----- 6. HIDE (2.5s @ 60fps = 150 frames): compact tense hiding, scared breathing, micro-tremor, quick blink -----
+# ----- 6. HIDE (2.5s @ 60fps) -----
 def pose_hide(u):
     t = u * math.tau
-    br = math.sin(t * 3.0)       # faster scared shallow breathing
+    br = math.sin(t * 3.0)
     trem = math.sin(t * 9.0) * 0.008
     glance = math.sin(t)
     set_world_loc("Pelvis", 0.0, 0.0, -0.42 + br * 0.005)
     set_world_rot("Pelvis", -0.32, 0.0, 0.0)
-    set_world_rot("Spine",  -0.14, trem, 0.0)
-    set_world_rot("Spine2", -0.12 + br * 0.018, -trem, 0.0)
-    set_world_rot("Chest",  -0.10 + br * 0.022, trem, 0.0)
-    set_world_rot("Neck",    0.10, 0.0, glance * 0.06)
-    set_world_rot("Head",    0.16, -glance * 0.03, glance * 0.11)
-    set_world_rot("Thigh_L",  1.04, 0.02, 0.0)
+    set_world_rot("Spine",  -0.11, trem, 0.0)
+    set_world_rot("Spine2", -0.10 + br * 0.015, -trem, 0.0)
+    set_world_rot("Spine3", -0.09 + br * 0.015,  trem, 0.0)
+    set_world_rot("Chest",  -0.08 + br * 0.018, -trem, 0.0)
+    set_world_rot("Neck",    0.06, 0.0, glance * 0.04)
+    set_world_rot("Neck2",   0.06, 0.0, glance * 0.04)
+    set_world_rot("Head",    0.14, -glance * 0.03, glance * 0.10)
+    set_world_rot("Thigh_L",  1.04,  0.02, 0.0)
     set_world_rot("Thigh_R",  1.04, -0.02, 0.0)
     set_world_rot("Shin_L",  -1.50, 0.0, 0.0)
     set_world_rot("Shin_R",  -1.50, 0.0, 0.0)
@@ -705,73 +667,106 @@ def pose_hide(u):
     set_world_rot("Toe_L",    0.08, 0.0, 0.0)
     set_world_rot("Toe_R",    0.08, 0.0, 0.0)
     arms_natural(
-        swing_L=0.52 + br * 0.02,
-        swing_R=0.52 + br * 0.02,
-        elbow_L=1.22 + trem * 2.0,
-        elbow_R=1.22 - trem * 2.0,
-        drop_L=0.14,
-        drop_R=0.14,
-        twist_L=0.32,
-        twist_R=0.32,
-        shrug_L=-0.04,
-        shrug_R=-0.04,
-        wrist_L=-0.12,
-        wrist_R=-0.12,
-        curl_L=0.78,
-        curl_R=0.78,
+        swing_L=0.52 + br * 0.02, swing_R=0.52 + br * 0.02,
+        elbow_L=1.22 + trem * 2.0, elbow_R=1.22 - trem * 2.0,
+        drop_L=0.14, drop_R=0.14, twist_L=0.32, twist_R=0.32,
+        shrug_L=-0.04, shrug_R=-0.04, wrist_L=-0.12, wrist_R=-0.12, curl_L=0.80, curl_R=0.80,
     )
-    set_blink(blink_pulse(u, center=0.35, half_width=0.030))
+    set_blink(blink_pulse(u, center=0.35, half_width=0.028))
 
-# ----- 7. KNOCK (0.8s @ 60fps = 48 frames, non-looping): impact recoil -> collapse -> settle bounce -> eyes shut -----
+# ----- 7. KNOCK (2.0s @ 60fps, step=1): SHOCKED FALL -> FRANTIC STRUGGLING, KICKING & FENDING OFF ON FLOOR! -----
 def pose_knock(u):
-    imp = min(1.0, u * 3.0)
+    imp = min(1.0, u / 0.12)
     imp_e = 1.0 - (1.0 - imp) ** 2
-    fall = max(0.0, min(1.0, (u - 0.12) / 0.72))
+    fall = min(1.0, max(0.0, (u - 0.03) / 0.18))
     fall_e = 1.0 - (1.0 - fall) ** 3
-    # Tiny realistic floor impact settle bounce at u in [0.80, 1.0]
-    bounce = math.sin(max(0.0, (u - 0.80) / 0.20) * math.pi) * 0.028 if u > 0.80 else 0.0
-    set_world_loc("Pelvis", 0.0, -0.44 * fall_e, -0.74 * fall_e + bounce)
-    set_world_rot("Pelvis",  1.38 * fall_e + 0.18 * imp_e, 0.10 * imp_e, 0.14 * fall_e)
-    set_world_rot("Spine",   0.14 * imp_e, 0.0, 0.0)
-    set_world_rot("Spine2",  0.12 * imp_e, 0.0, 0.0)
-    set_world_rot("Chest",   0.12 * imp_e, 0.0, 0.0)
-    set_world_rot("Neck",    0.10 * imp_e, -0.08 * fall_e, 0.08 * fall_e)
-    set_world_rot("Head",    0.16 * imp_e, -0.14 * fall_e, 0.14 * fall_e)
-    set_world_rot("Thigh_L",  0.34 * fall_e,  0.04 * fall_e,  0.12 * fall_e)
-    set_world_rot("Thigh_R",  0.16 * fall_e, -0.04 * fall_e, -0.14 * fall_e)
-    set_world_rot("Shin_L",  -0.44 * fall_e, 0.0, 0.0)
-    set_world_rot("Shin_R",  -0.22 * fall_e, 0.0, 0.0)
-    set_world_rot("Foot_L",  -0.28 * fall_e, 0.0, 0.0)
-    set_world_rot("Foot_R",  -0.32 * fall_e, 0.0, 0.0)
-    set_world_rot("Toe_L",   -0.12 * fall_e, 0.0, 0.0)
-    set_world_rot("Toe_R",   -0.12 * fall_e, 0.0, 0.0)
+    str_k = min(1.0, max(0.0, (u - 0.16) / 0.12))
+    t = u * math.tau
+    kick = math.sin(t * 5.0) * str_k
+    thrash = math.sin(t * 3.8) * str_k
+    fend = math.sin(t * 5.5 + 0.5) * str_k
+    panic = math.sin(t * 7.0) * str_k
+
+    # Squirms & arches desperately on the floor while kicking and pushing monster away!
+    set_world_loc("Pelvis", thrash * 0.07, -0.44 * fall_e + math.sin(t * 3.5) * 0.04 * str_k, -0.74 * fall_e + abs(thrash) * 0.04)
+    set_world_rot("Pelvis",  1.38 * fall_e + 0.14 * imp_e - abs(thrash) * 0.12, 0.08 * imp_e + thrash * 0.24, 0.10 * fall_e + thrash * 0.18)
+    set_world_rot("Spine",   0.12 * imp_e - 0.14 * str_k, -thrash * 0.16, -thrash * 0.14)
+    set_world_rot("Spine2",  0.10 * imp_e - 0.16 * str_k,  thrash * 0.14,  thrash * 0.12)
+    set_world_rot("Spine3",  0.08 * imp_e - 0.14 * str_k, -thrash * 0.12, 0.0)
+    set_world_rot("Chest",   0.08 * imp_e - 0.14 * str_k,  thrash * 0.10, 0.0)
+    set_world_rot("Neck",    0.06 * imp_e - 0.18 * str_k,  panic * 0.18,  panic * 0.24)
+    set_world_rot("Neck2",   0.06 * imp_e - 0.18 * str_k, -panic * 0.18,  panic * 0.24)
+    set_world_rot("Head",    0.12 * imp_e - 0.24 * str_k,  panic * 0.26,  panic * 0.38)
+    # Violent alternating leg kicks on the floor!
+    set_world_rot("Thigh_L",  0.30 * fall_e + (0.62 + kick * 0.55) * str_k,  0.10 * fall_e,  0.14 * fall_e)
+    set_world_rot("Thigh_R",  0.22 * fall_e + (0.62 - kick * 0.55) * str_k, -0.10 * fall_e, -0.14 * fall_e)
+    set_world_rot("Shin_L",  -0.40 * fall_e - (0.78 - kick * 0.60) * str_k, 0.0, 0.0)
+    set_world_rot("Shin_R",  -0.30 * fall_e - (0.78 + kick * 0.60) * str_k, 0.0, 0.0)
+    set_world_rot("Foot_L",  -0.20 * fall_e + kick * 0.42, 0.0, 0.0)
+    set_world_rot("Foot_R",  -0.20 * fall_e - kick * 0.42, 0.0, 0.0)
+    set_world_rot("Toe_L",   -0.10 * fall_e + kick * 0.28, 0.0, 0.0)
+    set_world_rot("Toe_R",   -0.10 * fall_e - kick * 0.28, 0.0, 0.0)
+    # Arms thrown straight up in terror pushing & flailing against the monster!
     arms_natural(
-        swing_L=0.45 * (1.0 - fall_e) - 0.18 * fall_e,
-        swing_R=0.35 * (1.0 - fall_e) - 0.28 * fall_e,
-        elbow_L=0.38 * (1.0 - 0.4 * fall_e),
-        elbow_R=0.30 * (1.0 - 0.4 * fall_e),
-        drop_L=-0.22 + 0.34 * fall_e,
-        drop_R=-0.18 + 0.30 * fall_e,
-        wrist_L=0.20 * (1.0 - fall_e) - 0.15 * fall_e,
-        wrist_R=0.18 * (1.0 - fall_e) - 0.15 * fall_e,
-        curl_L=0.22 + 0.25 * fall_e,
-        curl_R=0.22 + 0.25 * fall_e,
+        swing_L=0.45 * imp_e + (1.05 + fend * 0.50) * str_k,
+        swing_R=0.40 * imp_e + (1.05 - fend * 0.50) * str_k,
+        elbow_L=0.40 + (0.68 - fend * 0.42) * str_k,
+        elbow_R=0.35 + (0.68 + fend * 0.42) * str_k,
+        drop_L=-0.22 + 0.16 * str_k, drop_R=-0.22 + 0.16 * str_k,
+        twist_L=0.26 * str_k, twist_R=0.26 * str_k,
+        wrist_L=0.28 * imp_e + fend * 0.35, wrist_R=0.28 * imp_e - fend * 0.35,
+        curl_L=0.12 + 0.55 * abs(fend), curl_R=0.12 + 0.55 * abs(fend),
     )
-    set_blink(min(1.0, u * 4.0))
+    set_blink(blink_pulse(u, center=0.52, half_width=0.025))
+
+# ----- 8. GRABBED (2.0s @ 60fps, step=1): LIFTED HIGH BY SPIDER, DANGLING & THRASHING WILDLY IN MID-AIR! -----
+def pose_grabbed(u):
+    lift = min(1.0, u / 0.22)
+    lift_e = 1.0 - (1.0 - lift) ** 3
+    t = u * math.tau
+    kick = math.sin(t * 6.0)
+    thrash = math.sin(t * 4.2)
+    pound = math.sin(t * 6.5 + 0.5)
+    panic = math.sin(t * 7.5)
+    set_world_loc("Pelvis", thrash * 0.08, 0.12 * lift_e, 0.90 * lift_e + math.sin(t * 3.5) * 0.05)
+    set_world_rot("Pelvis", -0.20 * lift_e + math.sin(t * 3.8) * 0.16, thrash * 0.26, thrash * 0.22)
+    set_world_rot("Spine",   0.14 * lift_e + math.sin(t * 4.2) * 0.12, -thrash * 0.18, -thrash * 0.16)
+    set_world_rot("Spine2",  0.14 * lift_e,  thrash * 0.16,  thrash * 0.14)
+    set_world_rot("Spine3",  0.12 * lift_e, -thrash * 0.14, 0.0)
+    set_world_rot("Chest",   0.12 * lift_e,  thrash * 0.12, 0.0)
+    set_world_rot("Neck",    0.14 * lift_e + panic * 0.12,  panic * 0.22,  panic * 0.28)
+    set_world_rot("Neck2",   0.14 * lift_e + panic * 0.12, -panic * 0.22,  panic * 0.28)
+    set_world_rot("Head",    0.20 * lift_e + panic * 0.18,  panic * 0.28,  panic * 0.40)
+    set_world_rot("Thigh_L",  0.38 + kick * 0.65,  0.12,  0.16)
+    set_world_rot("Thigh_R",  0.38 - kick * 0.65, -0.12, -0.16)
+    set_world_rot("Shin_L",  -0.58 - max(0.0, -kick) * 0.72, 0.0, 0.0)
+    set_world_rot("Shin_R",  -0.58 - max(0.0,  kick) * 0.72, 0.0, 0.0)
+    set_world_rot("Foot_L",  -0.40 + kick * 0.35, 0.0, 0.0)
+    set_world_rot("Foot_R",  -0.40 - kick * 0.35, 0.0, 0.0)
+    set_world_rot("Toe_L",   -0.20, 0.0, 0.0)
+    set_world_rot("Toe_R",   -0.20, 0.0, 0.0)
+    arms_natural(
+        swing_L=1.05 + pound * 0.50, swing_R=1.05 - pound * 0.50,
+        elbow_L=0.90 - pound * 0.40, elbow_R=0.90 + pound * 0.40,
+        drop_L=-0.12, drop_R=-0.12, twist_L=0.34, twist_R=0.34,
+        wrist_L=pound * 0.32, wrist_R=-pound * 0.32, curl_L=0.80, curl_R=0.80,
+    )
+    set_blink(blink_pulse(u, center=0.45, half_width=0.025))
 
 bpy.context.scene.render.fps = 60
-make_action("Idle",       180, pose_idle,        loop=True,  step=3)
-make_action("Walk",        60, pose_walk,        loop=True,  step=2)
-make_action("Run",         40, pose_run,         loop=True,  step=2)
-make_action("Crouch",     150, pose_crouch,      loop=True,  step=3)
-make_action("CrouchWalk",  66, pose_crouch_walk, loop=True,  step=2)
-make_action("Hide",       150, pose_hide,        loop=True,  step=3)
-make_action("Knock",       48, pose_knock,       loop=False, step=2)
+make_action("Idle",       180, pose_idle,        loop=True,  step=2)
+make_action("Walk",        60, pose_walk,        loop=True,  step=1)
+make_action("Run",         40, pose_run,         loop=True,  step=1)
+make_action("Crouch",     150, pose_crouch,      loop=True,  step=2)
+make_action("CrouchWalk",  66, pose_crouch_walk, loop=True,  step=1)
+make_action("Hide",       150, pose_hide,        loop=True,  step=2)
+make_action("Knock",      120, pose_knock,       loop=False, step=1)
+make_action("Grabbed",    120, pose_grabbed,     loop=False, step=1)
 
 reset_pose()
 bpy.ops.object.mode_set(mode='OBJECT')
 
-print(f"[6/6] Exporting 60fps 32-bone Laura to {OUT_GLB}...")
+print(f"[6/6] Exporting 48-bone 60fps Laura to {OUT_GLB}...")
 bpy.ops.object.select_all(action='DESELECT')
 arm.select_set(True)
 for m in keep_meshes:
@@ -791,64 +786,3 @@ bpy.ops.export_scene.gltf(
     export_image_format='AUTO',
 )
 print(f"    Exported! Size = {os.path.getsize(OUT_GLB) / (1024*1024):.2f} MB")
-
-if not NO_RENDER:
-    print("Rendering verification previews (Idle, Blink closeup, Run with curled hands & foot roll, Hide)...")
-    scene = bpy.context.scene
-    scene.render.engine = 'CYCLES'
-    scene.cycles.device = 'CPU'
-    scene.cycles.samples = 10
-    scene.cycles.use_denoising = False
-    scene.render.resolution_x = 400
-    scene.render.resolution_y = 600
-    scene.world = bpy.data.worlds.new("W")
-    scene.world.use_nodes = True
-    bg = scene.world.node_tree.nodes.get("Background")
-    if bg:
-        bg.inputs[0].default_value = (0.16, 0.18, 0.22, 1.0)
-        bg.inputs[1].default_value = 1.4
-    ldata = bpy.data.lights.new("Sun", 'SUN')
-    ldata.energy = 3.2
-    lobj = bpy.data.objects.new("Sun", ldata)
-    lobj.rotation_euler = (0.7, 0.3, 2.5)
-    scene.collection.objects.link(lobj)
-
-    cam_data = bpy.data.cameras.new("Cam")
-    cam = bpy.data.objects.new("Cam", cam_data)
-    scene.collection.objects.link(cam)
-    scene.camera = cam
-
-    def look_at(c_obj, tgt):
-        c_obj.rotation_euler = (tgt - c_obj.location).to_track_quat('-Z', 'Y').to_euler()
-
-    if arm.animation_data:
-        arm.animation_data.use_nla = False
-        arm.animation_data.action = None
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.mode_set(mode='POSE')
-
-    reset_pose(); pose_idle(0.25); bpy.context.view_layer.update()
-    cam.location = Vector((0.0, 2.5, 0.96))
-    look_at(cam, Vector((0.0, 0.0, 0.86)))
-    scene.render.filepath = os.path.join(PREVIEW_DIR, "laura_v2_idle.png")
-    bpy.ops.render.render(write_still=True)
-
-    reset_pose(); pose_run(0.25); bpy.context.view_layer.update()
-    cam.location = Vector((1.9, 1.5, 0.96))
-    look_at(cam, Vector((0.0, 0.0, 0.86)))
-    scene.render.filepath = os.path.join(PREVIEW_DIR, "laura_v2_run.png")
-    bpy.ops.render.render(write_still=True)
-
-    reset_pose(); pose_idle(0.58); bpy.context.view_layer.update()
-    cam.location = Vector((0.0, 0.72, 1.56))
-    look_at(cam, Vector((0.0, 0.0, 1.54)))
-    scene.render.filepath = os.path.join(PREVIEW_DIR, "laura_v2_blink.png")
-    bpy.ops.render.render(write_still=True)
-
-    reset_pose(); pose_hide(0.25); bpy.context.view_layer.update()
-    cam.location = Vector((1.7, 1.4, 0.76))
-    look_at(cam, Vector((0.0, 0.0, 0.50)))
-    scene.render.filepath = os.path.join(PREVIEW_DIR, "laura_v2_hide.png")
-    bpy.ops.render.render(write_still=True)
-
-    print("Previews saved to", PREVIEW_DIR)
