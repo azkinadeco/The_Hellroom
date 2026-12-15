@@ -674,83 +674,122 @@ def pose_hide(u):
     )
     set_blink(blink_pulse(u, center=0.35, half_width=0.028))
 
-# ----- 7. KNOCK (2.0s @ 60fps, step=1): SHOCKED FALL -> FRANTIC STRUGGLING, KICKING & FENDING OFF ON FLOOR! -----
+# ----- 7. KNOCK (2.0s @ 60fps, step=1): SUPINE SHOCKED FALL -> BOTH ARMS STRETCHED OVERHEAD & LEGS OUTSTRETCHED THRASHING! -----
 def pose_knock(u):
-    imp = min(1.0, u / 0.12)
+    imp = min(1.0, u / 0.10)
     imp_e = 1.0 - (1.0 - imp) ** 2
-    fall = min(1.0, max(0.0, (u - 0.03) / 0.18))
+    fall = min(1.0, max(0.0, (u - 0.02) / 0.15))
     fall_e = 1.0 - (1.0 - fall) ** 3
-    str_k = min(1.0, max(0.0, (u - 0.16) / 0.12))
+    str_k = min(1.0, max(0.0, (u - 0.13) / 0.09))
     t = u * math.tau
-    kick = math.sin(t * 5.0) * str_k
-    thrash = math.sin(t * 3.8) * str_k
-    fend = math.sin(t * 5.5 + 0.5) * str_k
-    panic = math.sin(t * 7.0) * str_k
 
-    # Squirms & arches desperately on the floor while kicking and pushing monster away!
-    set_world_loc("Pelvis", thrash * 0.07, -0.44 * fall_e + math.sin(t * 3.5) * 0.04 * str_k, -0.74 * fall_e + abs(thrash) * 0.04)
-    set_world_rot("Pelvis",  1.38 * fall_e + 0.14 * imp_e - abs(thrash) * 0.12, 0.08 * imp_e + thrash * 0.24, 0.10 * fall_e + thrash * 0.18)
-    set_world_rot("Spine",   0.12 * imp_e - 0.14 * str_k, -thrash * 0.16, -thrash * 0.14)
-    set_world_rot("Spine2",  0.10 * imp_e - 0.16 * str_k,  thrash * 0.14,  thrash * 0.12)
-    set_world_rot("Spine3",  0.08 * imp_e - 0.14 * str_k, -thrash * 0.12, 0.0)
-    set_world_rot("Chest",   0.08 * imp_e - 0.14 * str_k,  thrash * 0.10, 0.0)
-    set_world_rot("Neck",    0.06 * imp_e - 0.18 * str_k,  panic * 0.18,  panic * 0.24)
-    set_world_rot("Neck2",   0.06 * imp_e - 0.18 * str_k, -panic * 0.18,  panic * 0.24)
-    set_world_rot("Head",    0.12 * imp_e - 0.24 * str_k,  panic * 0.26,  panic * 0.38)
-    # Violent alternating leg kicks on the floor!
-    set_world_rot("Thigh_L",  0.30 * fall_e + (0.62 + kick * 0.55) * str_k,  0.10 * fall_e,  0.14 * fall_e)
-    set_world_rot("Thigh_R",  0.22 * fall_e + (0.62 - kick * 0.55) * str_k, -0.10 * fall_e, -0.14 * fall_e)
-    set_world_rot("Shin_L",  -0.40 * fall_e - (0.78 - kick * 0.60) * str_k, 0.0, 0.0)
-    set_world_rot("Shin_R",  -0.30 * fall_e - (0.78 + kick * 0.60) * str_k, 0.0, 0.0)
-    set_world_rot("Foot_L",  -0.20 * fall_e + kick * 0.42, 0.0, 0.0)
-    set_world_rot("Foot_R",  -0.20 * fall_e - kick * 0.42, 0.0, 0.0)
-    set_world_rot("Toe_L",   -0.10 * fall_e + kick * 0.28, 0.0, 0.0)
-    set_world_rot("Toe_R",   -0.10 * fall_e - kick * 0.28, 0.0, 0.0)
-    # Arms thrown straight up in terror pushing & flailing against the monster!
-    arms_natural(
-        swing_L=0.45 * imp_e + (1.05 + fend * 0.50) * str_k,
-        swing_R=0.40 * imp_e + (1.05 - fend * 0.50) * str_k,
-        elbow_L=0.40 + (0.68 - fend * 0.42) * str_k,
-        elbow_R=0.35 + (0.68 + fend * 0.42) * str_k,
-        drop_L=-0.22 + 0.16 * str_k, drop_R=-0.22 + 0.16 * str_k,
-        twist_L=0.26 * str_k, twist_R=0.26 * str_k,
-        wrist_L=0.28 * imp_e + fend * 0.35, wrist_R=0.28 * imp_e - fend * 0.35,
-        curl_L=0.12 + 0.55 * abs(fend), curl_R=0.12 + 0.55 * abs(fend),
+    # Big, unmistakable, realistic supine panic thrashing (overhead arms flailing + outstretched legs kicking!)
+    thrash = (math.sin(t * 4.0) + 0.30 * math.sin(t * 8.0 + 0.5)) * 0.85 * str_k
+    arch   = max(0.0, math.sin(t * 3.6 + 0.2)) * str_k
+    panic  = (math.sin(t * 6.0) + 0.30 * math.cos(t * 10.0)) * 0.85 * str_k
+    reachL = math.sin(t * 5.0) * str_k
+    reachR = -math.sin(t * 5.0 - 0.6) * str_k
+    # Strong alternating supine leg kicks (one leg kicks/lifts off floor while the other extends & pushes!)
+    rawL   = math.sin(t * 4.5)
+    rawR   = -math.sin(t * 4.5)
+    kL     = max(0.0, rawL) * str_k
+    kR     = max(0.0, rawR) * str_k
+
+    # Supine on her back on the floor, hips & torso writhing, twisting, and arching in terror!
+    set_world_loc(
+        "Pelvis",
+        thrash * 0.09,
+        -0.44 * fall_e + math.sin(t * 3.5) * 0.045 * str_k,
+        -0.77 * fall_e + arch * 0.065,
     )
-    set_blink(blink_pulse(u, center=0.52, half_width=0.025))
+    set_world_rot(
+        "Pelvis",
+        1.48 * fall_e + 0.05 * imp_e - arch * 0.14,
+        thrash * 0.28,
+        thrash * 0.22,
+    )
+    set_world_rot("Spine",   0.06 * imp_e - 0.10 * arch, -thrash * 0.18, -thrash * 0.15)
+    set_world_rot("Spine2",  0.05 * imp_e - 0.12 * arch,  thrash * 0.16,  thrash * 0.14)
+    set_world_rot("Spine3",  0.04 * imp_e - 0.11 * arch, -thrash * 0.14, 0.0)
+    set_world_rot("Chest",   0.04 * imp_e - 0.12 * arch,  thrash * 0.12, 0.0)
+    set_world_rot("Neck",   -0.06 * fall_e + arch * 0.10,  panic * 0.20,  panic * 0.28)
+    set_world_rot("Neck2",  -0.06 * fall_e + arch * 0.10, -panic * 0.20,  panic * 0.28)
+    set_world_rot("Head",   -0.08 * fall_e + arch * 0.14,  panic * 0.26,  panic * 0.48)
 
-# ----- 8. GRABBED (2.0s @ 60fps, step=1): LIFTED HIGH BY SPIDER, DANGLING & THRASHING WILDLY IN MID-AIR! -----
+    # BOTH LEGS OUTSTRETCHED (TERLENTANG) ALONG FLOOR & VIOLENTLY KICKING / THRASHING UP-DOWN & SIDEWAYS!
+    set_world_rot("Thigh_L",  0.04 * fall_e + kL * 0.62,  0.08 * fall_e + rawL * 0.14 * str_k,  0.18 * fall_e + kL * 0.16)
+    set_world_rot("Thigh_R",  0.04 * fall_e + kR * 0.62, -0.08 * fall_e + rawR * 0.14 * str_k, -0.18 * fall_e - kR * 0.16)
+    set_world_rot("Shin_L",  -0.06 * fall_e - kL * 0.68, 0.0, 0.0)
+    set_world_rot("Shin_R",  -0.06 * fall_e - kR * 0.68, 0.0, 0.0)
+    set_world_rot("Foot_L",  -0.22 * fall_e + rawL * 0.42 * str_k, 0.0, 0.0)
+    set_world_rot("Foot_R",  -0.22 * fall_e + rawR * 0.42 * str_k, 0.0, 0.0)
+    set_world_rot("Toe_L",   -0.10 * fall_e + kL * 0.34, 0.0, 0.0)
+    set_world_rot("Toe_R",   -0.10 * fall_e + kR * 0.34, 0.0, 0.0)
+
+    # BOTH ARMS STRETCHED OVERHEAD ABOVE HEAD (TERLENTANG KE ATAS KEPALA) & FLAILING / THRASHING WILDLY!
+    ovh = fall_e
+    set_world_rot("Shoulder_L", -0.06 * ovh, -0.36 * ovh - reachL * 0.12,  0.08 * ovh)
+    set_world_rot("Shoulder_R", -0.06 * ovh,  0.36 * ovh + reachR * 0.12, -0.08 * ovh)
+    set_arm_rot(
+        "L",
+        drop=0.20 * (1.0 - ovh) + (-2.04 + reachL * 0.34) * ovh,
+        swing=0.35 * imp_e * (1.0 - ovh) + (-0.06 + max(0.0, reachL) * 0.38) * ovh,
+        twist=-0.18 * ovh + reachL * 0.22,
+    )
+    set_arm_rot(
+        "R",
+        drop=0.20 * (1.0 - ovh) + (-2.04 + reachR * 0.34) * ovh,
+        swing=0.32 * imp_e * (1.0 - ovh) + (-0.06 + max(0.0, reachR) * 0.38) * ovh,
+        twist=-0.18 * ovh - reachR * 0.22,
+    )
+    set_world_rot("Forearm_L", -0.20 * ovh + (0.16 + reachL * 0.26) * str_k, 0.0,  0.14 * reachL)
+    set_world_rot("Forearm_R", -0.20 * ovh + (0.16 - reachR * 0.26) * str_k, 0.0, -0.14 * reachR)
+    cL = 0.06 + 0.32 * max(0.0, reachL)
+    cR = 0.06 + 0.32 * max(0.0, reachR)
+    set_hand_staggered("L", wrist_flex=-0.14 * ovh + reachL * 0.34, wrist_yaw=0.14 * reachL, fore_twist=0.16 * reachL, curl=cL, thumb=cL * 0.8)
+    set_hand_staggered("R", wrist_flex=-0.14 * ovh + reachR * 0.34, wrist_yaw=-0.14 * reachR, fore_twist=-0.16 * reachR, curl=cR, thumb=cR * 0.8)
+    set_blink(blink_pulse(u, center=0.46, half_width=0.024))
+
+# ----- 8. GRABBED (2.0s @ 60fps, step=1): LIFTED IN FRONT OF SPIDER, HUGGED & DEVOURED WHILE THRASHING WILDLY! -----
 def pose_grabbed(u):
-    lift = min(1.0, u / 0.22)
+    lift = min(1.0, u / 0.20)
     lift_e = 1.0 - (1.0 - lift) ** 3
     t = u * math.tau
-    kick = math.sin(t * 6.0)
+    kick   = math.sin(t * 5.5)
     thrash = math.sin(t * 4.2)
-    pound = math.sin(t * 6.5 + 0.5)
-    panic = math.sin(t * 7.5)
-    set_world_loc("Pelvis", thrash * 0.08, 0.12 * lift_e, 0.90 * lift_e + math.sin(t * 3.5) * 0.05)
-    set_world_rot("Pelvis", -0.20 * lift_e + math.sin(t * 3.8) * 0.16, thrash * 0.26, thrash * 0.22)
-    set_world_rot("Spine",   0.14 * lift_e + math.sin(t * 4.2) * 0.12, -thrash * 0.18, -thrash * 0.16)
-    set_world_rot("Spine2",  0.14 * lift_e,  thrash * 0.16,  thrash * 0.14)
-    set_world_rot("Spine3",  0.12 * lift_e, -thrash * 0.14, 0.0)
-    set_world_rot("Chest",   0.12 * lift_e,  thrash * 0.12, 0.0)
-    set_world_rot("Neck",    0.14 * lift_e + panic * 0.12,  panic * 0.22,  panic * 0.28)
-    set_world_rot("Neck2",   0.14 * lift_e + panic * 0.12, -panic * 0.22,  panic * 0.28)
-    set_world_rot("Head",    0.20 * lift_e + panic * 0.18,  panic * 0.28,  panic * 0.40)
-    set_world_rot("Thigh_L",  0.38 + kick * 0.65,  0.12,  0.16)
-    set_world_rot("Thigh_R",  0.38 - kick * 0.65, -0.12, -0.16)
-    set_world_rot("Shin_L",  -0.58 - max(0.0, -kick) * 0.72, 0.0, 0.0)
-    set_world_rot("Shin_R",  -0.58 - max(0.0,  kick) * 0.72, 0.0, 0.0)
-    set_world_rot("Foot_L",  -0.40 + kick * 0.35, 0.0, 0.0)
-    set_world_rot("Foot_R",  -0.40 - kick * 0.35, 0.0, 0.0)
-    set_world_rot("Toe_L",   -0.20, 0.0, 0.0)
-    set_world_rot("Toe_R",   -0.20, 0.0, 0.0)
-    arms_natural(
-        swing_L=1.05 + pound * 0.50, swing_R=1.05 - pound * 0.50,
-        elbow_L=0.90 - pound * 0.40, elbow_R=0.90 + pound * 0.40,
-        drop_L=-0.12, drop_R=-0.12, twist_L=0.34, twist_R=0.34,
-        wrist_L=pound * 0.32, wrist_R=-pound * 0.32, curl_L=0.80, curl_R=0.80,
-    )
+    flail  = math.sin(t * 5.8 + 0.7)
+    panic  = math.sin(t * 7.0)
+
+    # Lifted +0.28m off the floor right in front of Spider's arms & fangs (100% outside Spider's black abdomen!)
+    set_world_loc("Pelvis", thrash * 0.07, 0.14 * lift_e, 0.28 * lift_e + math.sin(t * 3.8) * 0.04)
+    set_world_rot("Pelvis", -0.18 * lift_e + math.sin(t * 3.8) * 0.12, thrash * 0.22, thrash * 0.20)
+    set_world_rot("Spine",  -0.10 * lift_e + math.sin(t * 4.2) * 0.10, -thrash * 0.15, -thrash * 0.14)
+    set_world_rot("Spine2", -0.12 * lift_e,  thrash * 0.14,  thrash * 0.12)
+    set_world_rot("Spine3", -0.12 * lift_e, -thrash * 0.12, 0.0)
+    set_world_rot("Chest",  -0.14 * lift_e,  thrash * 0.10, 0.0)
+    set_world_rot("Neck",   -0.10 * lift_e + panic * 0.12,  panic * 0.20,  panic * 0.28)
+    set_world_rot("Neck2",  -0.10 * lift_e + panic * 0.12, -panic * 0.20,  panic * 0.28)
+    set_world_rot("Head",   -0.14 * lift_e + panic * 0.16,  panic * 0.26,  panic * 0.42)
+
+    # Both legs dangling clearly above the floor & kicking frantically in mid-air!
+    set_world_rot("Thigh_L",  0.26 + kick * 0.60,  0.12,  0.18)
+    set_world_rot("Thigh_R",  0.26 - kick * 0.60, -0.12, -0.18)
+    set_world_rot("Shin_L",  -0.44 - max(0.0, -kick) * 0.72, 0.0, 0.0)
+    set_world_rot("Shin_R",  -0.44 - max(0.0,  kick) * 0.72, 0.0, 0.0)
+    set_world_rot("Foot_L",  -0.34 + kick * 0.36, 0.0, 0.0)
+    set_world_rot("Foot_R",  -0.34 - kick * 0.36, 0.0, 0.0)
+    set_world_rot("Toe_L",   -0.18, 0.0, 0.0)
+    set_world_rot("Toe_R",   -0.18, 0.0, 0.0)
+
+    # Both arms thrown wide outward & overhead flailing desperately against Spider's embrace!
+    set_world_rot("Shoulder_L", 0.04, -0.30 * lift_e,  0.06)
+    set_world_rot("Shoulder_R", 0.04,  0.30 * lift_e, -0.06)
+    set_arm_rot("L", drop=-1.58 * lift_e + flail * 0.36, swing=0.22 + flail * 0.28, twist=-0.14)
+    set_arm_rot("R", drop=-1.58 * lift_e - flail * 0.36, swing=0.22 - flail * 0.28, twist=-0.14)
+    set_world_rot("Forearm_L", 0.12 - flail * 0.24, 0.0,  0.14)
+    set_world_rot("Forearm_R", 0.12 + flail * 0.24, 0.0, -0.14)
+    set_hand_staggered("L", wrist_flex=flail * 0.30, wrist_yaw=0.10, fore_twist=0.16, curl=0.12 + 0.28 * abs(flail), thumb=0.18)
+    set_hand_staggered("R", wrist_flex=-flail * 0.30, wrist_yaw=-0.10, fore_twist=-0.16, curl=0.12 + 0.28 * abs(flail), thumb=0.18)
     set_blink(blink_pulse(u, center=0.45, half_width=0.025))
 
 bpy.context.scene.render.fps = 60

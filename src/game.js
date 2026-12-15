@@ -1628,21 +1628,25 @@ export class Game {
         // Per-monster framing, target look height, spotlight color & synced audio impact beats
         const cfg = {
           pale:      { dist: 0.48, camD: 1.95, camH: 1.05, lookY: 0.52, col: 0xfff0e2, hits: [0.18, 0.44, 0.68, 0.88] },
-          spider:    { dist: 0.36, camD: 2.35, camH: 1.52, lookY: 1.15, col: 0xe8ffd8, hits: [0.34, 0.62, 0.86] },
+          spider:    { dist: 1.42, camD: 2.40, camH: 1.34, lookY: 1.05, camSide: 1.28, camFwd: -0.60, lookFwd: 0.38, col: 0xe8ffd8, hits: [0.24, 0.52, 0.80] },
           gaper:     { dist: 0.56, camD: 2.05, camH: 1.12, lookY: 0.52, col: 0xfff4ee, hits: [0.24, 0.52, 0.78] },
           shade:     { dist: 0.52, camD: 2.15, camH: 1.18, lookY: 0.55, col: 0xdcc8ff, hits: [0.46, 0.80] },
           centipede: { dist: 0.55, camD: 2.20, camH: 1.18, lookY: 0.55, col: 0xffe8d2, hits: [0.22, 0.50, 0.78] },
           eyes:      { dist: 0.48, camD: 2.10, camH: 1.22, lookY: 0.62, col: 0xffdfba, hits: [0.36, 0.80] },
-          clock:     { dist: 0.08, camD: 2.35, camH: 1.24, lookY: 0.68, col: 0xffe6b8, hits: [0.22, 0.55, 0.88] },
+          clock:     { dist: 0.40, camD: 2.55, camH: 1.42, lookY: 0.78, camSide: 1.32, camFwd: -0.39, lookFwd: 0.12, col: 0xffe6b8, hits: [0.18, 0.46, 0.74, 0.94] },
           weaver:    { dist: 0.52, camD: 2.05, camH: 1.12, lookY: 0.52, col: 0xf2ede0, hits: [0.20, 0.46, 0.72, 0.90] },
           echo:      { dist: 0.58, camD: 2.15, camH: 1.18, lookY: 0.55, col: 0xffecd2, hits: [0.44, 0.80] },
           squid:     { dist: 0.54, camD: 2.10, camH: 1.15, lookY: 0.55, col: 0xd6f4ff, hits: [0.48, 0.80] },
         }[k.kind] || { dist: 0.52, camD: 2.05, camH: 1.12, lookY: 0.52, col: 0xfff0e2, hits: [0.22, 0.56, 0.84] };
 
+        const cSide = cfg.camSide ?? 1.45;
+        const cFwd = cfg.camFwd ?? 0.42;
+        const lFwd = cfg.lookFwd ?? 0.20;
+
         // Lock camera side ONCE on frame 0 of Stage 2 so camera NEVER flips or jitters left/right!
         if (!this.deathCamSide) {
           const scoreSide = (sgn) => {
-            const sx = rx * sgn * 1.45 + fx * 0.42, sz = rz * sgn * 1.45 + fz * 0.42;
+            const sx = rx * sgn * cSide + fx * cFwd, sz = rz * sgn * cSide + fz * cFwd;
             const [tx, tz] = this.world.collide(bodyX + sx * (cfg.camD / 1.5), bodyZ + sz * (cfg.camD / 1.5), 0.24);
             const ok = this.world.los(tx, tz, bodyX, bodyZ) ? 1 : 0;
             return ok * 10 + Math.hypot(tx - bodyX, tz - bodyZ);
@@ -1663,9 +1667,9 @@ export class Game {
         }
         this.deathThud = Math.max(0, (this.deathThud || 0) - dt * 5.0);
 
-        // Place monster cleanly ON the floor facing Laura (+Z toward bodyX/bodyZ) and play its 2.0s Blender 'Kill' clip!
+        // Place monster cleanly ON the floor ALWAYS facing Laura (+Z directly toward bodyX/bodyZ)!
         k.pos.set(bodyX + fx * cfg.dist, floorY, bodyZ + fz * cfg.dist);
-        k.yaw = cfg.dist > 0.12 ? Math.atan2(bodyX - k.pos.x, bodyZ - k.pos.z) : anc.yaw + Math.PI;
+        k.yaw = Math.atan2(-fx, -fz);
         if (!this.deathKillStarted) {
           this.deathKillStarted = true;
           // Force BOTH Laura's struggling Knock/Grabbed AND monster's Kill clip to restart cleanly from frame 0 at 100% weight!
@@ -1691,14 +1695,14 @@ export class Game {
 
         // Rock-steady cinematic dolly camera locked to one side, framing Laura + monster cleanly!
         const sgn = this.deathCamSide;
-        const orbit = u * 0.22 * sgn;
-        const cOffX = (rx * sgn * Math.cos(orbit) + fx * Math.sin(orbit)) * 1.45 + fx * 0.42;
-        const cOffZ = (rz * sgn * Math.cos(orbit) + fz * Math.sin(orbit)) * 1.45 + fz * 0.42;
-        const zoom = 1.0 - u * 0.14;
+        const orbit = u * 0.18 * sgn;
+        const cOffX = (rx * sgn * Math.cos(orbit) + fx * Math.sin(orbit)) * cSide + fx * cFwd;
+        const cOffZ = (rz * sgn * Math.cos(orbit) + fz * Math.sin(orbit)) * cSide + fz * cFwd;
+        const zoom = 1.0 - u * 0.12;
         const [cx, cz] = this.world.collide(bodyX + cOffX * (cfg.camD * zoom / 1.5), bodyZ + cOffZ * (cfg.camD * zoom / 1.5), 0.24);
         const thudY = Math.sin(T * 42) * 0.022 * (this.deathThud || 0);
-        this.camera.position.set(cx, floorY + cfg.camH * (1.0 - u * 0.08) + thudY, cz);
-        this.camera.lookAt(bodyX + fx * (isSpider ? 0.12 : 0.20), floorY + cfg.lookY, bodyZ + fz * (isSpider ? 0.12 : 0.20));
+        this.camera.position.set(cx, floorY + cfg.camH * (1.0 - u * 0.06) + thudY, cz);
+        this.camera.lookAt(bodyX + fx * lFwd, floorY + cfg.lookY, bodyZ + fz * lFwd);
         const fovK = 54 - u * 8;
         this.camera.fov += (fovK - this.camera.fov) * Math.min(1, dt * 8);
         this.camera.updateProjectionMatrix();

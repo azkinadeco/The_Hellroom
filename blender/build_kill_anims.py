@@ -65,9 +65,10 @@ def inject_kill_anim(glb_path, pose_fn):
     # Remove any old 'Kill' clip before appending the new one
     js["animations"] = [a for a in js.get("animations", []) if a.get("name") != "Kill"]
 
-    # Collect which nodes are animated by sampling u=0 and u=0.5
+    # Collect which nodes are animated by sampling multiple points
     touched_rot = set()
     touched_loc = set()
+    touched_scl = set()
     for test_u in (0.0, 0.25, 0.5, 0.75, 1.0):
         p = pose_fn(test_u, nodes_by_name)
         for nm, val in p.items():
@@ -76,12 +77,14 @@ def inject_kill_anim(glb_path, pose_fn):
             if isinstance(val, dict):
                 if "rot" in val: touched_rot.add(nm)
                 if "loc" in val: touched_loc.add(nm)
+                if "scale" in val: touched_scl.add(nm)
             else:
                 touched_rot.add(nm)
 
-    tracks = {nm: {} for nm in (touched_rot | touched_loc)}
+    tracks = {nm: {} for nm in (touched_rot | touched_loc | touched_scl)}
     for nm in touched_rot: tracks[nm]["rotation"] = []
     for nm in touched_loc: tracks[nm]["translation"] = []
+    for nm in touched_scl: tracks[nm]["scale"] = []
 
     for f in FRAMES:
         u = f / N_FRAMES
@@ -91,9 +94,11 @@ def inject_kill_anim(glb_path, pose_fn):
             v = pose.get(nm)
             drot = (0.0, 0.0, 0.0)
             dloc = (0.0, 0.0, 0.0)
+            dscl = (1.0, 1.0, 1.0)
             if isinstance(v, dict):
                 drot = v.get("rot", (0.0, 0.0, 0.0))
                 dloc = v.get("loc", (0.0, 0.0, 0.0))
+                dscl = v.get("scale", (1.0, 1.0, 1.0))
             elif v is not None:
                 drot = v
 
@@ -106,6 +111,9 @@ def inject_kill_anim(glb_path, pose_fn):
             if "translation" in tracks[nm]:
                 t0 = nd.get("translation", [0.0, 0.0, 0.0])
                 tracks[nm]["translation"].append([t0[0] + dloc[0], t0[1] + dloc[1], t0[2] + dloc[2]])
+            if "scale" in tracks[nm]:
+                s0 = nd.get("scale", [1.0, 1.0, 1.0])
+                tracks[nm]["scale"].append([s0[0] * dscl[0], s0[1] * dscl[1], s0[2] * dscl[2]])
 
     def push(values, comps):
         while len(binb) % 4:
@@ -175,41 +183,54 @@ def kill_pale(u, _):
 
 
 def kill_spider(u, _):
-    # Induk Laba-Laba: stands tall, scoops & LIFTS Laura high into the air in a tight hug with both arms,
-    # then bites & devours her repeatedly with FangL/R & Head while holding her suspended!
-    lift = min(1.0, u / 0.26)
+    # Induk Laba-Laba: stands at dist=1.42m facing Laura so 100% of Laura (head, face, flailing arms, torso,
+    # kicking legs) is crystal-clear in front of Spider! Sweeps front giant legs BACKWARD (+58/-58 ry!) completely
+    # out of the camera sightline, reaches its pale front arms & pedipalps UP & FORWARD around Laura's waist/chest
+    # to lift & hug her in mid-air, and lunges its fangs forward repeatedly to bite & devour her!
+    lift = min(1.0, u / 0.22)
     lift_e = 1.0 - (1.0 - lift) ** 3
-    bite = max(0.0, math.sin(max(0.0, u - 0.22) * math.tau * 3.8)) * lift_e
-    sway = math.sin(u * math.tau * 2.5) * lift_e
+    bite = max(0.0, math.sin(max(0.0, u - 0.16) * math.tau * 3.8)) * lift_e
+    sway = math.sin(u * math.tau * 2.6) * lift_e
     d = {
-        "Hips":      {"loc": (0.0, 0.22 * lift_e, 0.08 * lift_e),
-                      "rot": (-14 * lift_e + 10 * bite, sway * 8, sway * 5)},
-        "Abdomen":   (18 * lift_e - 8 * bite, sway * 10, sway * 8),
-        "Spine":     (10 * lift_e + 12 * bite, -sway * 6, 0),
-        "Chest":     (14 * lift_e + 18 * bite, sway * 8, 0),
-        "Head":      (16 * lift_e + 32 * bite, sway * 12, sway * 10),
-        # Fangs snap wide then clamp shut repeatedly onto lifted Laura!
-        "FangL":     (12 * lift_e + 16 * bite, -34 * (1 - bite) + 28 * bite, -14),
-        "FangR":     (12 * lift_e + 16 * bite,  34 * (1 - bite) - 28 * bite,  14),
-        # Front arms scoop UP and wrap tightly around Laura in a deadly embrace!
-        "ShoulderL": (42 * lift_e + 12 * bite,  34 * lift_e, -22 * lift_e),
-        "ElbowL":    (-78 * lift_e - 14 * bite, 26 * lift_e,  24 * lift_e),
-        "HandL":     (28 * lift_e,  22 * lift_e, 0),
-        "ShoulderR": (42 * lift_e + 12 * bite, -34 * lift_e,  22 * lift_e),
-        "ElbowR":    (-78 * lift_e - 14 * bite, -26 * lift_e, -24 * lift_e),
-        "HandR":     (28 * lift_e, -22 * lift_e, 0),
+        "Hips":      {"loc": (sway * 0.05, 0.22 * lift_e + bite * 0.04, 0.18 * lift_e + bite * 0.24),
+                      "rot": (-8 * lift_e + 14 * bite, sway * 7, sway * 4)},
+        "Abdomen":   (14 * lift_e - 8 * bite, sway * 10, sway * 8),
+        # Hanging front woman torso & arms reach UP & FORWARD (-rx moves -Y bones toward +Z!) to lift & hug Laura!
+        "Spine":     (-48 * lift_e + 6 * bite, -sway * 6, 0),
+        "Chest":     (-34 * lift_e + 8 * bite, sway * 8, 0),
+        "Head":      (-20 * lift_e - 28 * bite, sway * 14, sway * 10),
+        # Fangs snap wide open then lunge & clamp shut repeatedly onto lifted Laura's neck/chest!
+        "FangL":     (-18 * lift_e + 26 * bite,  34 * (1 - bite) - 28 * bite, -12),
+        "FangR":     (-18 * lift_e + 26 * bite, -34 * (1 - bite) + 28 * bite,  12),
+        # Pale front human-arms reach forward & wrap tightly around Laura's waist/ribs in a deadly embrace!
+        "ShoulderL": (-88 * lift_e - 8 * bite, -22 * lift_e - 12 * bite, -14 * lift_e),
+        "ElbowL":    (-36 * lift_e - 12 * bite, -38 * lift_e,  18 * lift_e),
+        "HandL":     (-22 * lift_e, -32 * lift_e, 0),
+        "ShoulderR": (-88 * lift_e - 8 * bite,  22 * lift_e + 12 * bite,  14 * lift_e),
+        "ElbowR":    (-36 * lift_e - 12 * bite,  38 * lift_e, -18 * lift_e),
+        "HandR":     (-22 * lift_e,  32 * lift_e, 0),
     }
-    for i in (0, 1):
-        ph = math.sin(u * math.tau * 4.5 + i * 1.4)
-        # 4 giant legs braced wide & tall holding her weight up off the ground
-        d[f"HipL{i}"]  = (-16 * lift_e + ph * 5,  14, -10 * lift_e)
-        d[f"KneeL{i}"] = (18 * lift_e, 0, 0)
-        d[f"HipR{i}"]  = (-16 * lift_e - ph * 5, -14,  10 * lift_e)
-        d[f"KneeR{i}"] = (18 * lift_e, 0, 0)
-        d[f"SLegL{i}"] = (28 * lift_e + ph * 12,  24 * lift_e, -18)
-        d[f"STibL{i}"] = (-45 * lift_e, 0, 0)
-        d[f"SLegR{i}"] = (28 * lift_e - ph * 12, -24 * lift_e,  18)
-        d[f"STibR{i}"] = (-45 * lift_e, 0, 0)
+    # +58 deg ry on HipL0 and -58 deg ry on HipR0 sweeps BOTH front giant hairy legs WIDE & BACKWARD (-Z)
+    # completely behind Spider's hips so ZERO leg ever blocks Laura from the kill-cam!
+    ph0 = math.sin(u * math.tau * 4.2)
+    ph1 = math.sin(u * math.tau * 4.2 + 1.5)
+    d["HipL0"]  = (-10 * lift_e + ph0 * 4,  58 * lift_e, -10 * lift_e)
+    d["KneeL0"] = (16 * lift_e, 0, 0)
+    d["HipR0"]  = (-10 * lift_e - ph0 * 4, -58 * lift_e,  10 * lift_e)
+    d["KneeR0"] = (16 * lift_e, 0, 0)
+    d["HipL1"]  = (-8 * lift_e + ph1 * 4,   28 * lift_e, -6 * lift_e)
+    d["KneeL1"] = (14 * lift_e, 0, 0)
+    d["HipR1"]  = (-8 * lift_e - ph1 * 4,  -28 * lift_e,  6 * lift_e)
+    d["KneeR1"] = (14 * lift_e, 0, 0)
+    # Front spider pedipalps/claws reach forward & hug around Laura's ribs!
+    d["SLegL0"] = (-22 * lift_e + ph0 * 8, -20 * lift_e - 12 * bite, -10)
+    d["STibL0"] = (-35 * lift_e, -22 * lift_e, 0)
+    d["SLegR0"] = (-22 * lift_e - ph0 * 8,  20 * lift_e + 12 * bite,  10)
+    d["STibR0"] = (-35 * lift_e,  22 * lift_e, 0)
+    d["SLegL1"] = (-16 * lift_e + ph1 * 8, -14 * lift_e, -8)
+    d["STibL1"] = (-24 * lift_e, 0, 0)
+    d["SLegR1"] = (-16 * lift_e - ph1 * 8,  14 * lift_e,  8)
+    d["STibR1"] = (-24 * lift_e, 0, 0)
     return d
 
 
@@ -297,43 +318,48 @@ def kill_eyes(u, _):
 
 
 def kill_clock(u, _):
-    # Jam Berlidah: straddles directly OVER fallen Laura on its two giant muscular legs,
-    # repeatedly SQUATTING UP and SLAMMING the heavy wooden bottom of the clock cabinet straight DOWN onto her 3x!
-    cyc = (u * 3.0) % 1.0
-    # 0.00..0.48: rise up high preparing stomp; 0.48..0.68: fast heavy SLAM straight down; 0.68..1.00: crush bounce
-    if cyc < 0.48:
-        t = cyc / 0.48
-        sq = 1.0 - t * t   # rises up from squat to tall
-        slam = 0.0
-    elif cyc < 0.68:
-        t = (cyc - 0.48) / 0.20
-        sq = t * t         # drops fast straight down!
-        slam = t * t
-    else:
-        t = (cyc - 0.68) / 0.32
-        sq = 1.0 - math.sin(t * math.pi) * 0.14   # heavy cabinet crush settle
-        slam = 1.0
-    rattle = math.sin(u * math.tau * 18.0) * slam
+    # Jam Berlidah: stands FACING fallen Laura (dist=0.76m), sweeps its wide muscular legs slightly BACKWARD
+    # so the open front cabinet & clock face are 100% unobstructed, leans forward, and IMPALES its giant
+    # fleshy red tongue straight out of the cabinet and down into Laura's bare STOMACH (perut),
+    # violently pumping UP-AND-DOWN (naik-turun) while wrenching SIDE-TO-SIDE (menyamping)!
+    eng = min(1.0, u / 0.15)
+    eng_e = 1.0 - (1.0 - eng) ** 3
+    t = max(0.0, u - 0.12) * math.tau
+
+    # Heavy vertical up-down impaling thrusts (3.6 plunges into Laura's bare stomach!)
+    pump = math.sin(t * 3.6) * eng_e                  # -1 (pulled up) .. +1 (plunged deep into stomach!)
+    plunge = (0.5 + 0.5 * pump) * eng_e               # 0..1 deep plunge factor
+    # Strong side-to-side sawing/wrenching across Laura's stomach!
+    side = math.sin(t * 2.8 + 0.4) * eng_e            # -1 (left) .. +1 (right)
+    whip = math.cos(t * 5.6) * eng_e
+
+    sq = 0.52 * eng_e + 0.22 * plunge
     return {
-        # Hips drops straight DOWN (-0.68m) slamming the clock cabinet base directly onto Laura!
-        "Hips":      {"loc": (0.0, 0.16 * (1.0 - sq) - 0.68 * sq, 0.0),
-                      "rot": (6 * sq + rattle * 3, 0, rattle * 4)},
-        "Head":      (8 * sq + rattle * 5, 0, rattle * 6),
-        "HoodDoor":  (0, -75 - 35 * slam, 0),
-        "TrunkDoor": (0,  75 + 35 * slam, 0),
-        "ClockHour": (0, 0, u * 720.0),
-        "ClockMin":  (0, 0, -u * 1800.0),
-        "Pendulum":  (0, 0, math.sin(u * math.tau * 6.0) * 42),
-        "Tongue0":   (25 + 45 * slam, rattle * 14, 0),
-        "Tongue1":   (20 + 35 * slam, -rattle * 18, 0),
-        "Tongue2":   (15 + 38 * slam, rattle * 22, 0),
-        # Giant muscular legs bend deep outward like a heavy crushing squat!
-        "HipL":      (-72 * sq,  26 * sq, -28 * sq),
-        "KneeL":     (118 * sq, 0, 0),
-        "FootL":     (-46 * sq, 0, 0),
-        "HipR":      (-72 * sq, -26 * sq,  28 * sq),
-        "KneeR":     (118 * sq, 0, 0),
-        "FootR":     (-46 * sq, 0, 0),
+        "Hips":      {
+            "loc": (side * 0.15, -0.14 * eng_e - 0.16 * pump, 0.18 * eng_e + 0.08 * plunge),
+            "rot": (22 * eng_e + 9 * pump, side * 18, -side * 12),
+        },
+        "Head":      (6 * eng_e + 5 * pump, side * 10, -side * 8),
+        # Swing BOTH front doors EXTRA WIDE OPEN so clock face & giant red tongue are 100% visible!
+        "HoodDoor":  (0,  42 * eng_e, 0),
+        "TrunkDoor": (0, -45 * eng_e, 0),
+        "ClockHour": (0, 0, u * 900.0),
+        "ClockMin":  (0, 0, -u * 2160.0),
+        "Pendulum":  (0, 0, side * 40),
+        # Tongue arcs OUTWARD (-rx swings -Y chain toward +Z!) and curves DOWN dead-center into Laura's bare stomach!
+        "Tongue0":   {
+            "rot": (-38 * eng_e - 8 * pump, side * 26, side * 22),
+            "scale": (1.42, 1.0 + 0.78 * eng_e + 0.34 * pump, 1.42),
+        },
+        "Tongue1":   (16 * eng_e + 12 * pump, side * 24 + whip * 12, side * 22),
+        "Tongue2":   (20 * eng_e + 16 * pump, -side * 20 + whip * 18, -side * 18 + whip * 14),
+        # Step muscular legs slightly BACKWARD & WIDE (-ry on L, +ry on R) so thighs NEVER hide the tongue!
+        "HipL":      (-22 * sq, -36 * eng_e, -18 * eng_e - side * 8),
+        "KneeL":     (46 * sq, 0, 0),
+        "FootL":     (-24 * sq, 0, 0),
+        "HipR":      (-22 * sq,  36 * eng_e,  18 * eng_e - side * 8),
+        "KneeR":     (46 * sq, 0, 0),
+        "FootR":     (-24 * sq, 0, 0),
     }
 
 
