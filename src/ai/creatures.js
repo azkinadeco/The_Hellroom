@@ -111,7 +111,6 @@ class Centipede extends Monitor {
     super(game, cell, 'centipede', { walk: 1.15, run: 3.8, sight: [12, 360, 28, 360], stepEvery: 0.45, stepVol: [0.1, 0.2], radius: 0.6 });
     this.reach = 0.6;
     this.keenNose = true;   // it follows wet prints from further and for longer
-    this.chaseDelay = [2.8, 3.8, 2.1, 0.14];   // burst-and-pause chase so player has time to hide
   }
   chaseSound() { this.game.audio.chorus(this.pos); }
 }
@@ -123,7 +122,6 @@ class Spider extends Monitor {
     super(game, cell, 'spider', { walk: 1.7, run: 4.9, sight: [17, 140, 32, 360], stepEvery: 0.42, stepVol: [0.15, 0.3], radius: 0.7 });
     this.reach = 0.55;
     this.skitterT = 1;
-    this.chaseDelay = [2.6, 3.6, 2.0, 0.16];   // burst-and-pause chase delay so player has window to hide
     this.ceilBlend = 1.0;                      // 1 = clinging upside-down to ceiling, 0 = on floor
     this.wallRoll = 0.0;
   }
@@ -263,7 +261,6 @@ class StatueEcho extends Monitor {
     super(game, cell, 'echo', { walk: 1.6, run: 4.55, sight: [14, 150, 30, 360], stepEvery: 0.55, stepVol: [0.1, 0.22], radius: 0.45 });
     this.reach = 0.3;
     this.statue = true;
-    this.chaseDelay = [2.6, 3.6, 2.0, 0.15];   // burst-and-pause chase delay so player has window to hide
     this.baseWalk = this.walk;
     this.hintText = 'Gema Retak bersembunyi di dalam salah satu patung, biasanya di arah yang kamu tuju. Patungnya berbisik dan menghadapmu saat kamu tidak melihat. Kalau sebuah patung mulai bergetar dan berderak, mundur: butuh sekitar dua detik sebelum ia pecah.';
     this.deathText = 'Gema Retak keluar dari patung di dekatmu. Patung yang bergetar dan berderak adalah peringatannya: menjauh sebelum ia pecah, dan ia akan tenang lagi. Kalau ia sudah keluar, ia diam sebentar sebelum mengejar. Pakai waktu itu untuk lari, putuskan pandangannya, lalu sembunyi.';

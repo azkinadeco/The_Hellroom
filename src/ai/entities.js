@@ -480,12 +480,8 @@ export class Monitor extends Entity {
           }
         }
         const d = this.distTo(p.pos);
-        // only 'sure' if it actually has clear line-of-sight as you climb into the hiding spot;
-        // if you hid out of sight, it only checks the front of the locker then leaves after a few seconds
-        if (p.hidden && this.lastSeen && g.time - this.lastSeen.t < 0.45 && d < 15 && g.world.los(this.pos.x, this.pos.z, p.hidden.x, p.hidden.z)) {
-          this.targetLocker(p.hidden, true);
-          break;
-        }
+        // saw them climb into the locker? then it knows exactly where they are
+        if (p.hidden && this.lastSeen && g.time - this.lastSeen.t < 1.2) { this.targetLocker(p.hidden, true); break; }
         if (see > 0 && !p.hidden) {
           // run straight at them only when the whole body fits; otherwise go round by the cells
           this.detourT = (this.detourT || 0) - dt;
@@ -598,10 +594,9 @@ export class Monitor extends Entity {
           // it stops at the spot and sniffs first - your cue - then looks in; low and open spots are quicker to check
           if (!this.inspectT) { this.game.audio.sniff && this.game.audio.sniff({ x: L.x, y: 1.2, z: L.z }); this.inspectLen = ({ bed: 2.6, cot: 2.6, desk: 2.7, crate: 2.9, curtain: 2.9, fitting: 3.0, shower: 2.9, stall: 3.1 })[L.kind] ?? 3.4; }
           this.inspectT = (this.inspectT || 0) + dt;
-          // if hidden out of sight (!lockerSure), monster waits in front of the hiding spot for a few seconds then leaves
-          // (only catches you if it saw you enter, flashlight leaked, or you loudly pant/speak right in front of it)
-          if (p.hidden === L && this.inspectT > 0.9 && !p.holdingBreath && this.game.time - (p.hideT || 0) > 1.2) this.breathHeard += dt;
-          const caught = this.lockerSure || this.lightLeak || this.breathHeard > 2.4;
+          // only a breath it can actually hear for a while gives you away
+          if (p.hidden === L && this.inspectT > 0.6 && !p.holdingBreath && this.game.time - (p.hideT || 0) > 1.0) this.breathHeard += dt;
+          const caught = this.lockerSure || this.breathHeard > 1.3;
           if (caught && p.hidden === L) { this.game.lockerReason = this.lightLeak ? 'light' : this.lockerSure ? 'seen' : 'breath'; this.attack(L); break; }
           if (this.inspectT > (this.inspectLen || 3.4)) {
             if (p.hidden === L) g.stats.inspected = (g.stats.inspected || 0) + 1;
@@ -787,15 +782,15 @@ export class Monitor extends Entity {
   // hear it - and close behind a sprinting player it only just gains on them.
   chasePace(dt) {
     const g = this.game, p = g.player;
-    const L = this.chaseDelay || g.diff.lull || [5, 8, 1.5, 0.55];   // every [min, max] s, for how long, at what share of speed
-    if (this.stateT < 0.05) { this.lullT = 0; this.nextLull = L[0] + Math.random() * Math.max(0.2, L[1] - L[0]); }
+    const L = g.diff.lull || [5, 8, 1.5, 0.55];   // every [min, max] s, for how long, at what share of speed
+    if (this.stateT < 0.05) { this.lullT = 0; this.nextLull = L[0] - 1 + Math.random() * (L[1] - L[0]); }
     let k = Math.min(1, 0.78 + this.stateT / 1.4 * 0.22);
     this.nextLull -= dt;
     if (this.nextLull <= 0 && this.lullT <= 0) {
-      this.lullT = L[2]; this.nextLull = L[0] + Math.random() * Math.max(0.2, L[1] - L[0]);
+      this.lullT = L[2]; this.nextLull = L[0] + Math.random() * (L[1] - L[0]);
       g.audio.sniff && g.audio.sniff({ x: this.pos.x, y: 1.4, z: this.pos.z });
       g.stats.lulls = (g.stats.lulls || 0) + 1;
-      if (this.distTo(p.pos) < 18) g.hint('lull', 'Pengejar sesekali berhenti/melambat sebentar: pakai jeda ini untuk lari dan sembunyi!', 5);
+      if (this.distTo(p.pos) < 18) g.hint('lull', 'Pengejar sesekali melambat sebentar dan terengah: itu kesempatanmu memutus pandangannya.', 5);
     }
     if (this.lullT > 0) { this.lullT -= dt; k *= L[3]; }
     // a big body takes corners badly: a sharp turn costs it speed for a moment
@@ -928,19 +923,8 @@ export class Substitute extends Entity {
       }
       this.retargetT -= dt;
       if (this.aware && this.target) {
-        // Burst-and-pause chase delay for Spesimen Tiga (gaper) & Gema Retak (echo):
-        // chases in bursts (2.4-3.2s) then pauses/creeps slowly for 1.8s so player can break LOS & hide
-        if (this.burstT === undefined) this.burstT = 2.4 + Math.random() * 0.8;
-        let pace = 1.0;
-        if ((this.pauseT || 0) > 0) {
-          this.pauseT -= dt;
-          pace = 0.14;
-        } else {
-          this.burstT -= dt;
-          if (this.burstT <= 0) { this.pauseT = 1.85; this.burstT = 2.4 + Math.random() * 0.8; }
-        }
         if (this.retargetT <= 0) { this.goToWorld(this.target.x, this.target.z); this.retargetT = 0.6; }
-        const done = this.followPath(dt, this.speed * pace * this.speedMul);
+        const done = this.followPath(dt, this.speed * this.speedMul);
         if (done && this.distTo(this.target) < 1) { this.aware = false; this.target = null; }
       } else {
         if (!this.path || this.pathIdx >= this.path.length) {
