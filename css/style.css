@@ -815,3 +815,23 @@ body.touch .tlean .tbtn svg { width: 17px; height: 17px; }
   .voice-sub { font-size: 12px; padding: 3px 8px; bottom: 72px; max-width: 76vw; }
   .voice-sub.breath { font-size: 11px; }
 }
+
+/* v2.14 finale: Kelas 3-C, seen through the handycam */
+#finale { background: transparent; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 6vw 9vh; pointer-events: none; }
+#finale .fin-rec { position: absolute; top: 18px; left: 22px; font: 600 14px/1 var(--mono, monospace); color: #f2efe6; letter-spacing: 2px; opacity: 0.85; }
+#finale .fin-rec i { color: #ff2a1a; font-style: normal; }
+.finale-lines { max-width: 760px; text-align: center; min-height: 6.5em; }
+.finale-lines p { margin: 0 0 10px; font-size: 19px; line-height: 1.45; color: #f3efe4; text-shadow: 0 1px 3px #000, 0 0 14px #000; opacity: 0; animation: endIn 1.4s ease forwards; }
+.finale-choice { display: flex; gap: 22px; margin-top: 18px; pointer-events: auto; flex-wrap: wrap; justify-content: center; }
+.finale-choice .fin-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 280px; }
+.finale-choice small { font-size: 12px; color: var(--dim, #aaa); text-align: center; text-shadow: 0 1px 2px #000; }
+.ending-title { font-size: 15px; letter-spacing: 6px; color: var(--dim, #aaa); margin: 0 0 18px; opacity: 0; animation: endIn 1.4s ease forwards; }
+.ending-cast .cast small { font-size: 11px; color: #c9b98a; max-width: 120px; text-align: center; }
+@media (max-width: 700px) { .finale-lines p { font-size: 16px; } #finale { padding-bottom: 6vh; } }
+body.in-finale #hud-voice-subtitle { top: 9%; bottom: auto; }
+#finale::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0)); pointer-events: none; }
+#finale > * { position: relative; }
+#finale .fin-rec { position: absolute; }
+.finale-choice button { min-width: 190px; padding: 10px 18px; font-size: 16px; background: rgba(12,12,12,0.78); color: #f3efe4; border: 1px solid rgba(243,239,228,0.55); }
+.finale-choice button.primary { background: #efe8d6; color: #111; border-color: #efe8d6; }
+.finale-choice button:focus-visible { outline: 2px solid #ffcf6a; outline-offset: 3px; }

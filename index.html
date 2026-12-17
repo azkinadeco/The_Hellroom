@@ -213,6 +213,7 @@
       <label class="row">Goyangan langkah kamera <input id="set-bob" type="checkbox" /></label>
       <label class="row">Kurangi kedip lampu <input id="set-calm" type="checkbox" /></label>
       <label class="row">Bantuan arah (tanda di denah saat lama buntu) <input id="set-assist" type="checkbox" /></label>
+      <label class="row">Penunjuk tujuan di layar <select id="set-guide"><option value="auto">Hanya di Cerita</option><option value="on">Selalu</option><option value="off">Mati</option></select></label>
       <label class="row">Getaran (HP & gamepad) <input id="set-vib" type="checkbox" /></label>
       <label class="row">Balik sumbu Y <input id="set-inv" type="checkbox" /></label>
       <label class="row">Tampilkan FPS <input id="set-fps" type="checkbox" /></label>
@@ -417,6 +418,13 @@
   </section>
 
   <!-- ending -->
+  <!-- the finale in Kelas 3-C: the 3D scene is the game canvas behind this -->
+  <section id="finale" class="screen hidden">
+    <div class="fin-rec"><i class="blink">●</i> REC</div>
+    <div id="finale-lines" class="finale-lines"></div>
+    <div id="finale-choice" class="finale-choice hidden"></div>
+  </section>
+
   <section id="ending" class="screen overlay">
     <div class="ending-box">
       <div class="nosignal">▶ PLAY — 23:59:59</div>

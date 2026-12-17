@@ -412,3 +412,10 @@ Build: `Blender -b --factory-startup -P blender/build_assets.py -- variety`. Con
 
 ## item_alarm.glb (batch 33)
 Wind-up twin-bell alarm clock standing upright, about 0.11 x 0.15 x 0.06 m (three.js X/Y/Z), dial towards +Z. Origin at bbox centre (game lifts it 0.075 m). Single mesh `Alarm`, materials `AlarmBody`, `AlarmChrome`, `AlarmFace`, `AlarmInk`. Decoy item: set down with Q, rings after a few seconds.
+
+## v2.14 finale cast (`blender/props15.py`, group `finale`)
+| key | origin / facing | nodes | used by |
+|---|---|---|---|
+| `boy_seated` | same origin as `student_desk` (place both at one spot), faces +Z | single mesh | `src/finale.js` — Dimas at desk no. 9 |
+| `boy_stand` | floor centre, faces +Z, right hand held out | single mesh | `src/finale.js` — PULANG ending |
+| `item_handycam` | floor centre, lens towards +Z | `Rec` (emissive, blinks) | `src/finale.js` — on the teacher's desk |

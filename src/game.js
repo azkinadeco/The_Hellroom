@@ -20,7 +20,8 @@ import { Anomalies } from './anomalies.js';
 import { AutoMap } from './automap.js';
 import { OddEvents } from './events.js';
 import { addGlass } from './level/glass.js';
-import { NOTES, TAPES, PA_LINES, PA_THEME, FILM_NEED } from './story.js';
+import { NOTES, TAPES, PA_LINES, PA_THEME, FILM_NEED, BEATS } from './story.js';
+import { Finale } from './finale.js';
 import { clamp, damp, angleDiff } from './util/rng.js';
 
 // residents throw shadows in the flashlight beam
@@ -284,7 +285,7 @@ export class Game {
     this.alarms = [];
     this.radioOn = def.radio !== false;
     this.installing = null;
-    this.exitOpening = null;
+    this.exitOpening = null; this.beatsDone = new Set();
     this.sharedCleared = new Map(); this.sharedRooms = new Map();
     this.struggle = null; this.struggleUsed = false;
     this.player.injuredT = 0;
@@ -1014,6 +1015,7 @@ export class Game {
       const total = p.inventory.fuses + this.fusesInstalled;
       this.hud.toast(`Sekring ditemukan (${total}/${this.def.fuses})` + (total >= this.def.fuses ? ' — bawa ke kotak panel' : ''));
       if (this.voice) this.voice.play(total >= this.def.fuses ? 'pickup_fuse_last' : 'pickup_fuse_1', { cooldown: 12 });
+      if (total === 1) this.storyBeat('a');
     } else if (it.type === 'key') { p.inventory.keys++; this.hud.toast('Kunci ruangan ditemukan'); if (this.voice) this.voice.play('pickup_key', { cooldown: 12 }); }
     else if (it.type === 'eraser') {
       p.inventory.erasers++;
@@ -1081,6 +1083,7 @@ export class Game {
       this.audio.powerUp();
       this.hud.toast('Listrik menyala! Pintu darurat terbuka.', 3.5);
       if (this.voice) this.voice.play('power_on', { delay: 0.4, once: true });
+      this.schedule(4.5, () => this.storyBeat('b'));
       // alarm: every entity converges on the panel
       setTimeout(() => this.emitNoise(fb.x, fb.z, 40, 'alert'), 1500);
       const sign = [];
@@ -1251,8 +1254,31 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ loop
+  // Dimas on the pocket radio (story chapters only): static, a whisper from behind, his words as a caption.
+  storyBeat(k) {
+    const d = this.def, B = BEATS[d.id];
+    if (!B || !B[k] || d.endless || d.test || d.ng || d.training || !this.player.alive) return;
+    this.beatsDone = this.beatsDone || new Set();
+    if (this.beatsDone.has(k)) return;
+    this.beatsDone.add(k);
+    const p = this.player, bx = p.pos.x - Math.sin(p.yaw) * 2.5, bz = p.pos.z - Math.cos(p.yaw) * 2.5;
+    this.audio.click(); this.audio.whisper({ x: bx, y: 1.4, z: bz }, 0.75);
+    this.hud.caption('📻 DIMAS: "' + B[k] + '"', 6.5);
+    if (k === 'a' && this.voice) this.voice.play('beat_' + d.id, { delay: 5.5 });
+  }
+
+  // ---------------------------------------------------------------- finale (after BAB VI)
+  startFinale(opts) {
+    if (this.finale) this.finale.dispose();
+    if (this.automap) this.automap.setOpen(false);
+    this.finale = new Finale(this, opts);
+    this.state = 'finale';
+  }
+  endFinale() { if (this.finale) { this.finale.dispose(); this.finale = null; } if (this.state === 'finale') this.state = 'won'; }
+
   update(dt) {
     const input = this.input, p = this.player;
+    if (this.state === 'finale' && this.finale) { this.finale.update(dt); input.endFrame(); return; }
     if (this.state !== 'playing') { input.endFrame(); return; }
     this.time += dt;
     this.runTimers();
@@ -1777,6 +1803,7 @@ export class Game {
   }
 
   render(t) {
+    if (this.state === 'finale' && this.finale) { this.finale.render(t); return; }
     if (this.glints) { // which items catch the eye / torch beam right now
       const p = this.player, cam = this.camera, d = cam.getWorldDirection(this._gd || (this._gd = new THREE.Vector3())); let n = 0;
       if (!p.hidden && this.built && this.state === 'playing' && (this.diff.warn ?? 1) > 0) for (const it of this.built.items) {

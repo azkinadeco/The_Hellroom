@@ -189,7 +189,9 @@ export class HUD {
     if (this.objT > 0) { this._set(this.objectives, 'objtxt', g.objectiveText()); this.objT -= dt; if (this.objT <= 0) this.objectives.classList.remove('show'); }
 
     // Live objective guide + 3D-to-2D waypoint marker (hidden on Mimpi Buruk / noAssist)
-    if (this.guide && g.getNextObjective && p.alive && !g.diff.noAssist && g.settings.assist !== false && !g.def.training) {
+    // (v2.14: a live arrow + metres to the goal kills the dread of not knowing where to go, so by default only on Cerita)
+    const gs = g.settings.guide || 'auto', guideOn = gs === 'on' || (gs === 'auto' && g.diffKey === 'mudah');
+    if (this.guide && guideOn && g.getNextObjective && p.alive && !g.diff.noAssist && g.settings.assist !== false && !g.def.training) {
       const ob = g.getNextObjective();
       if (ob) {
         const cd = g.camera.getWorldDirection(this._gv || (this._gv = new g.camera.position.constructor()));

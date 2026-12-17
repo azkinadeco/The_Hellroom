@@ -8,7 +8,7 @@ import { LEVELS, DIFFICULTY, endlessDef, DEV_ROOMS, RESIDENTS, ENDLESS_MODS, VER
 import { ENTITY_INFO } from './ai/creatures.js';
 import { ModelViewer } from './viewer.js';
 import { BADGES, awardBadges, gradeRun, parOf } from './badges.js';
-import { INTRO, ENDING, NOTES, TAPES, FILMS, FILM_NEED, TIPS, ENDING_TRUE, TRUE_FILMS } from './story.js';
+import { INTRO, ENDING, NOTES, TAPES, FILMS, FILM_NEED, TIPS, TRUE_FILMS, FINALE, BRIDGE } from './story.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'hellroom.save.v2';
@@ -18,7 +18,7 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason &
 function showError(msg) { const el = $('error'); el.textContent = '⚠ ' + msg; el.classList.remove('hidden'); console.error(msg); }
 
 // ---------------------------------------------------------------- save data
-const defaults = { trueEnding: false, ng: false, stats: { time: 0, deaths: {}, wins: 0, escapes: 0, floors: 0, knocks: 0, peeks: 0, noticed: 0 }, endlessRun: null, daily: {}, badges: [], ranks: {}, film: {}, hints: [], tapes: [], met: [], endingSeen: false, notesRead: [], bestFloor: 0, unlocked: 1, best: {}, diff: 'normal', settings: { sens: 1, volume: 0.8, quality: 'high', screen: 'vhs', cameraView: 'fps', invertY: false, subs: true, voice: true, gfx: 2, fov: 72, bob: true, calm: false, bigText: false, vibrate: true, assist: true, fps: false, autoRes: true, bright: 1, soundRing: false, crouchMode: 'toggle', sprintMode: 'hold', fpsCap: 0, scare: 'penuh', hudScale: 1, mic: false, micSens: 1, noiseMeter: true, awareArrow: true } };
+const defaults = { endings: [], trueEnding: false, ng: false, stats: { time: 0, deaths: {}, wins: 0, escapes: 0, floors: 0, knocks: 0, peeks: 0, noticed: 0 }, endlessRun: null, daily: {}, badges: [], ranks: {}, film: {}, hints: [], tapes: [], met: [], endingSeen: false, notesRead: [], bestFloor: 0, unlocked: 1, best: {}, diff: 'normal', settings: { sens: 1, volume: 0.8, quality: 'high', screen: 'vhs', cameraView: 'fps', invertY: false, subs: true, voice: true, gfx: 2, fov: 72, bob: true, calm: false, bigText: false, vibrate: true, assist: true, guide: 'auto', fps: false, autoRes: true, bright: 1, soundRing: false, crouchMode: 'toggle', sprintMode: 'hold', fpsCap: 0, scare: 'penuh', hudScale: 1, mic: false, micSens: 1, noiseMeter: true, awareArrow: true } };
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -225,8 +225,8 @@ const ui = {
     ].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
     $('win-rank').textContent = gr.rank; $('win-rank').dataset.rank = gr.rank;
     const last = game.levelIndex >= LEVELS.length - 1;
-    if (last && !game.def.test) { showEnding(t, gr, newB); return; }
-    $('win-text').textContent = (last ? ENDING : 'Pintu darurat terbuka ke… lorong lain. Sekolah ini lebih dalam dari yang kamu kira.') + badgeLine(newB);
+    if (last && !game.def.test && !game.def.ng) { runFinale(t, gr, newB); return; }
+    $('win-text').textContent = (last ? ENDING : (!game.def.ng && BRIDGE[game.def.id]) || 'Pintu darurat terbuka ke… lorong lain. Sekolah ini lebih dalam dari yang kamu kira.') + badgeLine(newB);
     $('btn-next').textContent = last ? 'Main Lagi dari Awal' : 'Bab Berikutnya';
     show('win');
   },
@@ -399,7 +399,7 @@ function buildTitle() {
   { const pk = er && er.floor > 1 ? [...(er.perks || []), ...[].concat(er.chosen || [])] : [];
     $('mode-endless-perks').textContent = pk.length ? 'Bekal: ' + pk.map((k) => PERKS[k] ? PERKS[k].icon + ' ' + PERKS[k].name : k).join(', ') : ''; }
   $('mode-daily-sub').textContent = dr ? `Hari ini selesai dalam ${fmt(dr)}. Kembali besok untuk kaset baru.` : 'Satu lantai yang sama untuk semua pemain, berganti setiap hari.';
-  document.querySelector('#title .tag').textContent = save.trueEnding ? '★★ Akhir sebenarnya ditemukan' : save.endingSeen ? '★ Rekaman terakhir sudah diputar' : 'Rekaman ditemukan · 1996';
+  document.querySelector('#title .tag').textContent = save.trueEnding ? '★★ Dimas sudah pulang' : save.endingSeen ? `★ Akhir ditemukan ${(save.endings || ['leave']).length}/3` : 'Rekaman ditemukan · 1996';
 }
 // the camcorder clock in the corner of the title screen
 setInterval(() => {
@@ -585,31 +585,41 @@ function openBeast(k) {
 }
 
 // final level cleared: the tape plays out, then credits
-function showEnding(t, gr = null, newB = []) {
+// After BAB VI: the directed scene in Kelas 3-C (src/finale.js), then the credits.
+const proofNow = () => save.tapes.length >= LEVELS.length && RESIDENTS.filter((k) => (save.film[k] || 0) >= FILM_NEED).length >= TRUE_FILMS;
+function runFinale(t, gr = null, newB = []) {
   const nFilm = RESIDENTS.filter((k) => (save.film[k] || 0) >= FILM_NEED).length;
-  const truth = save.tapes.length >= LEVELS.length && nFilm >= TRUE_FILMS;
-  save.endingSeen = true; if (truth) save.trueEnding = true;
+  const proof = proofNow();
+  hud.show(false); $('touch-layer').classList.add('hidden'); releasePointer();
+  show('finale');
+  game.startFinale({ proof, tapes: save.tapes.length, films: Math.min(nFilm, TRUE_FILMS), needT: LEVELS.length, needF: TRUE_FILMS,
+    onEnd: (ending) => { game.endFinale(); showEnding(t, gr, newB, ending); } });
+}
+function showEnding(t, gr = null, newB = [], ending = 'leave') {
+  const E = FINALE.endings[ending] || FINALE.endings.leave;
+  save.endingSeen = true; if (ending === 'home') save.trueEnding = true;
+  save.endings = [...new Set([...(save.endings || []), ending])];
   newB = newB.concat(awardBadges({ g: game, save, win: false, story: false }));
   persist();
-  $('ending-other').textContent = truth ? '★ Akhir yang sebenarnya' : save.trueEnding ? '' : `Ada akhir lain. Ia butuh keenam kaset rahasia (${save.tapes.length}/${LEVELS.length}) dan bukti enam penghuni (${Math.min(nFilm, TRUE_FILMS)}/${TRUE_FILMS}).`;
-  const lines = (truth ? ENDING_TRUE : ENDING).split('\n\n');
+  const seen = save.endings.length, all = Object.keys(FINALE.endings).length;
+  $('ending-other').textContent = `Akhir ditemukan ${seen}/${all}` + (save.trueEnding ? '' : proofNow() ? ' · Buktinya sudah cukup. Lain kali, panggil namanya.' : ` · Untuk membawanya pulang: keenam kaset rahasia (${save.tapes.length}/${LEVELS.length}) dan bukti enam penghuni direkam lewat zoom (${Math.min(TRUE_FILMS, RESIDENTS.filter((k) => (save.film[k] || 0) >= FILM_NEED).length)}/${TRUE_FILMS}).`);
   const box = $('ending-lines'); box.innerHTML = '';
-  lines.forEach((ln, i) => { const p = document.createElement('p'); p.textContent = ln; p.style.animationDelay = (0.6 + i * 2.6) + 's'; box.appendChild(p); });
+  const h = document.createElement('h3'); h.className = 'ending-title'; h.textContent = E.title; h.style.animationDelay = '0.4s'; box.appendChild(h);
+  const p = document.createElement('p'); p.textContent = E.lines[E.lines.length - 1]; p.style.animationDelay = '1.6s'; box.appendChild(p);
   const met = new Set(save.met);
   const cast = LEVELS.map((l) => l.entities[0].type).filter((k, i, a) => a.indexOf(k) === i)
-    .map((k) => `<div class="cast">${portrait(k, met.has(k))}<span>${met.has(k) ? ENTITY_INFO[k].name : '???'}</span></div>`).join('');
+    .map((k) => `<div class="cast">${portrait(k, met.has(k))}<span>${met.has(k) ? ENTITY_INFO[k].name : '???'}</span>${save.trueEnding && FINALE.who[k] ? `<small>${FINALE.who[k]}</small>` : ''}</div>`).join('');
   $('ending-cast').innerHTML = cast;
   $('ending-stats').textContent = (gr ? `Peringkat ${gr.rank}  ·  ` : '') + (newB.length ? newB.map((b) => `${b.icon} ${b.name}`).join('  ·  ') + '  ·  ' : '') + `Waktu rekaman terakhir ${fmt(t)}  ·  Kaset rahasia ${save.tapes.length}/${LEVELS.length}  ·  Penghuni ditemui ${save.met.length}`;
-  $('ending-credits').style.animationDelay = (1 + lines.length * 2.6) + 's';
+  $('ending-credits').style.animationDelay = '3.6s';
   show('ending');
-  voice.play(truth ? 'ending_true' : 'ending_normal', { delay: 0.6 });
 }
 
 function buildSettings() {
   const s = save.settings;
   $('set-sens').value = s.sens; $('set-vol').value = s.volume; $('set-quality').value = s.quality;
   $('set-screen').value = s.screen; $('set-inv').checked = s.invertY; $('set-subs').checked = s.subs; $('set-voice').checked = s.voice !== false;
-  $('set-fov').value = s.fov; $('set-fov-val').textContent = s.fov + '°'; $('set-bob').checked = s.bob; $('set-calm').checked = s.calm; $('set-big').checked = s.bigText; $('set-vib').checked = s.vibrate; $('set-assist').checked = s.assist; $('set-fps').checked = !!s.fps; $('set-noisemeter').checked = s.noiseMeter !== false; $('set-awarrow').checked = s.awareArrow !== false; $('set-mic').checked = !!s.mic; $('set-micsens').value = s.micSens || 1; $('set-micsens-val').textContent = Math.round((s.micSens || 1) * 100) + '%'; $('set-hud').value = s.hudScale || 1; $('set-hud-val').textContent = Math.round((s.hudScale || 1) * 100) + '%'; $('set-scare').value = s.scare || 'penuh'; $('set-cam').value = s.cameraView || 'fps'; $('set-cap').checked = s.fpsCap === 30; $('set-crouch').value = s.crouchMode || 'toggle'; $('set-sprint').value = s.sprintMode || 'hold'; $('set-ring').checked = !!s.soundRing; $('set-bright').value = s.bright || 1; $('set-bright-val').textContent = Math.round((s.bright || 1) * 100) + '%'; $('set-autores').checked = s.autoRes !== false;
+  $('set-fov').value = s.fov; $('set-fov-val').textContent = s.fov + '°'; $('set-bob').checked = s.bob; $('set-calm').checked = s.calm; $('set-big').checked = s.bigText; $('set-vib').checked = s.vibrate; $('set-assist').checked = s.assist; $('set-guide').value = s.guide || 'auto'; $('set-fps').checked = !!s.fps; $('set-noisemeter').checked = s.noiseMeter !== false; $('set-awarrow').checked = s.awareArrow !== false; $('set-mic').checked = !!s.mic; $('set-micsens').value = s.micSens || 1; $('set-micsens-val').textContent = Math.round((s.micSens || 1) * 100) + '%'; $('set-hud').value = s.hudScale || 1; $('set-hud-val').textContent = Math.round((s.hudScale || 1) * 100) + '%'; $('set-scare').value = s.scare || 'penuh'; $('set-cam').value = s.cameraView || 'fps'; $('set-cap').checked = s.fpsCap === 30; $('set-crouch').value = s.crouchMode || 'toggle'; $('set-sprint').value = s.sprintMode || 'hold'; $('set-ring').checked = !!s.soundRing; $('set-bright').value = s.bright || 1; $('set-bright-val').textContent = Math.round((s.bright || 1) * 100) + '%'; $('set-autores').checked = s.autoRes !== false;
   $('save-msg').textContent = ''; $('save-code').classList.add('hidden'); resetArmed = false; $('save-reset').textContent = 'Hapus semua progres';
   buildBinds();
 }
@@ -693,7 +703,7 @@ function readSettings() {
   const s = save.settings;
   s.sens = +$('set-sens').value; s.volume = +$('set-vol').value; s.quality = $('set-quality').value;
   s.screen = $('set-screen').value; s.invertY = $('set-inv').checked; s.subs = $('set-subs').checked; s.voice = $('set-voice').checked;
-  s.fov = +$('set-fov').value; $('set-fov-val').textContent = s.fov + '°'; s.bob = $('set-bob').checked; s.calm = $('set-calm').checked; s.bigText = $('set-big').checked; s.vibrate = $('set-vib').checked; s.assist = $('set-assist').checked; s.fps = $('set-fps').checked; s.noiseMeter = $('set-noisemeter').checked; s.awareArrow = $('set-awarrow').checked; s.mic = $('set-mic').checked; s.micSens = +$('set-micsens').value; $('set-micsens-val').textContent = Math.round(s.micSens * 100) + '%'; s.hudScale = +$('set-hud').value; $('set-hud-val').textContent = Math.round(s.hudScale * 100) + '%'; s.scare = $('set-scare').value; s.cameraView = $('set-cam').value; s.fpsCap = $('set-cap').checked ? 30 : 0; s.crouchMode = $('set-crouch').value; s.sprintMode = $('set-sprint').value; s.soundRing = $('set-ring').checked; s.bright = +$('set-bright').value; $('set-bright-val').textContent = Math.round(s.bright * 100) + '%'; s.autoRes = $('set-autores').checked;
+  s.fov = +$('set-fov').value; $('set-fov-val').textContent = s.fov + '°'; s.bob = $('set-bob').checked; s.calm = $('set-calm').checked; s.bigText = $('set-big').checked; s.vibrate = $('set-vib').checked; s.assist = $('set-assist').checked; s.guide = $('set-guide').value; s.fps = $('set-fps').checked; s.noiseMeter = $('set-noisemeter').checked; s.awareArrow = $('set-awarrow').checked; s.mic = $('set-mic').checked; s.micSens = +$('set-micsens').value; $('set-micsens-val').textContent = Math.round(s.micSens * 100) + '%'; s.hudScale = +$('set-hud').value; $('set-hud-val').textContent = Math.round(s.hudScale * 100) + '%'; s.scare = $('set-scare').value; s.cameraView = $('set-cam').value; s.fpsCap = $('set-cap').checked ? 30 : 0; s.crouchMode = $('set-crouch').value; s.sprintMode = $('set-sprint').value; s.soundRing = $('set-ring').checked; s.bright = +$('set-bright').value; $('set-bright-val').textContent = Math.round(s.bright * 100) + '%'; s.autoRes = $('set-autores').checked;
   persist();
   if (game) game.applySettings();
   syncQuickOptions();
@@ -741,7 +751,7 @@ for (const b of document.querySelectorAll('[data-quick-screen]')) {
   }
 }
 syncQuickOptions();
-for (const id of ['set-sens', 'set-vol', 'set-quality', 'set-screen', 'set-cam', 'set-inv', 'set-subs', 'set-voice', 'set-fov', 'set-bob', 'set-calm', 'set-big', 'set-vib', 'set-assist', 'set-fps', 'set-autores', 'set-bright', 'set-ring', 'set-crouch', 'set-sprint', 'set-cap', 'set-scare', 'set-hud', 'set-mic', 'set-micsens', 'set-noisemeter', 'set-awarrow']) $(id).addEventListener('input', readSettings);
+for (const id of ['set-sens', 'set-vol', 'set-quality', 'set-screen', 'set-cam', 'set-inv', 'set-subs', 'set-voice', 'set-fov', 'set-bob', 'set-calm', 'set-big', 'set-vib', 'set-assist', 'set-guide', 'set-fps', 'set-autores', 'set-bright', 'set-ring', 'set-crouch', 'set-sprint', 'set-cap', 'set-scare', 'set-hud', 'set-mic', 'set-micsens', 'set-noisemeter', 'set-awarrow']) $(id).addEventListener('input', readSettings);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]');

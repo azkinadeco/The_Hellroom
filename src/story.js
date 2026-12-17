@@ -1,8 +1,9 @@
 // Lore notes found in each level, plus intro / outro text.
 export const INTRO = [
-  'Rekaman ini ditemukan di dalam handycam merek lama, di gudang SMA Wijayakusuma yang terbakar pada 1997.',
-  'Pemiliknya terakhir terlihat masuk ke "The Hellroom", ruangan yang tidak pernah tercatat di denah sekolah.',
-  'Tekan tombol PLAY.',
+  'Juni 1996. Tiga puluh satu siswa kelas 3-C SMA Wijayakusuma ikut kelas tambahan malam. Bel pulang berbunyi pukul sembilan, lalu tidak pernah berhenti.',
+  'Paginya, kelas 3-C tidak ada lagi di denah sekolah. Nama mereka hilang dari buku absen. Orang tua mereka tidak ingat pernah punya anak. Hanya satu orang yang masih ingat: kakak Dimas.',
+  'Setahun kemudian, malam sebelum gedung lama dibongkar, Laura menemukan handycam adiknya di meja guru. Kasetnya sudah diputar ulang ke awal.',
+  'Ia menekan REC dan masuk.',
 ];
 
 export const NOTES = {
@@ -38,16 +39,18 @@ export const NOTES = {
   ],
 };
 
-export const ENDING = 'Pintu darurat terbuka. Di baliknya tidak ada lorong, rumah sakit, mal, kolam, atau museum. Hanya cahaya putih.\n\nPatung-patung di belakangmu tidak menoleh. Untuk pertama kalinya, tidak ada yang mengikutimu.\n\nRekaman berakhir pada 23:59:59. Tidak ada yang tahu apa yang ada di balik pintu itu.\n\nYang diketahui hanya ini: handycam ini kembali sendirian ke meja guru di ruang kelas yang kosong, dengan kaset yang sudah diputar ulang ke awal.';
+// Old single-text ending kept for Putaran Kedua win screens; the story finale lives in FINALE.
+export const ENDING = 'Pintu darurat terbuka ke Kelas 3-C. Lagi.';
 
-// Secret tapes: one per story level. Shown as transcripts.
+// Secret tapes: Dimas's own recordings from the night of 3-C, one per chapter, in order.
+// Together they are what lets Laura bring him home (see FINALE).
 export const TAPES = {
-  1: { title: 'KASET #1 — "Hari Pertama"', body: '[Rekaman goyang. Suara anak laki-laki berbisik.]\n\n"Ini hari pertama kelas tambahan. Bu Guru bilang kami cuma belajar sampai jam sembilan. Sekarang jam… jamnya tidak bergerak.\n\nTadi Dimas lari di lorong. Ada yang merangkak keluar dari kelas, putih, cepat sekali. Dimas belum kembali."\n\n[Desisan panjang. Rekaman terputus.]' },
-  2: { title: 'KASET #2 — "Sel Nomor Tujuh"', body: '[Kamera menyorot ke atas. Langit-langit sel penuh jaring putih.]\n\n"Ada kaki di atas sana. Kaki manusia, berbulu, empat. Dan ada rambut panjang yang menjuntai…"\n\n[Jeritan perempuan, terbalik dan dekat. Rekaman terputus.]' },
-  3: { title: 'KASET #3 — "Jam Besuk"', body: '[Lorong rumah sakit, lampu berkedip. Kamera masuk ke sebuah bangsal: ranjang-ranjang kosong, tirai bergoyang.]\n\n"Kami disuruh menjaga pasien itu bergiliran. Yang giliran jaga tidak boleh menoleh.\n\nRina menoleh. Sekarang ada pohon tumbuh dari ranjangnya."\n\n[Gemeretak tulang. Lama. Lalu angin, seperti di tengah hutan.]' },
-  4: { title: 'KASET #4 — "Jam Tutup"', body: '[Lorong mal yang terang. Kamera berputar pelan: toko kosong, toko kosong, toko kosong.]\n\n"Aku sudah belok kiri empat kali. Harusnya aku kembali ke tempat awal… dan aku memang kembali ke tempat awal.\n\nLampu di ujung sana baru saja padam. Ada titik-titik putih. Berpasangan."\n\n[Bisikan. Sangat dekat dengan mikrofon.]' },
-  5: { title: 'KASET #5 — "Pelajaran Renang"', body: '[Kolam renang putih yang sangat terang. Airnya tenang. Tidak ada suara selain tetesan.]\n\n"Tidak ada jendela. Tidak ada pintu keluar. Cuma keramik putih sejauh mata memandang.\n\nDi ujung kolam ada sesuatu yang panjang. Ia punya banyak tangan, dan semua wajahnya menoleh ke arahku bersamaan."\n\n[Jeritan banyak mulut. Rekaman terputus.]' },
-  6: { title: 'KASET #6 — "Pulang"', body: '[Galeri museum berdinding merah tua. Puluhan patung putih tanpa wajah, semuanya menghadap kamera.]\n\nSuara si pemilik kamera, lebih tua sekarang: "Kalau ada yang menemukan ini… aku sudah coba semua pintu. Pintu darurat itu tidak ke luar. Pintu itu ke awal.\n\nTapi mungkin, kalau kamu cukup cepat, kamu bisa keluar sebelum bel berbunyi lagi."\n\n[Bel sekolah. Semua patung di ruangan menoleh bersamaan.]' },
+  1: { title: 'KASET #1 — "Kelas Tambahan"', body: '[Rekaman goyang. Suara anak laki-laki, enam belas tahun, berbisik. Ini suara Dimas.]\\n\\n"Tes. Tes. Ini kamera Kak Laura, jangan bilang-bilang. Malam ini kelas tambahan, katanya cuma sampai jam sembilan.\\n\\nSekarang jam sembilan lewat… jamnya nggak gerak. Belnya bunyi terus. Bu Ratna bilang jangan keluar kelas. Anton keluar."\\n\\n[Di lorong, sesuatu yang putih merangkak melewati pintu. Dimas menahan napas. Rekaman terputus.]' },
+  2: { title: 'KASET #2 — "Absen"', body: '[Kamera menyorot ke atas. Langit-langit penuh jaring putih.]\\n\\nDimas: "Bu Ratna… itu Bu Ratna. Dia masih ngabsen kami. Satu-satu. Dari atas."\\n\\n[Suara perempuan, terbalik, sangat jauh: "Anton. Rina. Sekar. Dimas…"]\\n\\nDimas: "Jangan jawab. Kalau dijawab, dia tahu kamu di mana."\\n\\n[Jeritan. Rekaman terputus.]' },
+  3: { title: 'KASET #3 — "Yang Lupa"', body: '[Bangsal rumah sakit. Ranjang-ranjang kosong. Dimas duduk di lantai, kamera di pangkuan.]\\n\\n"Rina tadi nanya namaku. Dia lupa. Teman sebangku sendiri.\\n\\nTerus mulutnya mulai… melebar. Kayak yang lupa itu bukan cuma kepalanya.\\n\\nKalau aku lupa siapa aku, aku jadi kayak mereka ya?"\\n\\n[Diam lama. Lalu, pelan:] "Namaku Dimas Pratama. Kakakku Laura. Rumahku Jalan Kenari 12."' },
+  4: { title: 'KASET #4 — "Yang Mati Lampu"', body: '[Lorong mal, toko-toko kosong. Suara Dimas serak.]\\n\\n"Pak Harjo yang matiin lampu. Penjaga sekolah. Dia bilang, kalau gelap, yang di luar nggak bisa lihat kita.\\n\\nTapi di gelap dia jadi banyak mata.\\n\\nAku udah nggak ingat muka Ibu. Aku cuma ingat suaranya. Kak Laura… suara Kakak masih ingat."\\n\\n[Bisikan sangat dekat mikrofon. Rekaman terputus.]' },
+  5: { title: 'KASET #5 — "Bergabung"', body: '[Kolam putih yang sangat terang. Air tenang.]\\n\\nDimas, hampir tidak terdengar: "Tim renang nggak tenggelam. Mereka saling pegang tangan biar nggak ada yang hilang sendirian. Terus jadi satu.\\n\\nMataku sakit kalau lihat lampu. Telingaku makin tajam. Aku bisa dengar langkah dari ujung gedung.\\n\\nKalau Kakak nemu kaset ini… jangan lari dari yang merangkak. Dengerin dia dulu."\\n\\n[Jeritan banyak mulut. Rekaman terputus.]' },
+  6: { title: 'KASET #6 — "Untuk Kak Laura"', body: '[Kelas 3-C. Tiga puluh satu bangku. Kamera diletakkan di meja, menghadap bangku nomor sembilan.]\\n\\nDimas, wajahnya tidak masuk bingkai: "Kak. Kalau Kakak nonton ini, berarti Kakak masih ingat aku. Cuma Kakak.\\n\\nAku udah nggak punya mata. Aku nggak bisa lihat Kakak datang. Tapi aku bisa dengar.\\n\\nJadi kalau nanti ada yang merangkak ke arah Kakak… panggil namaku. Yang keras. Biar aku ingat."\\n\\n[Bel berbunyi. Bayangan putih di bangku nomor sembilan mengangkat kepalanya.]' },
 };
 
 // Intercom announcements. kind: flavor (no effect), locate (reveals player), blackout
@@ -134,6 +137,67 @@ export const TIPS = [
   'Lift kadang berhenti di lantai yang tidak kamu tekan. Tangga tidak pernah berbohong.',
 ];
 
-// The other ending: every secret tape found and at least TRUE_FILMS residents on film.
+// The finale (src/finale.js): after BAB VI the last door opens on Kelas 3-C itself.
+// TRUE_FILMS residents on film + all six tapes = proof enough to bring Dimas home.
 export const TRUE_FILMS = 6;
-export const ENDING_TRUE = 'Pintu darurat terbuka. Kali ini kamu tidak melangkah.\n\nKamu memutar keenam kaset itu satu per satu di depan pintu, dan cahaya putih di baliknya meredup setiap kali satu rekaman selesai. Di kaset terakhir ada suaramu sendiri, lebih tua, menyebut tanggal hari ini.\n\nSetelah cahaya itu padam, yang tersisa hanya pintu gudang biasa. Di luarnya ada halaman sekolah, pagi, dan bel masuk yang berbunyi sekali lalu berhenti.\n\nHandycam itu kamu tinggalkan di meja guru, tanpa kaset. Tidak akan ada yang menemukan rekaman ini, karena tidak ada lagi yang perlu ditemukan.';
+export const FINALE = {
+  enter: [
+    'Pintu darurat itu tidak menuju keluar. Pintu itu menuju Kelas 3-C.',
+    'Tiga puluh satu bangku. Papan tulis: HADIR 31 · PULANG 0.',
+    'Di bangku nomor sembilan, sesuatu yang putih duduk menunduk. Di belakangnya, pintu yang terbuka ke cahaya pagi.',
+  ],
+  choiceLeave: 'Keluar sendiri',
+  choiceCall: 'Panggil namanya',
+  // shown under the call button while proof is missing
+  callHint: (tapes, films, needT, needF) => `Ia mungkin tidak mengenali suaramu. Kaset ${tapes}/${needT} · bukti penghuni ${films}/${needF}`,
+  endings: {
+    leave: { id: 'leave', title: 'BEL TERAKHIR', lines: [
+      'Kamu berjalan melewati bangku nomor sembilan tanpa menoleh. Ia tidak mengangkat kepala.',
+      'Cahaya di balik pintu hangat. Bel berhenti. Untuk pertama kalinya, tidak ada yang mengikutimu.',
+      'Pagi itu gedung lama dibongkar. Kamu berdiri di antara penonton dan tidak tahu kenapa kamu menangis.',
+      'Di kamarmu ada satu bangku kosong di meja makan yang tidak pernah kamu pakai. Kamu tidak ingat sejak kapan.',
+      'Di gudang sekolah, sebuah handycam kembali ke meja guru. Kasetnya sudah diputar ulang ke awal.',
+    ] },
+    stay: { id: 'stay', title: 'HADIR', lines: [
+      '"Dimas."',
+      'Ia mengangkat kepala. Wajahnya hanya satu sobekan. Ia memiringkan kepala ke arah suaramu, mendengarkan, lama sekali.',
+      'Ia tidak ingat. Kasetnya tidak cukup. Buktinya tidak cukup. Tapi kamu ingat, dan itu sudah lebih dari yang dimiliki siapa pun di ruangan ini.',
+      'Kamu duduk di bangku kosong di sebelahnya. Kamu meletakkan handycam di meja, masih merekam, supaya ada yang tetap mengingat kalian berdua.',
+      'Di papan tulis, kapur bergerak sendiri. HADIR 32 · PULANG 0.',
+    ] },
+    home: { id: 'home', title: 'PULANG', lines: [
+      '"DIMAS PRATAMA!"',
+      'Kamu memutar keenam kasetnya, satu per satu. Suaranya sendiri memenuhi kelas: namanya, nama kakaknya, alamat rumah mereka.',
+      'Sobekan di wajahnya merapat. Di bawahnya ada mata, merah karena menangis. "Kak… suara Kakak."',
+      'Ia menggenggam tanganmu. Di sepanjang lorong, patung-patung tanpa wajah menoleh ke arah pintu, lalu satu per satu mulai berjalan pulang.',
+      'Pagi. Halaman sekolah. Bel masuk berbunyi sekali, lalu berhenti. Di papan tulis yang kalian tinggalkan: HADIR 31 · PULANG 31.',
+    ] },
+  },
+  // who the residents were (shown in the credits once the true ending is seen)
+  who: {
+    pale: 'Dimas Pratama · 3-C, absen 9', spider: 'Bu Ratna · wali kelas 3-C', gaper: 'Rina Wulandari · 3-C, absen 22',
+    shade: 'Pak Harjo · penjaga sekolah', centipede: 'Tim renang 3-C', echo: 'Teman sekelas 3-C',
+  },
+};
+// kept for older references (archive hint)
+export const ENDING_TRUE = FINALE.endings.home.lines.join('\n\n');
+
+// Between chapters: what Laura finds behind each emergency door (win screen of BAB I-V).
+export const BRIDGE = {
+  1: 'Pintu darurat terbuka ke blok sel, bukan ke halaman. Di dinding, dengan kapur: DIMAS 3-C, ABSEN 9. Tulisan tangannya. Ia pernah lewat sini.',
+  2: 'Jeritan Bu Ratna berhenti di belakangmu. Di lantai ada sepatu sekolah ukuran 40, cuma sebelah. Kamu memasukkannya ke tas.',
+  3: 'Bau obat. Lalu bau hujan. Seseorang menggores nama-nama di kaca jendela bangsal, dan setengahnya sudah tidak bisa dibaca. Namamu masih bisa.',
+  4: 'Lampu mal padam di belakangmu, satu per satu, seperti ada yang mengantarmu pergi. Di kaca etalase terakhir, bayanganmu terlambat setengah detik.',
+  5: 'Air kolam masih menetes dari bajumu saat bel itu terdengar lagi, kali ini sangat dekat. Kamu tahu ke mana ia memanggil. Ke kelasnya.',
+};
+
+// Dimas, through the static of the pocket radio, twice per chapter:
+// a = the first fuse picked up, b = the power comes back on. Laura answers a (voice beat_N).
+export const BEATS = {
+  1: { a: 'Kak…? Kak Laura? Jangan lari di lorong. Dia dengar.', b: 'Belnya bunyi lagi, Kak. Itu bel pulang. Tapi nggak ada yang pulang.' },
+  2: { a: 'Kalau Bu Ratna manggil namamu… jangan jawab. Jangan pernah jawab.', b: 'Aku pernah di sel itu, Kak. Aku nulis namaku di tembok biar nggak lupa.' },
+  3: { a: 'Aku lupa muka Ibu, Kak. Kakak masih ingat mukaku?', b: 'Jangan berkedip ke Rina. Dia cuma pengin ada yang lihat dia.' },
+  4: { a: 'Pak Harjo bilang gelap itu aman. Dia bohong, Kak.', b: 'Lampunya nyala buat Kakak. Cepet, sebelum dia matiin lagi.' },
+  5: { a: 'Airnya dingin. Mereka pegangan tangan biar nggak ada yang hilang sendirian.', b: 'Aku dengar langkah Kakak. Dari jauh. Telingaku sekarang tajam banget.' },
+  6: { a: 'Patung-patung ini teman sekelasku, Kak. Jangan takut sama mereka.', b: 'Kelas 3-C, Kak. Bangku nomor sembilan. Aku nunggu.' },
+};

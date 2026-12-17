@@ -194,6 +194,8 @@ export class VoiceManager {
     if (!this.enabled) return false;
     const clip = VOICE_BY_ID[id];
     if (!clip) return false;
+    // script rewritten but the MP3 is still the old take: show the words, play nothing
+    if (clip.pending) { const t = setTimeout(() => this.showSubtitle(clip.sub), (opts.delay || 0) * 1000); this.pendingTimers.add(t); return false; }
     if (opts.once && this.playedOnce.has(id)) return false;
 
     const now = performance.now();
