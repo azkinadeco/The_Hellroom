@@ -416,6 +416,7 @@ Wind-up twin-bell alarm clock standing upright, about 0.11 x 0.15 x 0.06 m (thre
 ## v2.14 finale cast (`blender/props15.py`, group `finale`)
 | key | origin / facing | nodes | used by |
 |---|---|---|---|
-| `boy_seated` | same origin as `student_desk` (place both at one spot), faces +Z | single mesh | `src/finale.js` — Dimas at desk no. 9 |
+| `boy_seated` | same origin as `student_desk` (place both at one spot), faces +Z | single mesh | `src/finale.js` — Jojo at desk no. 9 |
 | `boy_stand` | floor centre, faces +Z, right hand held out | single mesh | `src/finale.js` — PULANG ending |
 | `item_handycam` | floor centre, lens towards +Z | `Rec` (emissive, blinks) | `src/finale.js` — on the teacher's desk |
+| `maya_half` | floor centre, faces +Z (`blender/props16.py`, group `maya`) | single mesh | `src/rules.js` sightings + rescue, `src/finale.js` corridor — original character, not from the files in `Maya Monster/` |

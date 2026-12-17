@@ -35,12 +35,13 @@ export const VOICE_CLIPS = [
   // ===================== INTRO & ENDING (3) =====================
   {
     id: 'intro_start',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'intro',
     channel: 'dialogue',
     priority: 8,
     preset: 'narration',
-    tts: '[whispers] Dimas... Kakak datang. Kakak masih ingat kamu.',
-    sub: 'Dimas... Kakak datang. Kakak masih ingat kamu.',
+    tts: '[whispers] Jojo... Kakak datang. Kakak masih ingat kamu.',
+    sub: 'Jojo... Kakak datang. Kakak masih ingat kamu.',
   },
   {
     id: 'ending_normal',
@@ -53,12 +54,13 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'ending_true',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
     preset: 'narration',
-    tts: '[sighs] Ayo pulang, Dim. Ibu nunggu di rumah.',
-    sub: 'Ayo pulang, Dim. Ibu nunggu di rumah.',
+    tts: '[sighs] Ayo pulang, Jo. Ibu nunggu di rumah.',
+    sub: 'Ayo pulang, Jo. Ibu nunggu di rumah.',
   },
 
   // ===================== MAP MONOLOGUES: BAB I - VI + JURANG (19) =====================
@@ -407,21 +409,23 @@ export const VOICE_CLIPS = [
   // ===================== v2.14 STORY BEATS & FINALE =====================
   {
     id: 'beat_1',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'story',
     channel: 'dialogue',
     priority: 6,
     preset: 'whisper',
-    tts: '[whispers] Dimas?! Itu kamu? Kakak di sini...',
-    sub: 'Dimas?! Itu kamu? Kakak di sini...',
+    tts: '[whispers] Jojo?! Itu kamu? Kakak di sini...',
+    sub: 'Jojo?! Itu kamu? Kakak di sini...',
   },
   {
     id: 'beat_2',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'story',
     channel: 'dialogue',
     priority: 6,
     preset: 'whisper',
-    tts: '[scared] Bu Ratna... dia wali kelasmu, Dim.',
-    sub: 'Bu Ratna... dia wali kelasmu, Dim.',
+    tts: '[scared] Bu Ratna... dia wali kelasmu, Jo.',
+    sub: 'Bu Ratna... dia wali kelasmu, Jo.',
   },
   {
     id: 'beat_3',
@@ -443,12 +447,13 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'beat_5',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'story',
     channel: 'dialogue',
     priority: 6,
     preset: 'whisper',
-    tts: '[whispers] Tunggu, Dim. Kakak hampir sampai.',
-    sub: 'Tunggu, Dim. Kakak hampir sampai.',
+    tts: '[whispers] Tunggu, Jo. Kakak hampir sampai.',
+    sub: 'Tunggu, Jo. Kakak hampir sampai.',
   },
   {
     id: 'beat_6',
@@ -461,21 +466,23 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'finale_call',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
     preset: 'scared',
-    tts: '[scared] Dimas... ini Kakak. Dimas!',
-    sub: 'Dimas... ini Kakak. Dimas!',
+    tts: '[scared] Jojo... ini Kakak. Jojo!',
+    sub: 'Jojo... ini Kakak. Jojo!',
   },
   {
     id: 'finale_leave',
+    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
     preset: 'narration',
-    tts: '[sighs] Maafin Kakak, Dim...',
-    sub: 'Maafin Kakak, Dim...',
+    tts: '[sighs] Maafin Kakak, Jo...',
+    sub: 'Maafin Kakak, Jo...',
   },
   {
     id: 'finale_stay',
@@ -496,8 +503,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: '[whispers] Itu suara Dimas... dia pakai kameraku.',
-    sub: 'Itu suara Dimas... dia pakai kameraku.',
+    tts: '[whispers] Itu suara Jojo... dia pakai kameraku.',
+    sub: 'Itu suara Jojo... dia pakai kameraku.',
   },
   {
     id: 'tape_2',
@@ -506,8 +513,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: '[scared] Jangan jawab kalau dipanggil... oke, Dim.',
-    sub: 'Jangan jawab kalau dipanggil... oke, Dim.',
+    tts: '[scared] Jangan jawab kalau dipanggil... oke, Jo.',
+    sub: 'Jangan jawab kalau dipanggil... oke, Jo.',
   },
   {
     id: 'tape_3',
@@ -516,8 +523,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: '[whispers] Dimas Pratama. Jalan Kenari dua belas. Kakak hafal.',
-    sub: 'Dimas Pratama. Jalan Kenari 12. Kakak hafal.',
+    tts: '[whispers] Jojo Pratama. Jalan Kenari dua belas. Kakak hafal.',
+    sub: 'Jojo Pratama. Jalan Kenari 12. Kakak hafal.',
   },
   {
     id: 'tape_4',
@@ -536,8 +543,8 @@ export const VOICE_CLIPS = [
     channel: 'dialogue',
     priority: 7,
     preset: 'whisper',
-    tts: '[scared] Jangan lari dari yang merangkak? Maksudnya apa, Dim?',
-    sub: 'Jangan lari dari yang merangkak...? Maksudnya apa, Dim?',
+    tts: '[scared] Jangan lari dari yang merangkak? Maksudnya apa, Jo?',
+    sub: 'Jangan lari dari yang merangkak...? Maksudnya apa, Jo?',
   },
   {
     id: 'tape_6',

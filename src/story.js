@@ -1,7 +1,7 @@
 // Lore notes found in each level, plus intro / outro text.
 export const INTRO = [
   'Juni 1996. Tiga puluh satu siswa kelas 3-C SMA Wijayakusuma ikut kelas tambahan malam. Bel pulang berbunyi pukul sembilan, lalu tidak pernah berhenti.',
-  'Paginya, kelas 3-C tidak ada lagi di denah sekolah. Nama mereka hilang dari buku absen. Orang tua mereka tidak ingat pernah punya anak. Hanya satu orang yang masih ingat: kakak Dimas.',
+  'Paginya, kelas 3-C tidak ada lagi di denah sekolah. Nama mereka hilang dari buku absen. Orang tua mereka tidak ingat pernah punya anak. Hanya satu orang yang masih ingat: kakak Jojo.',
   'Setahun kemudian, malam sebelum gedung lama dibongkar, Laura menemukan handycam adiknya di meja guru. Kasetnya sudah diputar ulang ke awal.',
   'Ia menekan REC dan masuk.',
 ];
@@ -42,15 +42,15 @@ export const NOTES = {
 // Old single-text ending kept for Putaran Kedua win screens; the story finale lives in FINALE.
 export const ENDING = 'Pintu darurat terbuka ke Kelas 3-C. Lagi.';
 
-// Secret tapes: Dimas's own recordings from the night of 3-C, one per chapter, in order.
+// Secret tapes: Jojo's own recordings from the night of 3-C, one per chapter, in order.
 // Together they are what lets Laura bring him home (see FINALE).
 export const TAPES = {
-  1: { title: 'KASET #1 — "Kelas Tambahan"', body: '[Rekaman goyang. Suara anak laki-laki, enam belas tahun, berbisik. Ini suara Dimas.]\\n\\n"Tes. Tes. Ini kamera Kak Laura, jangan bilang-bilang. Malam ini kelas tambahan, katanya cuma sampai jam sembilan.\\n\\nSekarang jam sembilan lewat… jamnya nggak gerak. Belnya bunyi terus. Bu Ratna bilang jangan keluar kelas. Anton keluar."\\n\\n[Di lorong, sesuatu yang putih merangkak melewati pintu. Dimas menahan napas. Rekaman terputus.]' },
-  2: { title: 'KASET #2 — "Absen"', body: '[Kamera menyorot ke atas. Langit-langit penuh jaring putih.]\\n\\nDimas: "Bu Ratna… itu Bu Ratna. Dia masih ngabsen kami. Satu-satu. Dari atas."\\n\\n[Suara perempuan, terbalik, sangat jauh: "Anton. Rina. Sekar. Dimas…"]\\n\\nDimas: "Jangan jawab. Kalau dijawab, dia tahu kamu di mana."\\n\\n[Jeritan. Rekaman terputus.]' },
-  3: { title: 'KASET #3 — "Yang Lupa"', body: '[Bangsal rumah sakit. Ranjang-ranjang kosong. Dimas duduk di lantai, kamera di pangkuan.]\\n\\n"Rina tadi nanya namaku. Dia lupa. Teman sebangku sendiri.\\n\\nTerus mulutnya mulai… melebar. Kayak yang lupa itu bukan cuma kepalanya.\\n\\nKalau aku lupa siapa aku, aku jadi kayak mereka ya?"\\n\\n[Diam lama. Lalu, pelan:] "Namaku Dimas Pratama. Kakakku Laura. Rumahku Jalan Kenari 12."' },
-  4: { title: 'KASET #4 — "Yang Mati Lampu"', body: '[Lorong mal, toko-toko kosong. Suara Dimas serak.]\\n\\n"Pak Harjo yang matiin lampu. Penjaga sekolah. Dia bilang, kalau gelap, yang di luar nggak bisa lihat kita.\\n\\nTapi di gelap dia jadi banyak mata.\\n\\nAku udah nggak ingat muka Ibu. Aku cuma ingat suaranya. Kak Laura… suara Kakak masih ingat."\\n\\n[Bisikan sangat dekat mikrofon. Rekaman terputus.]' },
-  5: { title: 'KASET #5 — "Bergabung"', body: '[Kolam putih yang sangat terang. Air tenang.]\\n\\nDimas, hampir tidak terdengar: "Tim renang nggak tenggelam. Mereka saling pegang tangan biar nggak ada yang hilang sendirian. Terus jadi satu.\\n\\nMataku sakit kalau lihat lampu. Telingaku makin tajam. Aku bisa dengar langkah dari ujung gedung.\\n\\nKalau Kakak nemu kaset ini… jangan lari dari yang merangkak. Dengerin dia dulu."\\n\\n[Jeritan banyak mulut. Rekaman terputus.]' },
-  6: { title: 'KASET #6 — "Untuk Kak Laura"', body: '[Kelas 3-C. Tiga puluh satu bangku. Kamera diletakkan di meja, menghadap bangku nomor sembilan.]\\n\\nDimas, wajahnya tidak masuk bingkai: "Kak. Kalau Kakak nonton ini, berarti Kakak masih ingat aku. Cuma Kakak.\\n\\nAku udah nggak punya mata. Aku nggak bisa lihat Kakak datang. Tapi aku bisa dengar.\\n\\nJadi kalau nanti ada yang merangkak ke arah Kakak… panggil namaku. Yang keras. Biar aku ingat."\\n\\n[Bel berbunyi. Bayangan putih di bangku nomor sembilan mengangkat kepalanya.]' },
+  1: { title: 'KASET #1 — "Kelas Tambahan"', body: '[Rekaman goyang. Suara anak laki-laki, enam belas tahun, berbisik. Ini suara Jojo.]\\n\\n"Tes. Tes. Ini kamera Kak Laura, jangan bilang-bilang. Malam ini kelas tambahan, katanya cuma sampai jam sembilan.\\n\\nSekarang jam sembilan lewat… jamnya nggak gerak. Belnya bunyi terus. Bu Ratna bilang jangan keluar kelas. Anton keluar."\\n\\n[Di lorong, sesuatu yang putih merangkak melewati pintu. Jojo menahan napas. Rekaman terputus.]' },
+  2: { title: 'KASET #2 — "Absen"', body: '[Kamera menyorot ke atas. Langit-langit penuh jaring putih.]\\n\\nJojo: "Bu Ratna… itu Bu Ratna. Dia masih ngabsen kami. Satu-satu. Dari atas."\\n\\n[Suara perempuan, terbalik, sangat jauh: "Anton. Rina. Sekar. Jojo…"]\\n\\nJojo: "Jangan jawab. Kalau dijawab, dia tahu kamu di mana."\\n\\n[Jeritan. Rekaman terputus.]' },
+  3: { title: 'KASET #3 — "Yang Lupa"', body: '[Bangsal rumah sakit. Ranjang-ranjang kosong. Jojo duduk di lantai, kamera di pangkuan.]\\n\\n"Rina tadi nanya namaku. Dia lupa. Teman sebangku sendiri.\\n\\nTerus mulutnya mulai… melebar. Kayak yang lupa itu bukan cuma kepalanya.\\n\\nKalau aku lupa siapa aku, aku jadi kayak mereka ya?"\\n\\n[Diam lama. Lalu, pelan:] "Namaku Jojo Pratama. Kakakku Laura. Rumahku Jalan Kenari 12."' },
+  4: { title: 'KASET #4 — "Yang Mati Lampu"', body: '[Lorong mal, toko-toko kosong. Suara Jojo serak.]\\n\\n"Pak Harjo yang matiin lampu. Penjaga sekolah. Dia bilang, kalau gelap, yang di luar nggak bisa lihat kita.\\n\\nTapi di gelap dia jadi banyak mata.\\n\\nAku udah nggak ingat muka Ibu. Aku cuma ingat suaranya. Kak Laura… suara Kakak masih ingat."\\n\\n[Bisikan sangat dekat mikrofon. Rekaman terputus.]' },
+  5: { title: 'KASET #5 — "Bergabung"', body: '[Kolam putih yang sangat terang. Air tenang.]\\n\\nJojo, hampir tidak terdengar: "Tim renang nggak tenggelam. Mereka saling pegang tangan biar nggak ada yang hilang sendirian. Terus jadi satu.\\n\\nMataku sakit kalau lihat lampu. Telingaku makin tajam. Aku bisa dengar langkah dari ujung gedung.\\n\\nKalau Kakak nemu kaset ini… jangan lari dari yang merangkak. Dengerin dia dulu."\\n\\n[Jeritan banyak mulut. Rekaman terputus.]' },
+  6: { title: 'KASET #6 — "Untuk Kak Laura"', body: '[Kelas 3-C. Tiga puluh satu bangku. Kamera diletakkan di meja, menghadap bangku nomor sembilan.]\\n\\nJojo, wajahnya tidak masuk bingkai: "Kak. Kalau Kakak nonton ini, berarti Kakak masih ingat aku. Cuma Kakak.\\n\\nAku udah nggak punya mata. Aku nggak bisa lihat Kakak datang. Tapi aku bisa dengar.\\n\\nJadi kalau nanti ada yang merangkak ke arah Kakak… panggil namaku. Yang keras. Biar aku ingat."\\n\\n[Bel berbunyi. Bayangan putih di bangku nomor sembilan mengangkat kepalanya.]' },
 };
 
 // Intercom announcements. kind: flavor (no effect), locate (reveals player), blackout
@@ -138,7 +138,7 @@ export const TIPS = [
 ];
 
 // The finale (src/finale.js): after BAB VI the last door opens on Kelas 3-C itself.
-// TRUE_FILMS residents on film + all six tapes = proof enough to bring Dimas home.
+// TRUE_FILMS residents on film + all six tapes = proof enough to bring Jojo home.
 export const TRUE_FILMS = 6;
 export const FINALE = {
   enter: [
@@ -154,29 +154,33 @@ export const FINALE = {
     leave: { id: 'leave', title: 'BEL TERAKHIR', lines: [
       'Kamu berjalan melewati bangku nomor sembilan tanpa menoleh. Ia tidak mengangkat kepala.',
       'Cahaya di balik pintu hangat. Bel berhenti. Untuk pertama kalinya, tidak ada yang mengikutimu.',
+      'Di ambang pintu, Maya bersandar pada lengannya yang hitam. "Setidaknya satu dari kita keluar," katanya. Ia tidak ikut.',
       'Pagi itu gedung lama dibongkar. Kamu berdiri di antara penonton dan tidak tahu kenapa kamu menangis.',
       'Di kamarmu ada satu bangku kosong di meja makan yang tidak pernah kamu pakai. Kamu tidak ingat sejak kapan.',
       'Di gudang sekolah, sebuah handycam kembali ke meja guru. Kasetnya sudah diputar ulang ke awal.',
     ] },
     stay: { id: 'stay', title: 'HADIR', lines: [
-      '"Dimas."',
+      '"Jojo."',
       'Ia mengangkat kepala. Wajahnya hanya satu sobekan. Ia memiringkan kepala ke arah suaramu, mendengarkan, lama sekali.',
       'Ia tidak ingat. Kasetnya tidak cukup. Buktinya tidak cukup. Tapi kamu ingat, dan itu sudah lebih dari yang dimiliki siapa pun di ruangan ini.',
+      'Dari lorong, Maya melihat kalian lama. Lalu ia menutup pintunya pelan-pelan, supaya tidak ada lagi yang masuk.',
       'Kamu duduk di bangku kosong di sebelahnya. Kamu meletakkan handycam di meja, masih merekam, supaya ada yang tetap mengingat kalian berdua.',
       'Di papan tulis, kapur bergerak sendiri. HADIR 32 · PULANG 0.',
     ] },
     home: { id: 'home', title: 'PULANG', lines: [
-      '"DIMAS PRATAMA!"',
+      '"JOJO PRATAMA!"',
       'Kamu memutar keenam kasetnya, satu per satu. Suaranya sendiri memenuhi kelas: namanya, nama kakaknya, alamat rumah mereka.',
       'Sobekan di wajahnya merapat. Di bawahnya ada mata, merah karena menangis. "Kak… suara Kakak."',
       'Ia menggenggam tanganmu. Di sepanjang lorong, patung-patung tanpa wajah menoleh ke arah pintu, lalu satu per satu mulai berjalan pulang.',
+      'Maya menunggu di ujung lorong. Saat cahaya pagi menyentuh lengannya, cakarnya rontok satu per satu seperti kapur. "Rekam aku juga," katanya. Kamu merekamnya.',
       'Pagi. Halaman sekolah. Bel masuk berbunyi sekali, lalu berhenti. Di papan tulis yang kalian tinggalkan: HADIR 31 · PULANG 31.',
     ] },
   },
   // who the residents were (shown in the credits once the true ending is seen)
   who: {
-    pale: 'Dimas Pratama · 3-C, absen 9', spider: 'Bu Ratna · wali kelas 3-C', gaper: 'Rina Wulandari · 3-C, absen 22',
+    pale: 'Jojo Pratama · 3-C, absen 9', spider: 'Bu Ratna · wali kelas 3-C', gaper: 'Rina Wulandari · 3-C, absen 22',
     shade: 'Pak Harjo · penjaga sekolah', centipede: 'Tim renang 3-C', echo: 'Teman sekelas 3-C',
+    maya: 'Maya Anjani · subjek 7, Proyek Absen',
   },
 };
 // kept for older references (archive hint)
@@ -184,14 +188,14 @@ export const ENDING_TRUE = FINALE.endings.home.lines.join('\n\n');
 
 // Between chapters: what Laura finds behind each emergency door (win screen of BAB I-V).
 export const BRIDGE = {
-  1: 'Pintu darurat terbuka ke blok sel, bukan ke halaman. Di dinding, dengan kapur: DIMAS 3-C, ABSEN 9. Tulisan tangannya. Ia pernah lewat sini.',
+  1: 'Pintu darurat terbuka ke blok sel, bukan ke halaman. Di dinding, dengan kapur: JOJO 3-C, ABSEN 9. Tulisan tangannya. Ia pernah lewat sini.',
   2: 'Jeritan Bu Ratna berhenti di belakangmu. Di lantai ada sepatu sekolah ukuran 40, cuma sebelah. Kamu memasukkannya ke tas.',
-  3: 'Bau obat. Lalu bau hujan. Seseorang menggores nama-nama di kaca jendela bangsal, dan setengahnya sudah tidak bisa dibaca. Namamu masih bisa.',
+  3: 'Di ruang bawah bangsal ada papan nama berdebu: PROYEK ABSEN — SUBJEK 1–7. Enam nama dicoret dengan spidol merah. Yang ketujuh: MAYA ANJANI. Di sebelahnya, tulisan tangan: KABUR.',
   4: 'Lampu mal padam di belakangmu, satu per satu, seperti ada yang mengantarmu pergi. Di kaca etalase terakhir, bayanganmu terlambat setengah detik.',
   5: 'Air kolam masih menetes dari bajumu saat bel itu terdengar lagi, kali ini sangat dekat. Kamu tahu ke mana ia memanggil. Ke kelasnya.',
 };
 
-// Dimas, through the static of the pocket radio, twice per chapter:
+// Jojo, through the static of the pocket radio, twice per chapter:
 // a = the first fuse picked up, b = the power comes back on. Laura answers a (voice beat_N).
 export const BEATS = {
   1: { a: 'Kak…? Kak Laura? Jangan lari di lorong. Dia dengar.', b: 'Belnya bunyi lagi, Kak. Itu bel pulang. Tapi nggak ada yang pulang.' },
@@ -200,4 +204,22 @@ export const BEATS = {
   4: { a: 'Pak Harjo bilang gelap itu aman. Dia bohong, Kak.', b: 'Lampunya nyala buat Kakak. Cepet, sebelum dia matiin lagi.' },
   5: { a: 'Airnya dingin. Mereka pegangan tangan biar nggak ada yang hilang sendirian.', b: 'Aku dengar langkah Kakak. Dari jauh. Telingaku sekarang tajam banget.' },
   6: { a: 'Patung-patung ini teman sekelasku, Kak. Jangan takut sama mereka.', b: 'Kelas 3-C, Kak. Bangku nomor sembilan. Aku nunggu.' },
+};
+
+// Maya Anjani (17): subject 7 of Proyek Absen, the people who tried to reach 3-C by pushing
+// someone through on purpose. She escaped half-way to becoming a resident. She follows Laura
+// from BAB II, is seen once per chapter, and in BAB III-V tears a resident off her once.
+export const MAYA = {
+  seen: {
+    2: 'Di ujung lorong ada gadis berseragam. Lengan kanannya terlalu panjang, hitam, bercakar. Ia menatap handycam-mu… lalu pergi.',
+    3: 'MAYA: "Kamu bukan orang Proyek. Kamu bawa kamera. Pergi dari sini sebelum mereka nyuntik kamu juga."',
+    4: 'MAYA: "Dulu namaku lengkap. Sekarang tinggal Maya. Kalau itu juga lupa, aku jadi kayak mereka."',
+    5: 'MAYA: "Jojo? Anak yang nggak punya mata itu? Dia selalu dengerin langkah… kayak nunggu seseorang."',
+    6: 'MAYA: "Kelas 3-C di ujung museum. Aku antar sampai pintu. Aku nggak bisa masuk — aku udah setengah mereka."',
+  },
+  rescue: [
+    'MAYA: "Lari! Aku nggak bisa nahan dia lama!"',
+    'MAYA: "Jangan berhenti! Ini terakhir kali aku bisa!"',
+    'MAYA: "Pergi! Rekam semuanya — biar ada yang ingat kita!"',
+  ],
 };

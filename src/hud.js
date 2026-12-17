@@ -138,7 +138,9 @@ export class HUD {
     this.louvers.classList.toggle('show', ov === 'louvers');
     this.louvers.classList.toggle('peek', ov === 'peek');
     document.body.classList.toggle('hiding', !!p.hidden);
-    { const on = g.settings.noiseMeter !== false && p.alive && !p.hidden, lv = Math.min(1, (g.myNoise || 0) / 20);
+    // v2.15 HUD minimal (default on Mencekam / Mimpi Buruk): no noise meter, no eye, no direction arc - you read the world instead
+    const hm = g.settings.hudMode || 'auto', minimal = hm === 'min' || (hm === 'auto' && (g.diffKey === 'sulit' || g.diffKey === 'mimpi'));
+    { const on = !minimal && g.settings.noiseMeter !== false && p.alive && !p.hidden, lv = Math.min(1, (g.myNoise || 0) / 20);
       this.noiseM.classList.toggle('show', on && lv > 0.02); this.noiseM.classList.toggle('loud', lv > 0.6);
       if (on) this.noiseM.querySelector('i').style.width = Math.round(lv * 100) + '%'; }
     { // a resident is at your hiding spot: hold your breath, now
@@ -156,14 +158,14 @@ export class HUD {
       let lull = false; for (const e of g.chasers) if (e.lullT > 0) lull = true;
       this.watch.classList.toggle('lull', lull);
       this.watchLv = (this.watchLv || 0) + ((hunt ? 1 : Math.min(w, 1)) - (this.watchLv || 0)) * Math.min(1, dt * 8);
-      const show = (hunt || this.watchLv > 0.04) && p.alive;
+      const show = (hunt || this.watchLv > 0.04) && p.alive && !minimal;
       this._set(this.watch, 'wshow', show ? 'watch show' + (hunt ? ' hunt' : '') : 'watch', 'className');
       const y = (24 - 24 * this.watchLv).toFixed(1);
       if (this._last.wy !== y) { this._last.wy = y; this.watchFill.setAttribute('y', y); }
     }
     { // the direction arc: the most alert resident that is not yet hunting you, if it is out of view
       let best = null, w = 0.15;
-      if ((g.diff.warn ?? 1) > 0 && p.alive && !p.hidden && g.settings.awareArrow !== false) for (const e of g.entities) if (!g.chasers.has(e) && (e.awareness || 0) > w) { w = e.awareness; best = e; }
+      if (!minimal && (g.diff.warn ?? 1) > 0 && p.alive && !p.hidden && g.settings.awareArrow !== false) for (const e of g.entities) if (!g.chasers.has(e) && (e.awareness || 0) > w) { w = e.awareness; best = e; }
       if (best) {
         const cd = g.camera.getWorldDirection(this._v || (this._v = new g.camera.position.constructor())), tx = best.pos.x - p.pos.x, tz = best.pos.z - p.pos.z;
         const a = Math.atan2(-tx * cd.z + tz * cd.x, tx * cd.x + tz * cd.z);

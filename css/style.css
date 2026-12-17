@@ -835,3 +835,6 @@ body.in-finale #hud-voice-subtitle { top: 9%; bottom: auto; }
 .finale-choice button { min-width: 190px; padding: 10px 18px; font-size: 16px; background: rgba(12,12,12,0.78); color: #f3efe4; border: 1px solid rgba(243,239,228,0.55); }
 .finale-choice button.primary { background: #efe8d6; color: #111; border-color: #efe8d6; }
 .finale-choice button:focus-visible { outline: 2px solid #ffcf6a; outline-offset: 3px; }
+/* v2.15 BAB III: the handycam is about to blink */
+body.rec-stutter .hud-tl .rec { animation: recStutter 0.12s steps(2) infinite; }
+@keyframes recStutter { 0% { opacity: 1; } 50% { opacity: 0.1; } }

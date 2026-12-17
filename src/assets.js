@@ -35,6 +35,8 @@ export const MODEL_KEYS = [
   'player_girl',
   // v2.14 finale (blender/props15.py)
   'boy_seated', 'boy_stand', 'item_handycam',
+  // v2.15 Maya (blender/props16.py)
+  'maya_half',
 ];
 export const TEXTURE_KEYS = ['floor_tile', 'floor_classroom', 'wall_hall', 'wall_classroom', 'ceiling_tile', 'stain_decal',
   'pool_floor', 'pool_wall', 'pool_ceiling', 'pool_water', 'mall_floor', 'mall_wall', 'mall_ceiling', 'bk_wallpaper', 'bk_carpet', 'bk_ceiling', 'paving', 'hosp_floor', 'hosp_wall', 'forest_ground', 'forest_wall', 'lift_wall', 'asphalt', 'house_wall', 'marble', 'gallery_wall', 'cell_wall'];
@@ -63,7 +65,7 @@ const FALLBACK = {
   morgue_drawer: [0.85, 2.05, 1.0, 0xb9bdbd],
   entity_spider: [1.8, 2.3, 1.8, 0x5a4a52], entity_clock: [0.9, 2.2, 0.7, 0x6b4a2e], entity_weaver: [1.2, 2.0, 1.2, 0x8a3a30],
   entity_echo: [1.6, 2.0, 1.2, 0x8a3a30], entity_squid: [1.6, 2.0, 1.6, 0x6a5a78],
-  boy_seated: [0.4, 0.9, 0.5, 0xcfcabd], boy_stand: [0.4, 1.6, 0.3, 0xcfcabd], item_handycam: [0.09, 0.11, 0.2, 0x232325],
+  boy_seated: [0.4, 0.9, 0.5, 0xcfcabd], boy_stand: [0.4, 1.6, 0.3, 0xcfcabd], item_handycam: [0.09, 0.11, 0.2, 0x232325], maya_half: [0.5, 1.58, 0.35, 0x3a2e33],
   entity_pale: [0.5, 1.0, 1.4, 0xcdc4bd], entity_gaper: [0.5, 1.7, 0.5, 0xb59287],
   // Batch 19 variety props: [w, h, d, colour, y]
   globe_stand: [0.4, 1.0, 0.4, 0x2c5f8a], upright_piano: [1.45, 1.25, 0.6, 0x151313], bag_pile: [0.8, 0.4, 0.6, 0x27324a],

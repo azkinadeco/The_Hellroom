@@ -22,6 +22,7 @@ import { OddEvents } from './events.js';
 import { addGlass } from './level/glass.js';
 import { NOTES, TAPES, PA_LINES, PA_THEME, FILM_NEED, BEATS } from './story.js';
 import { Finale } from './finale.js';
+import { ChapterRules } from './rules.js';
 import { clamp, damp, angleDiff } from './util/rng.js';
 
 // residents throw shadows in the flashlight beam
@@ -346,11 +347,14 @@ export class Game {
       shadowCaster(this.entities[this.entities.length - 1].obj);
     }
     this.audio.setAmbience(true);
+    if (this.rules) this.rules.dispose();
+    this.rules = new ChapterRules(this);
     // warm up shaders now instead of stuttering during play
     this.renderer.compile(this.scene, this.camera);
   }
 
   unload() {
+    if (this.rules) { this.rules.dispose(); this.rules = null; }
     if (this.automap) this.automap.setOpen(false);
     for (const e of this.entities) e.remove();
     this.entities = [];
@@ -834,6 +838,7 @@ export class Game {
   isSeenByPlayer(e) {
     const p = this.player;
     if (!p.alive || e.form === 'statue') return false;
+    if (this.rules && this.rules.blinkT > 0) return false;   // BAB III: the handycam blinked
     const cam = this.camera;
     const v = (this._seeV || (this._seeV = new THREE.Vector3())).set(e.pos.x, 1.1, e.pos.z);
     const d = cam.position.distanceTo(v);
@@ -881,6 +886,7 @@ export class Game {
       this.onChaseEnd(entity);
       return;
     }
+    if (this.rules && this.rules.tryRescue(entity, locker)) return;   // v2.15: Maya, once per chapter in BAB III-V
     p.alive = false;
     p.killAnim = entity.kind === 'spider' ? 'Grabbed' : 'Knock';
     if (p.playAnim) p.playAnim(p.killAnim, 1.0, 0.04, true);
@@ -1084,6 +1090,7 @@ export class Game {
       this.hud.toast('Listrik menyala! Pintu darurat terbuka.', 3.5);
       if (this.voice) this.voice.play('power_on', { delay: 0.4, once: true });
       this.schedule(4.5, () => this.storyBeat('b'));
+      if (this.rules) this.schedule(2.5, () => this.rules && this.rules.startFinal());
       // alarm: every entity converges on the panel
       setTimeout(() => this.emitNoise(fb.x, fb.z, 40, 'alert'), 1500);
       const sign = [];
@@ -1254,7 +1261,7 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ loop
-  // Dimas on the pocket radio (story chapters only): static, a whisper from behind, his words as a caption.
+  // Jojo on the pocket radio (story chapters only): static, a whisper from behind, his words as a caption.
   storyBeat(k) {
     const d = this.def, B = BEATS[d.id];
     if (!B || !B[k] || d.endless || d.test || d.ng || d.training || !this.player.alive) return;
@@ -1263,7 +1270,7 @@ export class Game {
     this.beatsDone.add(k);
     const p = this.player, bx = p.pos.x - Math.sin(p.yaw) * 2.5, bz = p.pos.z - Math.cos(p.yaw) * 2.5;
     this.audio.click(); this.audio.whisper({ x: bx, y: 1.4, z: bz }, 0.75);
-    this.hud.caption('📻 DIMAS: "' + B[k] + '"', 6.5);
+    this.hud.caption('📻 JOJO: "' + B[k] + '"', 6.5);
     if (k === 'a' && this.voice) this.voice.play('beat_' + d.id, { delay: 5.5 });
   }
 
@@ -1283,6 +1290,7 @@ export class Game {
     this.time += dt;
     this.runTimers();
     this.updatePA(dt);
+    if (this.rules) this.rules.update(dt);
 
     if (input.consume('pause')) { this.ui.pause(); input.endFrame(); return; }
     if (input.consume('objectives')) this.hud.showObjectives(this.objectiveText());
@@ -1831,6 +1839,7 @@ export class Game {
     u.uNV.value = this.player.nightVision ? 1 : 0;
     u.uFlash.value = this.calm ? Math.min(0.3, this.lightning || 0) : (this.lightning || 0);
     u.uScare.value = this.deathT >= 0 ? (this.scareFrame || 0) : 0;
+    if (this.deathT < 0 && this.state === 'playing') { const bl = this.rules && this.rules.blinkT > 0; if (bl || this._blinked) { u.uFade.value = bl ? 1 : 0; this._blinked = bl; } }
     u.uChase.value = this.state === 'playing' && this.deathT < 0 ? (this.dread || 0) * (this.calm ? 0.4 : 1) : 0;
     u.uPulse.value = Math.exp(-Math.max(0, this.time - (this.beatAt ?? -9)) * 5);
     u.uGlitch.value = Math.max(this.glitch, (this.gazeFx || 0) * 0.3);

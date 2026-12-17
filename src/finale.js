@@ -1,6 +1,6 @@
 // The finale: the last emergency door opens on Kelas 3-C, the Hellroom itself.
 // A short directed scene in its own little world (classroom from the Blender props,
-// Dimas from blender/props15.py), seen through the handycam, with one choice:
+// Jojo from blender/props15.py, Maya from props16.py), seen through the handycam, with one choice:
 //   leave - walk past him into the morning            -> BEL TERAKHIR
 //   call  - call his name; with all six tapes and six residents on film he remembers -> PULANG
 //           without them he does not                  -> HADIR
@@ -11,7 +11,7 @@ import { applyEntityLook, lookIndex } from './render/entityLook.js';
 import { FINALE } from './story.js';
 
 const W = 10, D = 10, H = 3.2;        // room: x -5..5, z -5..5; chalkboard at z = +5, morning door at z = -5
-const DIMAS = new THREE.Vector3(1.8, 0, 1.5);   // desk no. 9 (row 2, column 4)
+const JOJO = new THREE.Vector3(1.8, 0, 1.5);   // desk no. 9 (row 2, column 4)
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const lerp3 = (a, b, t, out) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 
@@ -71,7 +71,7 @@ export class Finale {
     this.fill = new THREE.HemisphereLight(0x3a4660, 0x120e0a, 0.35); S.add(this.fill);
     this.camLight = new THREE.PointLight(0xfff0d8, 0.9, 5, 2); S.add(this.camLight);   // the handycam's lamp
     const put = (k, x, z, ry = 0, y = 0, bake = 0.22) => { if (!M[k]) return null; const o = cloneWithBake(M[k], [bake, 0]); o.position.set(x, y, z); o.rotation.y = ry; S.add(o); return o; };
-    // 31 desks: 6 rows of 5, one more at the back; no. 9 is Dimas's
+    // 31 desks: 6 rows of 5, one more at the back; no. 9 is Jojo's
     this.desks = [];
     let n = 0;
     for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) { n++; this.desks.push(put('student_desk', -3.6 + c * 1.8, 2.6 - r * 1.1)); }
@@ -92,14 +92,14 @@ export class Finale {
     // the handycam on the teacher's desk, its REC lamp blinking
     this.cam1 = put('item_handycam', -2.0, 3.85, Math.PI * 0.85, 0.77, 0.4);
     this.rec = this.cam1 && this.cam1.getObjectByName('Rec');
-    // Dimas: head down at desk no. 9
-    this.boy = put('boy_seated', DIMAS.x, DIMAS.z, 0, 0, 0.3);
-    this.boyStand = put('boy_stand', DIMAS.x - 0.75, DIMAS.z + 0.15, Math.PI * 0.1, 0, 0.45);
+    // Jojo: head down at desk no. 9
+    this.boy = put('boy_seated', JOJO.x, JOJO.z, 0, 0, 0.3);
+    this.boyStand = put('boy_stand', JOJO.x - 0.75, JOJO.z + 0.15, Math.PI * 0.1, 0, 0.45);
     if (this.boyStand) this.boyStand.visible = false;
     // what he is when he does not remember
     if (M.entity_pale) {
       this.pale = applyEntityLook(cloneWithBake(M.entity_pale, [0.4, 0], 0, lookIndex));
-      this.pale.position.set(DIMAS.x - 0.75, 0.74, DIMAS.z - 0.45); this.pale.rotation.y = 1.0; this.pale.scale.setScalar(0.75);   // crouched on his desk, face towards you this.pale.visible = false;
+      this.pale.position.set(JOJO.x - 0.75, 0.74, JOJO.z - 0.45); this.pale.rotation.y = 1.0; this.pale.scale.setScalar(0.75);   // crouched on his desk, face towards you this.pale.visible = false;
       this.pale.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
       S.add(this.pale);
       this.mixer = new THREE.AnimationMixer(this.pale);
@@ -113,6 +113,8 @@ export class Finale {
       const f = put(i % 2 ? 'figure_stand' : 'figure_kneel', -1.1 + i * 0.55, -6.6 - (i % 2) * 0.9, 0, 0, 0.5);
       if (f) { f.rotation.y = Math.PI / 2 + (i - 2) * 0.4; this.figs.push(f); }
     }
+    // Maya waits in the corridor, just past the doorway, facing in
+    this.maya = put('maya_half', 0.95, -5.8, -0.35, 0, 0.5);
     // the corridor beyond: a floor so the figures stand on something in the light
     plane(3.2, 4, new THREE.MeshBasicMaterial({ color: 0xd8cbb4 }), [0, 0.001, -7], [-Math.PI / 2, 0, 0]);
   }
@@ -147,7 +149,7 @@ export class Finale {
     this.queue(E.lines, kind === 'leave' ? 1.5 : 1.0, 3.4);
     this.endAt = 1.0 + E.lines.length * 3.4 + 2.5;
     const A = this.g.audio, V = this.g.voice;
-    if (kind === 'call') { A.whisper({ x: DIMAS.x, y: 1, z: DIMAS.z }, 0.6); if (V) V.play('finale_call', { delay: 0.1 }); }
+    if (kind === 'call') { A.whisper({ x: JOJO.x, y: 1, z: JOJO.z }, 0.6); if (V) V.play('finale_call', { delay: 0.1 }); }
     else if (V) V.play('finale_leave', { delay: 0.6 });
     if (this.ending === 'home' && V) V.play('ending_true', { delay: 9 });
     if (this.ending === 'stay' && V) V.play('finale_stay', { delay: 7 });
@@ -186,23 +188,23 @@ export class Finale {
     if (this.phase === 'enter' || this.phase === 'choice') {
       const k = smooth(t / 9);
       lerp3([4.4, 1.62, 4.3], [3.3, 1.58, 3.0], k, P);
-      lerp3([2.2, 1.0, 2.6], [DIMAS.x, 0.55, DIMAS.z], k, L);
+      lerp3([2.2, 1.0, 2.6], [JOJO.x, 0.55, JOJO.z], k, L);
       if (this.phase === 'enter' && t > 0.8 + FINALE.enter.length * 2.9 + 0.6) this.showChoice();
       U.uWhite.value = 0; U.uFade.value = Math.max(0, 1 - t / 1.5);
     } else if (this.ending === 'leave') {
       // walk down the aisle past desk no. 9, into the doorway
       const k = smooth(pt / 14);
-      if (k < 0.5) { lerp3([3.3, 1.58, 3.0], [2.7, 1.6, 0.4], k * 2, P); lerp3([DIMAS.x, 0.85, DIMAS.z], [0, 1.4, -5], k * 2, L); }
+      if (k < 0.5) { lerp3([3.3, 1.58, 3.0], [2.7, 1.6, 0.4], k * 2, P); lerp3([JOJO.x, 0.85, JOJO.z], [0, 1.4, -5], k * 2, L); }
       else { lerp3([2.7, 1.6, 0.4], [0, 1.6, -4.7], (k - 0.5) * 2, P); L.set(0, 1.4, -6); }
       this.dayLight.intensity = 6 + pt * 0.6;
       U.uWhite.value = smooth((pt - 10.5) / 4);
     } else if (this.ending === 'stay') {
       lerp3([3.3, 1.58, 3.0], [2.75, 1.5, 2.1], smooth(pt / 4), P);
-      if (this.turned) L.set(DIMAS.x - 0.25, 1.35, DIMAS.z - 0.1); else L.set(DIMAS.x - 0.1, 0.7, DIMAS.z + 0.15);
+      if (this.turned) L.set(JOJO.x - 0.25, 1.35, JOJO.z - 0.1); else L.set(JOJO.x - 0.1, 0.7, JOJO.z + 0.15);
       // on a dark flicker he is not a boy any more: he lifts his head
-      if (pt > 3.2 && !this.turned) { this.turned = true; if (this.boy) this.boy.visible = false; if (this.pale) this.pale.visible = true; this.g.audio.sniff({ x: DIMAS.x, y: 0.5, z: DIMAS.z }); this.flash = 0.25; }
+      if (pt > 3.2 && !this.turned) { this.turned = true; if (this.boy) this.boy.visible = false; if (this.pale) this.pale.visible = true; this.g.audio.sniff({ x: JOJO.x, y: 0.5, z: JOJO.z }); this.flash = 0.25; }
       if (this.pale && this.turned) this.pale.rotation.z = Math.sin(pt * 0.7) * 0.12;   // the head tilt, listening
-      if (pt > 9) { lerp3([2.75, 1.5, 2.1], [2.75, 1.05, 1.35], smooth((pt - 9) / 3), P); L.set(DIMAS.x - 0.3, 1.4, DIMAS.z - 0.15); }
+      if (pt > 9) { lerp3([2.75, 1.5, 2.1], [2.75, 1.05, 1.35], smooth((pt - 9) / 3), P); L.set(JOJO.x - 0.3, 1.4, JOJO.z - 0.15); }
       if (pt > 13.5 && !this.chalked) { this.chalked = true; this.chalk('HADIR 32  ·  PULANG 0'); this.g.audio.chalkScreech({ x: 0, y: 1.5, z: 4.9 }); }
       if (pt > 13.5) L.set(0, 1.5, 5);
       this.dayLight.intensity = Math.max(0, 6 - pt * 0.5);
@@ -210,17 +212,17 @@ export class Finale {
       U.uFade.value = smooth((pt - this.endAt + 3) / 3);
     } else if (this.ending === 'home') {
       lerp3([3.3, 1.58, 3.0], [2.9, 1.56, 2.4], smooth(pt / 5), P);
-      L.set(DIMAS.x - 0.2, 0.9, DIMAS.z);
+      L.set(JOJO.x - 0.2, 0.9, JOJO.z);
       // the tapes play; warm light comes in; he stands up as himself
       if (pt > 5.5 && !this.turned) { this.turned = true; if (this.boy) this.boy.visible = false; if (this.boyStand) { this.boyStand.visible = true; this.boyStand.rotation.y = 1.19; } this.flash = 0.6; this.g.audio.exhale && this.g.audio.exhale(); }
-      if (this.turned) L.set(DIMAS.x - 0.7, 1.35, DIMAS.z + 0.15);
+      if (this.turned) L.set(JOJO.x - 0.7, 1.35, JOJO.z + 0.15);
       if (pt > 11 && !this.chalked) { this.chalked = true; this.chalk('HADIR 31  ·  PULANG 31'); }
       if (pt > 11) {
         const k = smooth((pt - 11) / 7);
         lerp3([2.9, 1.56, 2.4], [0.3, 1.6, -3.4], k, P); L.set(0, 1.3, -8);
         // he leads: a step ahead of the camera, through the doorway into the light
         const kb = smooth((pt - 11.5) / 7);
-        if (this.boyStand) { this.boyStand.position.set(DIMAS.x - 0.75 + (-0.25 - (DIMAS.x - 0.75)) * kb, 0, DIMAS.z + 0.15 + (-6.2 - DIMAS.z - 0.15) * kb); this.boyStand.rotation.y += (Math.PI - this.boyStand.rotation.y) * Math.min(1, dt * 2); }
+        if (this.boyStand) { this.boyStand.position.set(JOJO.x - 0.75 + (-0.25 - (JOJO.x - 0.75)) * kb, 0, JOJO.z + 0.15 + (-6.2 - JOJO.z - 0.15) * kb); this.boyStand.rotation.y += (Math.PI - this.boyStand.rotation.y) * Math.min(1, dt * 2); }
         this.figs.forEach((f, i) => { f.rotation.y += (Math.PI - f.rotation.y) * Math.min(1, dt * (0.6 + i * 0.15)); });
       }
       this.dayLight.intensity = 6 + pt * 0.5;

@@ -1,4 +1,4 @@
-"""v2.14 finale cast: Dimas (the boy every tape belongs to) and his handycam.
+"""v2.14 finale cast: Jojo (the boy every tape belongs to) and his handycam.
 
 boy_seated  - sits at a student_desk (same origin as the desk: put both at one
               spot), head down on his folded arms. Faces -Y (three.js +Z).
