@@ -6,13 +6,16 @@ chill_girl.glb in the repo root (not committed). The credit is shown in the game
 
 The source is a 1.5M-face sculpt, one welded shell (hair, clothes, hands and a coffee cup all
 joined), posed with the right knee bent and the right heel raised. So:
-  1. decimate to ~44k triangles (cached in blender/work/sekar_dec.blend, ~1 min the first time)
+  1. decimate to ~50k triangles and bake the original colours from the full sculpt onto fresh
+     UVs (cached in blender/work/sekar_dec3.blend, a few min the first time): the source atlas has
+     hundreds of tiny islands, plain decimation smears the face; the bake keeps the original face
   2. the cup becomes a glass candle holder with a lit candle (the hands stay clasped round it:
      the arms are welded to the torso and the cup, a forced T-pose would tear them)
   3. 20-bone rig, distance weights per region (legs / skirt / torso + arms / hair)
   4. the legs are straightened into a neutral standing rest pose (feet flat), which is
      applied as the rest pose, so every clip starts from a clean stance
-  5. ghost look, still fully solid: colder, paler, desaturated texture; dark eye sockets
+  5. ghost look, still fully solid: only the skin is turned pale white; face, hair, clothes and
+     shapes stay exactly as the original
   6. clips: Idle, Walk, LookBack ("follow me"), Turn (head jerk), Point (nods to a direction)
 Faces -Y in Blender (three.js +Z), 1.62 m tall, origin between the feet.
 
@@ -24,7 +27,7 @@ from mathutils import Vector, Matrix
 ROOT = "/Users/apple/Documents/CODING/The Hellroom"
 SRC = os.path.join(ROOT, "chill_girl.glb")
 WORK = os.path.join(ROOT, "blender", "work")
-DEC = os.path.join(WORK, "sekar_dec.blend")
+DEC = os.path.join(WORK, "sekar_dec3.blend")
 OUT = os.path.join(ROOT, "assets", "models", "ghost_sekar.glb")
 PREV = os.path.join(ROOT, "blender", "previews")
 NO_RENDER = "--no-render" in sys.argv
@@ -32,30 +35,157 @@ os.makedirs(WORK, exist_ok=True)
 os.makedirs(PREV, exist_ok=True)
 
 # ---------------------------------------------------------------- 1. decimated source (cached)
-if not os.path.exists(DEC):
-    print("[1] importing + decimating the source sculpt (one-time)")
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=SRC)
-    objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
-    for o in bpy.context.scene.objects:
-        o.select_set(o.type == 'MESH')
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
-    o = bpy.context.active_object
-    o.name = "Sekar"
-    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    for e in [x for x in bpy.data.objects if x.type != 'MESH']:
-        bpy.data.objects.remove(e)
-    bm = bmesh.new(); bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    bm.to_mesh(o.data); bm.free()
-    md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = 90000 / len(o.data.polygons); md.use_collapse_triangulate = True
+def face_region(o):
+    """face polygons (front half of the head, raw units): kept dense when decimating"""
+    me_ = o.data
+    hv = [v.co for v in me_.vertices if 1.02 < v.co.z < 1.10 and abs(v.co.x) < 0.06]
+    cy = sorted(c.y for c in hv)[len(hv) // 2]
+    return [p.index for p in me_.polygons
+            if 0.985 < p.center.z < 1.15 and abs(p.center.x) < 0.072 and p.center.y < cy]
+
+def decimate_split(o, ratio, factor):
+    """collapse-decimate the whole mesh to `ratio`, but the face (vertex group weight 1, inverted for
+    the modifier: low weight = kept) loses far fewer faces. (Edit-mode decimate crashes headless.)"""
+    vg = o.vertex_groups.get("face") or o.vertex_groups.new(name="face")
+    cy = FACE_CY[0]
+    vg.add([v.index for v in o.data.vertices], 0.0, 'REPLACE')
+    vg.add([v.index for v in o.data.vertices
+            if 0.985 < v.co.z < 1.15 and abs(v.co.x) < 0.072 and v.co.y < cy], 1.0, 'REPLACE')
+    md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = ratio; md.use_collapse_triangulate = True
+    md.vertex_group = "face"; md.invert_vertex_group = True; md.vertex_group_factor = factor
     bpy.ops.object.modifier_apply(modifier="dec")
+    vg = o.vertex_groups.get("face")
+    if vg: o.vertex_groups.remove(vg)
+    print("    face polys", len(face_region(o)), "of", len(o.data.polygons))
+
+FACE_CY = [0.0]
+def set_face_cy(o):
+    hv = [v.co for v in o.data.vertices if 1.02 < v.co.z < 1.10 and abs(v.co.x) < 0.06]
+    FACE_CY[0] = sorted(c.y for c in hv)[len(hv) // 2]
+    print("    head centre y", round(FACE_CY[0], 4))
+
+HILO = os.path.join(WORK, "sekar_hilo.blend")
+def in_face(c):
+    return 0.95 < c.z < 1.17 and abs(c.x) < 0.075 and c.y < FACE_CY[0] + 0.005
+
+if not os.path.exists(DEC):
+    if not os.path.exists(HILO):
+        print("[1] importing + decimating the source sculpt (one-time)")
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=SRC)
+        objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+        for o in bpy.context.scene.objects:
+            o.select_set(o.type == 'MESH')
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        o = bpy.context.active_object
+        bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        for e in [x for x in bpy.data.objects if x.type != 'MESH']:
+            bpy.data.objects.remove(e)
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bm.to_mesh(o.data); bm.free()
+        # keep the full sculpt as the bake source; decimate a copy (uniformly: the shape stays the original)
+        hi = o; hi.name = "SekarHi"
+        lo = hi.copy(); lo.data = hi.data.copy(); lo.name = "Sekar"; bpy.context.scene.collection.objects.link(lo)
+        md = lo.modifiers.new("dec", 'DECIMATE'); md.ratio = 56000 / len(lo.data.polygons); md.use_collapse_triangulate = True
+        bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); bpy.context.view_layer.objects.active = lo
+        bpy.ops.object.modifier_apply(modifier="dec")
+        bpy.ops.wm.save_as_mainfile(filepath=HILO)
+    bpy.ops.wm.open_mainfile(filepath=HILO)
+    hi = bpy.data.objects["SekarHi"]; lo = bpy.data.objects["Sekar"]
+    set_face_cy(lo)
+    # The source texture is a photogrammetry-style atlas of hundreds of tiny islands: decimating
+    # across their seams smears the face. So the low mesh gets fresh UVs (the body: smart project;
+    # the face: one clean front projection at 3x the texel density) and the original colours are
+    # baked onto them from the full sculpt -> the face is the original face.
+    me_ = lo.data
+    while me_.uv_layers:
+        me_.uv_layers.remove(me_.uv_layers[0])
+    me_.uv_layers.new(name="UVMap")
+    bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); bpy.context.view_layer.objects.active = lo
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE')
+    bm_ = bmesh.from_edit_mesh(me_)
+    from mathutils.bvhtree import BVHTree
+    bvh = BVHTree.FromBMesh(bm_)
+    face = []
+    for f in bm_.faces:
+        c = f.calc_center_median()
+        fs = in_face(c) and f.normal.y < -0.2
+        if fs:
+            # only the front-most surface takes the front projection (a lock of hair over the
+            # cheek and the cheek under it would share UVs)
+            hit = bvh.ray_cast(c + Vector((0, -0.0004, 0)), Vector((0, -1, 0)), 0.06)
+            fs = hit[0] is None
+        f.select_set(not fs)
+        if fs: face.append(f)
+    bmesh.update_edit_mesh(me_)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=0.0)
+    bm_ = bmesh.from_edit_mesh(me_); uvl_ = bm_.loops.layers.uv.active
+    # texel scale of the smart islands (uv area per world area)
+    def tri_area(pts):
+        return sum(((pts[0] - pts[i]).cross(pts[0] - pts[i + 1])).length / 2 for i in range(1, len(pts) - 1))
+    wa = ua = 0.0
+    for f in bm_.faces:
+        if f.select:
+            wa += f.calc_area()
+            ua += tri_area([l[uvl_].uv.to_3d() for l in f.loops])
+    k = math.sqrt(ua / max(wa, 1e-9)) * 6.0
+    print("    face polys", len(face), "uv/world", round(math.sqrt(ua / wa), 3))
+    for f in face:
+        for l in f.loops:
+            l[uvl_].uv = Vector(((l.vert.co.x + 0.08) * k, (l.vert.co.z - 0.94) * k))
+    # pack every island (UV-select all loops: pack_islands works on the UV selection)
+    bpy.context.scene.tool_settings.use_uv_select_sync = False
+    for f in bm_.faces:
+        f.select_set(True)
+        for l in f.loops:
+            l[uvl_].select = True; l[uvl_].select_edge = True
+    bmesh.update_edit_mesh(me_)
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
+    bm_ = bmesh.from_edit_mesh(me_); uvl_ = bm_.loops.layers.uv.active
+    fu = [l[uvl_].uv for f in face for l in f.loops]
+    print("    face island uv box", round(min(u.x for u in fu), 3), round(max(u.x for u in fu), 3), round(min(u.y for u in fu), 3), round(max(u.y for u in fu), 3))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # bake target
+    img = bpy.data.images.new("SekarBake", 2048, 2048, alpha=False)
+    bm_mat = bpy.data.materials.new("Bake"); bm_mat.use_nodes = True
+    tn = bm_mat.node_tree.nodes.new("ShaderNodeTexImage"); tn.image = img
+    bm_mat.node_tree.nodes.active = tn
+    me_.materials.clear(); me_.materials.append(bm_mat)
+    scn_ = bpy.context.scene
+    scn_.render.engine = 'CYCLES'; scn_.cycles.device = 'CPU'; scn_.cycles.samples = 4
+    scn_.render.bake.use_selected_to_active = True
+    scn_.render.bake.cage_extrusion = 0.006; scn_.render.bake.max_ray_distance = 0.03
+    scn_.render.bake.margin = 16
+    bpy.ops.object.select_all(action='DESELECT')
+    hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
+    print("    baking diffuse colour from the full sculpt ...")
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
     tex = os.path.join(WORK, "tex"); os.makedirs(tex, exist_ok=True)
-    for img in bpy.data.images:
-        if img.size[0]:
-            img.filepath_raw = os.path.join(tex, img.name.replace(' ', '_') + '.png'); img.file_format = 'PNG'; img.save()
+    # fill the empty texels between islands with the colour around them (push-pull), so mip maps
+    # never bleed black into small islands (the face read as a dark mask at a distance)
+    import numpy as np
+    W_ = img.size[0]
+    a_ = np.empty(W_ * W_ * 4, dtype=np.float32); img.pixels.foreach_get(a_); a_ = a_.reshape(W_, W_, 4)
+    rgb = a_[..., :3].copy(); m_ = (rgb.max(axis=2) > 0.004).astype(np.float32)
+    levels = [(rgb * m_[..., None], m_)]
+    while levels[-1][1].shape[0] > 1:
+        c_, w_ = levels[-1]; h = c_.shape[0] // 2
+        c2 = c_.reshape(h, 2, h, 2, 3).sum(axis=(1, 3)); w2 = w_.reshape(h, 2, h, 2).sum(axis=(1, 3))
+        levels.append((c2, w2))
+    fill = levels[-1][0] / np.maximum(levels[-1][1], 1e-6)[..., None]
+    for c_, w_ in reversed(levels[:-1]):
+        fill = np.repeat(np.repeat(fill, 2, axis=0), 2, axis=1)
+        avg = c_ / np.maximum(w_, 1e-6)[..., None]
+        fill = np.where((w_ > 0)[..., None], avg, fill)
+    a_[..., :3] = np.where(m_[..., None] > 0, rgb, fill); a_[..., 3] = 1
+    img.pixels.foreach_set(a_.ravel()); img.update()
+    img.name = "Image_0"
+    img.filepath_raw = os.path.join(tex, "Image_0_baked.png"); img.file_format = 'PNG'; img.save()
+    bpy.data.objects.remove(hi)
+    img.use_fake_user = True
     bpy.ops.wm.save_as_mainfile(filepath=DEC)
 
 bpy.ops.wm.open_mainfile(filepath=DEC)
@@ -66,8 +196,7 @@ bpy.context.view_layer.objects.active = o
 o.select_set(True)
 
 # game budget: halve again (~44k triangles)
-md = o.modifiers.new("dec2", 'DECIMATE'); md.ratio = 0.49; md.use_collapse_triangulate = True
-bpy.ops.object.modifier_apply(modifier="dec2")
+# (decimated to the game budget in stage 1, together with the bake)
 print("    triangles:", len(me.polygons))
 
 # All measurements below are in the source's units (1.1805 tall); everything is scaled at the end of
@@ -101,7 +230,9 @@ def new_mat(name, color, emit=None, rough=0.7, img=None):
     nt.links.new(b.outputs["BSDF"], out.inputs["Surface"])
     return m
 
-# ghost grade on the base colour: colder, paler, 55% desaturated, slight blue-grey cast. Solid, no alpha.
+# ghost grade: ONLY the skin turns pale white (hair, eyes, lips' shape, clothes, shoes keep the
+# original colours). Skin = the peach/pink texels: warm hue, lightish, moderate saturation; the
+# brown hair is darker and more saturated, the clothes are grey/black/white (no saturation).
 W0, H0 = base_img.size
 if W0 > 2048:
     base_img.scale(2048, 2048)
@@ -109,9 +240,18 @@ import numpy as np
 px = np.empty(base_img.size[0] * base_img.size[1] * 4, dtype=np.float32)
 base_img.pixels.foreach_get(px)
 px = px.reshape(-1, 4)
-lum = px[:, 0] * 0.299 + px[:, 1] * 0.587 + px[:, 2] * 0.114
-for c, tint in enumerate((0.86, 0.93, 1.02)):
-    px[:, c] = np.clip((px[:, c] * 0.45 + lum * 0.55) * tint * 0.97 + 0.02, 0, 1)
+r, g, b = px[:, 0], px[:, 1], px[:, 2]
+mx = np.maximum(np.maximum(r, g), b); mn = np.minimum(np.minimum(r, g), b)
+sat = (mx - mn) / np.maximum(mx, 1e-4)
+warm = (r >= g) & (g >= b * 0.92)
+hue_ok = np.clip(((g - b) / np.maximum(r - b, 1e-4)), 0, 1)     # 0 = pink/red .. 1 = yellow
+ramp = lambda x, a_, b_: np.clip((x - a_) / (b_ - a_), 0, 1)
+skin = warm * ramp(mx, 0.42, 0.62) * ramp(sat, 0.10, 0.18) * (1 - ramp(sat, 0.52, 0.66)) * (1 - ramp(hue_ok, 0.62, 0.8))
+lum = r * 0.299 + g * 0.587 + b * 0.114
+for c, tint in enumerate((0.95, 0.965, 1.0)):
+    pale = np.clip((0.26 + lum * 0.86) * tint, 0, 1)                 # keeps the painted shading / contrast
+    px[:, c] = px[:, c] * (1 - skin) + pale * skin
+print("    skin texels:", round(float((skin > 0.5).mean()) * 100, 1), "%")
 base_img.pixels.foreach_set(px.ravel())
 base_img.update()
 base_img.pack()
@@ -426,21 +566,39 @@ mod = o.modifiers.new("Armature", 'ARMATURE'); mod.object = arm
 mz = min(v.co.z for v in me.vertices)
 print("    min z after rest:", round(mz, 4))
 
-# vertex colours: sunken dark eye sockets and two dark streaks under the eyes (still solid, nothing see-through)
-col = me.color_attributes.new("Col", 'BYTE_COLOR', 'POINT')
-EYES = [Vector((-0.040, 0, 1.066)), Vector((0.031, 0, 1.066))]
-for v in me.vertices:
-    p = v.co / S; k = 1.0
-    if p.y < -0.03 and p.z > 1.0:
-        for e in EYES:
-            dx, dz = p.x - e.x, p.z - e.z
-            r = math.hypot(dx, dz * 1.4)
-            if r < 0.019:
-                k = min(k, 0.32 + 0.68 * (r / 0.019) ** 1.5)
-            if abs(dx) < 0.0033 and -0.033 < dz < -0.006:
-                k = min(k, 0.62 + 0.38 * abs(dx) / 0.0033)
-    col.data[v.index].color = (k, k, k * 1.02 if k < 1 else 1.0, 1.0)
-me.color_attributes.active_color = col
+# soft face shading like the original: the sculpt's eye sockets and nose read as dark holes under a
+# top light at game density, so the front of the face gets smoothed custom normals (shape untouched)
+from mathutils import kdtree
+hi_ = o.vertex_groups["Head"].index
+headv = [v for v in me.vertices if any(g.group == hi_ and g.weight > 0.6 for g in v.groups)]
+cyh = sorted(v.co.y for v in headv)[len(headv) // 2]
+kd = kdtree.KDTree(len(headv))
+for i, v in enumerate(headv):
+    kd.insert(v.co, i)
+kd.balance()
+R = 0.03 * S
+new_n = {}
+for v in headv:
+    if v.co.y > cyh or v.normal.y > -0.15 or abs(v.co.x) > 0.08 * S:
+        continue
+    acc = Vector()
+    for co, j, d in kd.find_range(v.co, R):
+        w = 1 - d / R
+        n_ = headv[j].normal
+        if n_.y < 0.2:
+            acc += n_ * w
+    if acc.length > 1e-6:
+        sm = acc.normalized()
+        # ease out toward the edge of the face so there is no shading step
+        edge = min(1.0, max(0.0, (0.08 * S - abs(v.co.x)) / (0.025 * S))) * min(1.0, (-v.normal.y - 0.15) / 0.25)
+        new_n[v.index] = (v.normal.lerp(sm, edge)).normalized()
+print("    smoothed face normals:", len(new_n))
+me.use_auto_smooth = True; me.auto_smooth_angle = math.pi
+me.calc_normals_split()
+ln = []
+for l in me.loops:
+    ln.append(new_n.get(l.vertex_index, me.vertices[l.vertex_index].normal))
+me.normals_split_custom_set(ln)
 
 # ---------------------------------------------------------------- 5. animation
 bpy.context.view_layer.objects.active = arm
@@ -493,14 +651,14 @@ def action(name, n, fn, step=2):
 TAU = 2 * math.pi
 
 def stand(u, sway=1.0):
-    """the ghost's still stance: a slow sway that is a little too slow, head bowed"""
+    """the ghost's still stance: a slow sway that is a little too slow, head raised a little (the sculpt looks down at the cup)"""
     s = math.sin(u * TAU)
     loc("Pelvis", 0.008 * s * sway, 0, -0.004 + 0.003 * math.sin(u * TAU * 2))
     rot("Pelvis", 0, 0, 0.02 * s * sway)
     rot("Spine", 0.03, 0, -0.01 * s)
     rot("Chest", 0.02 + 0.012 * math.sin(u * TAU * 2), 0, -0.012 * s)
-    rot("Neck", 0.10, 0, 0)
-    rot("Head", 0.08 + 0.02 * math.sin(u * TAU + 1), 0.05 * s, 0)
+    rot("Neck", -0.04, 0, 0)
+    rot("Head", -0.04 + 0.02 * math.sin(u * TAU + 1), 0.05 * s, 0)
     rot("HairBack", -0.03 * s, 0.02 * s, 0)
     for side, sg in (("L", 1), ("R", -1)):
         rot(f"Thigh_{side}", 0, -0.02 * s * sg, 0)
@@ -519,8 +677,8 @@ def pose_walk(u):
     rot("Pelvis", 0, 0.03 * s, 0.05 * s)
     rot("Spine", 0.05, -0.02 * s, -0.04 * s)
     rot("Chest", 0.03, -0.015 * s, -0.03 * s)
-    rot("Neck", 0.12, 0, 0.02 * s)
-    rot("Head", 0.08, 0, 0.03 * s)
+    rot("Neck", -0.02, 0, 0.02 * s)
+    rot("Head", -0.04, 0, 0.03 * s)
     rot("HairBack", 0.04 + 0.04 * math.cos(2 * ph), 0.03 * s, 0)
     for side, sg in (("L", 1), ("R", -1)):
         ls = sg * s; lc = sg * c
@@ -541,8 +699,8 @@ def pose_lookback(u):
     rot("Pelvis", 0, 0, -0.05 * e)
     rot("Spine", 0.03, 0, -0.04 * e)
     rot("Chest", 0.02, 0, -0.07 * e)
-    rot("Neck", 0.06 * (1 - e) + 0.02, 0, -0.26 * e)
-    rot("Head", 0.04 * (1 - e) - 0.02 * e, 0.06 * e, -0.34 * e)
+    rot("Neck", 0.06 * (1 - e) - 0.12, 0, -0.26 * e)
+    rot("Head", 0.04 * (1 - e) - 0.02 * e - 0.12, 0.06 * e, -0.34 * e)
     flick(u)
 
 def pose_turn(u):
@@ -556,8 +714,8 @@ def pose_turn(u):
         e = 1.0 + 0.04 * math.sin((u - 0.36) * 60)
     else:
         e = 1.0 - (u - 0.8) / 0.2
-    rot("Neck", 0.10 - 0.16 * e, 0, 0)
-    rot("Head", 0.08 - 0.30 * e, 0.32 * e, 0)
+    rot("Neck", -0.04 - 0.16 * e, 0, 0)
+    rot("Head", -0.04 - 0.30 * e, 0.32 * e, 0)
     flick(u, 1 + e)
 
 def pose_point(u):
@@ -569,8 +727,8 @@ def pose_point(u):
     rot("Pelvis", 0, 0, 0.05 * e)
     rot("Spine", 0.03, 0, 0.03 * e)
     rot("Chest", 0.04 + 0.03 * nod, 0, 0.06 * e)
-    rot("Neck", 0.06 + 0.10 * nod, 0, 0.22 * e)
-    rot("Head", 0.02 + 0.16 * nod, -0.05 * e, 0.30 * e)
+    rot("Neck", -0.08 + 0.10 * nod, 0, 0.22 * e)
+    rot("Head", -0.10 + 0.16 * nod, -0.05 * e, 0.30 * e)
     flick(u)
 
 scn.render.fps = 30
@@ -609,7 +767,7 @@ bpy.ops.export_scene.gltf(
     filepath=OUT, export_format='GLB', export_yup=True, use_selection=True,
     export_normals=True, export_skins=True, export_animations=True, export_nla_strips=True,
     export_bake_animation=True, export_image_format='JPEG', export_jpeg_quality=86,
-    export_colors=True, export_tangents=False, export_texcoords=True,
+    export_colors=False, export_tangents=False, export_texcoords=True,
 )
 print("    exported", OUT, round(os.path.getsize(OUT) / 1048576, 2), "MB")
 
@@ -628,7 +786,7 @@ if not NO_RENDER:
         ob = bpy.data.objects.new(n, L); ob.location = loc_; scn.collection.objects.link(ob)
         ob.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc_)).to_track_quat('-Z', 'Y').to_euler()
         return ob
-    light("key", 'AREA', (1.4, -2.2, 2.4), 260, (0.85, 0.9, 1.0), 1.5)
+    light("key", 'AREA', (1.4, -2.2, 2.4), 170, (0.85, 0.9, 1.0), 1.5)
     light("rim", 'AREA', (-1.6, 1.8, 2.0), 180, (0.55, 0.65, 1.0), 1.0)
     light("candle", 'POINT', (0.0, -0.3, 1.25), 6, (1.0, 0.6, 0.25))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scn.collection.objects.link(cam); scn.camera = cam

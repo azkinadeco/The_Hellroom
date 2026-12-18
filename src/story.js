@@ -242,5 +242,6 @@ export const SEKAR = {
     key: ['SEKAR: "Pintu yang terkunci itu… kuncinya di {place}."', 'SEKAR: "Kuncinya. {place}. Jangan lari."'],
     fusebox: ['SEKAR: "Kotak panelnya di {place}. Pasang semuanya di sana."', 'SEKAR: "Panel. {place}. Lampunya harus nyala."'],
     exit: ['SEKAR: "Pintu darurat. {place}. Cepat."', 'SEKAR: "Keluar lewat {place}. Jangan nengok."'],
+    task: ['SEKAR: "{task}… yang berikutnya di {place}."', 'SEKAR: "Jangan lupa {task}. Ada di {place}."'],
   },
 };

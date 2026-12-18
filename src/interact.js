@@ -56,6 +56,7 @@ export class Interactor {
     if (fb) out.push({ kind: 'fusebox', x: fb.x + Math.sin(fb.rot) * 0.1, y: 1.4, z: fb.z + Math.cos(fb.rot) * 0.1, r: 0.5 });
     const ex = g.gen.exit;
     if (ex) out.push({ kind: 'exit', x: ex.x, y: 1.2, z: ex.z, r: 1.0 });
+    if (g.task) out.push(...g.task.candidates());
     return out;
   }
 
@@ -102,7 +103,8 @@ export class Interactor {
         if (need <= 0) return 'Listrik menyala';
         return inv.fuses > 0 ? `Pasang sekring (${g.fusesInstalled}/${g.def.fuses})` : `Kotak sekring kosong (${g.fusesInstalled}/${g.def.fuses})`;
       }
-      case 'exit': return g.powered ? 'KELUAR' : 'Pintu keluar — tidak ada listrik';
+      case 'exit': return !g.powered ? 'Pintu keluar — tidak ada listrik' : g.task && !g.task.complete ? `Pintu keluar — ${g.task.def.name} belum selesai` : 'KELUAR';
+      case 'task': return g.task.label(t.ref);
       case 'slide': return `Meluncur ▾ Lantai ${t.ref.to + 1}`;
       case 'lift': { const k = g.liftTarget(t.ref); return k === null ? 'Lift tidak bergerak' : `Lift ▸ Lantai ${k + 1}`; }
     }
@@ -133,6 +135,7 @@ export class Interactor {
       case 'item': g.pickup(t.ref); break;
       case 'fusebox': g.useFusebox(); break;
       case 'exit': g.tryExit(); break;
+      case 'task': g.task.start(t.ref); break;
       case 'lift': g.rideLift(t.ref); break;
       case 'slide': g.rideSlide(t.ref); break;
     }

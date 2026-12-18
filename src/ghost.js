@@ -109,7 +109,7 @@ export class SekarGhost {
 
   hintText(o) {
     const lines = SEKAR.hint[o.type] || SEKAR.hint.fuse;
-    return lines[this.shown % lines.length].replace('{place}', this.place(o));
+    return lines[this.shown % lines.length].replace('{place}', this.place(o)).replace('{task}', o.task || '');
   }
 
   update(dt) {

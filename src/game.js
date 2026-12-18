@@ -23,6 +23,7 @@ import { addGlass } from './level/glass.js';
 import { NOTES, TAPES, PA_LINES, PA_THEME, FILM_NEED, BEATS } from './story.js';
 import { Finale } from './finale.js';
 import { ChapterRules } from './rules.js';
+import { ChapterTask } from './tasks.js';
 import { clamp, damp, angleDiff } from './util/rng.js';
 
 // residents throw shadows in the flashlight beam
@@ -348,6 +349,7 @@ export class Game {
     }
     this.audio.setAmbience(true);
     if (this.rules) this.rules.dispose();
+    this.task = new ChapterTask(this);      // v2.18: the chapter's own task (src/tasks.js)
     this.rules = new ChapterRules(this);
     // warm up shaders now instead of stuttering during play
     this.renderer.compile(this.scene, this.camera);
@@ -355,6 +357,7 @@ export class Game {
 
   unload() {
     if (this.rules) { this.rules.dispose(); this.rules = null; }
+    this.task = null;
     if (this.automap) this.automap.setOpen(false);
     for (const e of this.entities) e.remove();
     this.entities = [];
@@ -1125,6 +1128,7 @@ export class Game {
       read: this.floors.map((f) => f.built.items.slice(0, f.gen.items.length).map((it, i) => (it.read ? i : -1)).filter((i) => i >= 0)),
       unlocked: this.floors.map((f) => f.built.doors.filter((d) => d.wasLocked && !d.locked).map((d) => d.key)),
       map: this.automap.dump(),
+      tasks: this.task ? this.task.dump() : [],
     };
   }
   // call right after loadLevel() of the same level
@@ -1144,6 +1148,7 @@ export class Game {
     this.time = cp.time;
     this.stats = { ...cp.stats, retries: (this.retries = (this.retries || 0) + 1) };
     this.automap.load(cp.map);
+    if (this.task) this.task.load(cp.tasks);
     this.checkpoint = cp;
     // the resident starts somewhere else, never next to the panel
     const kinds = this.entities.map((e) => e.kind);
@@ -1155,6 +1160,12 @@ export class Game {
 
   tryExit() {
     if (!this.powered) { this.audio.doorLocked(this.gen.exit); this.hud.toast('Tidak ada listrik. Pasang semua sekring di kotak panel.'); if (this.voice) this.voice.play('exit_locked', { cooldown: 18 }); return; }
+    if (this.task && !this.task.complete) {
+      const T = this.task.def;
+      this.audio.doorLocked(this.gen.exit);
+      this.hud.toast(`Pintunya tidak mau terbuka. ${T.icon} ${T.name} belum selesai (${this.task.done}/${this.task.stations.length}).`, 3.5);
+      return;
+    }
     if (this.busy || this.exitOpening) return;
     // the last stretch: the emergency door takes a few seconds to unbolt, its alarm wakes the whole floor
     const need = this.def.training ? 0 : ({ mudah: 2, normal: 3, sulit: 3.5, mimpi: 4 })[this.diffKey] ?? 3;
@@ -1318,6 +1329,7 @@ export class Game {
       if (this.radioOn && k > 0.6 && this.radioNoiseT <= 0 && !this.player.hidden) { this.radioNoiseT = 1.5; this.emitNoise(this.player.pos.x, this.player.pos.z, 3 + k * 2.5, 'radio'); }
     }
     this.updateInstall(dt);
+    if (this.task) this.task.update(dt);
     this.updateExitOpening(dt);
     this.myNoise = Math.max(0, (this.myNoise || 0) - dt * 22);   // the noise meter falls back after each sound
     // wounded after tearing free: slower and shorter of breath for a while
@@ -2144,12 +2156,20 @@ export class Game {
       return best || { navX: tx, navY: ty, navZ: tz };
     };
 
+    // v2.18 the chapter task: after the fuses are in hand (or the power is on) it comes before the panel / exit
+    const tn = this.task && this.task.next();
+    const taskObj = () => {
+      const T = this.task.def;
+      return { type: 'task', icon: `${T.icon} TUGAS`, label: `${T.name}: ${T.verb} (${this.task.done}/${this.task.stations.length})`, task: T.name, floorK: tn.k, x: tn.x, z: tn.z, roomName: tn.sign ? `Ruang: ${tn.sign}` : `Lantai ${tn.k + 1}`, ...navForFloor(tn.k, tn.x, tn.z, tn.y + 0.3) };
+    };
+    if (tn && this.powered) return taskObj();
     if (this.powered && this.exitFloor && this.exitFloor.gen.exit) {
       const ex = this.exitFloor.gen.exit;
       return { type: 'exit', icon: '✚ KELUAR', label: 'Menuju Pintu Darurat', floorK: this.exitFloor.k, x: ex.x, z: ex.z, roomName: 'Pintu Darurat', ...navForFloor(this.exitFloor.k, ex.x, ex.z, 1.6) };
     }
     const items = this.floors.flatMap((f) => (f.built && f.built.items ? f.built.items.slice(0, f.gen.items.length).map((it) => ({ it, f })) : []));
     const haveFuses = p.inventory.fuses + this.fusesInstalled;
+    if (tn && haveFuses >= (this.def.fuses || 0)) return taskObj();
     if ((haveFuses >= (this.def.fuses || 0) || (p.inventory.fuses > 0 && !items.some((q) => q.it.type === 'fuse' && !q.it.taken))) && this.fuseFloor && this.fuseFloor.gen.fusebox) {
       const fb = this.fuseFloor.gen.fusebox;
       return { type: 'fusebox', icon: '⚡ PANEL', label: `Pasang Sekring di Kotak Panel (${p.inventory.fuses})`, floorK: this.fuseFloor.k, x: fb.x, z: fb.z, roomName: roomNameOf(this.fuseFloor, fb.x, fb.z) || 'Kotak Panel', ...navForFloor(this.fuseFloor.k, fb.x, fb.z, 1.5) };
@@ -2186,6 +2206,7 @@ export class Game {
       lines.push(`□ Kumpulkan sekring (${p.inventory.fuses + this.fusesInstalled}/${this.def.fuses})`);
       lines.push(`□ Pasang di kotak panel (${this.fusesInstalled}/${this.def.fuses})`);
     } else lines.push('■ Listrik menyala');
+    if (this.task && this.task.def) { const T = this.task.def; lines.push(`${this.task.complete ? '■' : '□'} ${T.icon} ${T.name} (${this.task.done}/${this.task.stations.length})`); }
     lines.push(this.powered ? '□ Keluar lewat pintu darurat' : '□ Pintu darurat (terkunci)');
     const next = !this.diff.noAssist && this.settings.assist !== false ? this.getNextObjective() : null;
     if (next) lines.push(`▸ Petunjuk: ${next.label} (Lantai ${next.floorK + 1}${next.roomName ? ' · ' + next.roomName : ''})`);

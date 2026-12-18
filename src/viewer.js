@@ -33,6 +33,8 @@ export class ModelViewer {
     this.scene.add(new THREE.HemisphereLight(0xd8dccf, 0x1a1512, 0.9));
     const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(2, 4, 3); this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x8fa6ff, 1.2); rim.position.set(-3, 2, -3); this.scene.add(rim);
+    // soft fill from the camera, used for characters whose face would sit in shadow (Sekar)
+    this.fill = new THREE.DirectionalLight(0xfff4ea, 0); this.scene.add(this.fill);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 40), new THREE.MeshStandardMaterial({ color: 0x2a2b28, roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2; this.scene.add(floor);
   }
@@ -50,6 +52,7 @@ export class ModelViewer {
     this.scene.add(this.obj);
     this.mixer = new THREE.AnimationMixer(this.obj);
     this.clips = this.assets.animations[key] || [];
+    this.fill.intensity = skinned ? 1.7 : 0;
     if (skinned) {
       // a skinned mesh's box is not reliable before its first pose: frame a standing figure
       this.target = new THREE.Vector3(0, 0.9, 0);
@@ -90,6 +93,7 @@ export class ModelViewer {
         const c = Math.cos(this.pitch);
         this.camera.position.set(Math.sin(this.yaw) * c * this.dist, this.target.y + Math.sin(this.pitch) * this.dist, Math.cos(this.yaw) * c * this.dist);
         this.camera.lookAt(this.target);
+        this.fill.position.copy(this.camera.position).add(new THREE.Vector3(0, 0.6, 0));
       }
       this.renderer.render(this.scene, this.camera);
       requestAnimationFrame(loop);
