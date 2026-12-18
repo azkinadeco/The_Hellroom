@@ -57,6 +57,7 @@ export class Interactor {
     const ex = g.gen.exit;
     if (ex) out.push({ kind: 'exit', x: ex.x, y: 1.2, z: ex.z, r: 1.0 });
     if (g.task) out.push(...g.task.candidates());
+    if (g.rules && g.rules.freya) out.push(...g.rules.freya.candidates());
     return out;
   }
 
@@ -105,6 +106,7 @@ export class Interactor {
       }
       case 'exit': return !g.powered ? 'Pintu keluar — tidak ada listrik' : g.task && !g.task.complete ? `Pintu keluar — ${g.task.def.name} belum selesai` : 'KELUAR';
       case 'task': return g.task.label(t.ref);
+      case 'npc': return 'Bicara dengan Bu Freya';
       case 'slide': return `Meluncur ▾ Lantai ${t.ref.to + 1}`;
       case 'lift': { const k = g.liftTarget(t.ref); return k === null ? 'Lift tidak bergerak' : `Lift ▸ Lantai ${k + 1}`; }
     }
@@ -136,6 +138,7 @@ export class Interactor {
       case 'fusebox': g.useFusebox(); break;
       case 'exit': g.tryExit(); break;
       case 'task': g.task.start(t.ref); break;
+      case 'npc': t.ref.talk(); break;
       case 'lift': g.rideLift(t.ref); break;
       case 'slide': g.rideSlide(t.ref); break;
     }

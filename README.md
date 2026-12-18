@@ -308,6 +308,7 @@ src/level/*.js                mal, kolam, arsitektur, tempat sembunyi, variasi p
 src/render/                   baked lighting, shader VHS, dressing, decal cerita
 src/ai/                       otak penghuni + pathfinding
 src/rules.js, ghost.js        aturan tiap bab, Maya, Sekar (hantu siswi pembawa lilin yang menunjukkan lokasi)
+src/freya.js                  Bu Freya, guru kesenian 3-C yang masih hidup: bercerita + memberi bantuan sekali per bab
 src/tasks.js                  tugas khusus tiap bab (absen, rekaman, lilin, pengumuman, katup, foto kelas): wajib sebelum pintu darurat
 src/player.js, world.js       gerak, kolisi
 src/interact.js, hud.js, input.js (keyboard, sentuh, gamepad), audio.js, story.js
@@ -323,4 +324,7 @@ assets/                       hasil ekspor Blender
   kaki diluruskan (kaki kanan dicerminkan dari kaki kiri), sol sepatu dibangun ulang, warna asli di-bake ulang dari
   model penuh (muka tetap muka asli) dan hanya kulitnya dibuat putih pucat,
   di-rig dan dianimasikan di Blender (`blender/build_sekar.py`). File sumber `chill_girl.glb` tidak ikut di repo.
+- **Bu Freya** (`assets/models/npc_freya.glb`): tubuh dasar dari file karakter `Freya.blend` milik pengembang (tidak ikut di repo).
+  Seragam guru (kemeja khaki, celana kain, sepatu) dibentuk dari tubuh itu di Blender, plus animasi Idle/Walk/Talk/Beckon/Scared
+  (`blender/build_freya.py`).
 

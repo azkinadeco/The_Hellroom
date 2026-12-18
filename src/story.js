@@ -22,7 +22,7 @@ export const NOTES = {
     { title: 'Memo Direksi — Bangsal Taman', body: 'Bangsal Taman di lantai dasar DITUTUP.\n\nKami tidak menanam pohon-pohon itu. Mereka tumbuh dari ranjang pasien dalam satu malam dan atapnya sekarang menunjukkan langit.\n\nJangan berpaling di antara pepohonan. Di sana ia bisa berdiri di balik batang mana saja.' },
   ],
   4: [
-    { title: 'Denah Mal (Robek)', body: 'LG — SOGO, Lotte Mart, Grand Atrium, Lobi Selatan (PINTU KELUAR).\nGF — Matahari, Uniqlo, H&M, Zara, Miniso.\nUG — Cinema XXI, Gramedia, Timezone, Food Court.\n\nEskalator di Fashion Atrium dan East Atrium naik bersilangan. Lift di Grand Atrium berhenti di semua lantai.\n\nDi lantai GF ada deretan toko yang sama, berulang-ulang. Aku sudah menghitungnya tiga kali dan jumlahnya tidak pernah sama. Dan jangan naik eskalator di dalam Matahari. Di atasnya tidak ada lantai.' },
+    { title: 'Denah Mal (Robek)', body: 'LG — Senja, Lestari Mart, Grand Atrium, Lobi Selatan (PINTU KELUAR).\nGF — Cahaya, Unika, R&W, Nara, Miniko.\nUG — Bioskop XIII, Pustaka Ria, Zona Waktu, Food Court.\n\nEskalator di Fashion Atrium dan East Atrium naik bersilangan. Lift di Grand Atrium berhenti di semua lantai.\n\nDi lantai GF ada deretan toko yang sama, berulang-ulang. Aku sudah menghitungnya tiga kali dan jumlahnya tidak pernah sama. Dan jangan naik eskalator di dalam Cahaya. Di atasnya tidak ada lantai.' },
     { title: 'Coretan di Rolling Door', body: 'SOROTKAN SENTERMU KE MATANYA\n\ndia mundur\ndia selalu mundur\ntapi baterainya tidak pernah cukup\n\nJANGAN KELUAR DARI CAHAYA LAMPU' },
     { title: 'Pengumuman Pengelola Gedung', body: 'Kepada pengunjung yang terhormat:\nMal akan ditutup sebentar lagi. Lampu akan dipadamkan secara bergilir.\n\n(Ditambahkan dengan pulpen:) Kalau semua lampu padam, Bayang bisa pergi ke mana saja.' },
   ],
@@ -181,6 +181,7 @@ export const FINALE = {
     shade: 'Pak Harjo · penjaga sekolah', centipede: 'Tim renang 3-C', echo: 'Teman sekelas 3-C',
     maya: 'Maya Anjani · subjek 7, Proyek Absen',
     sekar: 'Sekar · 3-C, absen 27, yang membawa lilin',
+    freya: 'Bu Freya · guru kesenian 3-C, yang memegang kamera',
   },
 };
 // kept for older references (archive hint)
@@ -243,5 +244,69 @@ export const SEKAR = {
     fusebox: ['SEKAR: "Kotak panelnya di {place}. Pasang semuanya di sana."', 'SEKAR: "Panel. {place}. Lampunya harus nyala."'],
     exit: ['SEKAR: "Pintu darurat. {place}. Cepat."', 'SEKAR: "Keluar lewat {place}. Jangan nengok."'],
     task: ['SEKAR: "{task}… yang berikutnya di {place}."', 'SEKAR: "Jangan lupa {task}. Ada di {place}."'],
+  },
+};
+
+// v2.19 Bu Freya (src/freya.js): the 3-C art teacher, alive and hiding. Once per chapter she tells
+// Laura what happened here, from someone who was there, and gives her what she has.
+export const FREYA = {
+  name: 'Bu Freya',
+  title: 'Bu Freya — guru kesenian 3-C',
+  gallery: 'Bu Freya, guru kesenian kelas 3-C. Ia yang memegang handycam sekolah untuk dokumentasi kelas, kamera yang sekarang ada di tanganmu. Ia masih hidup dan bersembunyi di gedung ini. Sekali di setiap bab ia memanggilmu, menceritakan apa yang terjadi di tempat itu, dan memberimu apa yang ia punya. Ia manusia biasa: kalau penghuni mendekat, ia lari.',
+  call: {
+    1: 'BU FREYA: "Psst… Laura? Sini, cepat. Jangan lari."',
+    2: 'BU FREYA: "Laura! Sini, pelan-pelan."',
+    3: 'BU FREYA: "Laura, matikan dulu senternya… sini."',
+    4: 'BU FREYA: "Laura! Ke sini, sebelum lampunya padam lagi."',
+    5: 'BU FREYA: "Psst. Laura. Jangan dekat-dekat air."',
+    6: 'BU FREYA: "Laura… kamu sampai juga."',
+  },
+  scared: 'BU FREYA: "Dia datang. Lari!"',
+  bye: {
+    1: 'BU FREYA: "Saya sembunyi dulu. Kita ketemu lagi di balik pintu berikutnya."',
+    2: 'BU FREYA: "Jangan bersuara waktu namamu dipanggil."',
+    3: 'BU FREYA: "Kalau kameramu berkedip, jangan lihat ke dia."',
+    4: 'BU FREYA: "Senter mati waktu gelap. Ingat itu."',
+    5: 'BU FREYA: "Keluar dari air sebelum peluitnya habis."',
+  },
+  talk: {
+    1: { gift: 'battery', lines: [
+      '"Kamu kakaknya Jojo, kan? Laura. Saya Bu Freya, guru kesenian 3-C."',
+      '"Handycam itu punya sekolah. Saya yang pakai buat dokumentasi kelas. Saya jatuhkan waktu lari, malam itu. Ternyata kamu yang menemukannya."',
+      '"Gedung ini tidak seperti kelihatannya. Setiap pintu darurat membawamu ke tempat lain. Jojo lewat sini duluan, saya lihat dia. Dia masih memanggil-manggil kamu."',
+    ] },
+    2: { gift: 'eraser', lines: [
+      '"Kamu harus tahu namanya: Proyek Absen. Anak-anak yang dianggap tidak hadir dipindahkan ke tempat ini. Supaya angka kehadiran sekolah selalu sempurna."',
+      '"Bu Ratna wali kelasnya. Dia ikut tanda tangan. Sekarang dia mengabsen dari langit-langit dan tidak bisa berhenti."',
+      '"Saya… saya cuma disuruh memotret. Itu yang selalu saya bilang ke diri sendiri."',
+    ] },
+    3: { gift: 'wedge', lines: [
+      '"Rina takut gelap sejak kecil. Di bangsal ini lampunya tidak pernah dimatikan, supaya mereka tidak bisa tidur dan tidak bisa kabur."',
+      '"Sekarang dia cuma bergerak waktu tidak ada yang melihat. Kameramu kadang berkedip. Di detik itu dia bebas."',
+      '"Sekar ikut menolongmu, ya? Anak itu dari dulu selalu bawa lilin waktu mati lampu. Dia yang paling berani di kelas."',
+    ] },
+    4: { gift: 'battery', lines: [
+      '"Pak Harjo penjaga sekolah. Tiap malam dia yang menyalakan semua lampu, dan dia yang membukakan gerbang waktu mobil-mobil itu datang menjemput anak-anak."',
+      '"Dia tidak tahu ke mana mereka dibawa. Waktu tahu, sudah terlambat. Sekarang dia benci cahaya, karena cahaya yang dia nyalakan menunjukkan jalannya."',
+      '"Kalau listriknya padam, matikan sentermu. Dia mencari cahaya, bukan kamu."',
+    ] },
+    5: { gift: 'alarm', lines: [
+      '"Tim renang 3-C. Juara dua tahun berturut-turut. Pelatihnya bilang mereka yang terbaik, dan yang terbaik dipindahkan duluan."',
+      '"Peluit itu dulu tanda istirahat. Sekarang tanda siapa yang masih di air."',
+      '"Laura, jam weker ini. Taruh, lalu menjauh. Biar mereka mengejar suaranya, bukan kamu."',
+    ] },
+    6: { gift: 'full', lines: [
+      '"Foto kelas itu. Saya yang memotretnya. Hari terakhir mereka di sekolah, sebelum bus datang."',
+      '"Saya yang menghitung mereka naik ke bus. Tiga puluh satu. Saya tidak pernah menghitung yang pulang. Tidak ada yang pulang."',
+      '"Kelas 3-C ada di balik pintu terakhir. Bawa Jojo pulang. Bawa mereka semua kalau bisa. Dan bilang ke Jojo… Bu Freya minta maaf."',
+      '"Saya tunggu di sini. Harus ada yang menunggu mereka di depan. Kali ini saya yang menghitung yang pulang."',
+    ] },
+  },
+  gifts: {
+    battery: '(Bu Freya memberimu baterai kamera: +50%)',
+    full: '(Bu Freya mengganti baterai kameramu dengan yang baru: 100%)',
+    eraser: '(Bu Freya memberimu dua penghapus papan.)',
+    wedge: '(Bu Freya memberimu satu ganjal pintu.)',
+    alarm: '(Bu Freya memberimu jam weker.)',
   },
 };

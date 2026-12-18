@@ -8,7 +8,7 @@ import { LEVELS, DIFFICULTY, endlessDef, DEV_ROOMS, RESIDENTS, ENDLESS_MODS, VER
 import { ENTITY_INFO } from './ai/creatures.js';
 import { ModelViewer } from './viewer.js';
 import { BADGES, awardBadges, gradeRun, parOf } from './badges.js';
-import { INTRO, ENDING, NOTES, TAPES, FILMS, FILM_NEED, TIPS, TRUE_FILMS, FINALE, BRIDGE, SEKAR } from './story.js';
+import { INTRO, ENDING, NOTES, TAPES, FILMS, FILM_NEED, TIPS, TRUE_FILMS, FINALE, BRIDGE, SEKAR, FREYA } from './story.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'hellroom.save.v2';
@@ -552,13 +552,13 @@ function buildRooms() {
   const showModel = (k) => {
     for (const b of pick.children) b.classList.toggle('on', b.dataset.k === k);
     // not met yet: a blank card with a question mark, no model, no name, no clues
-    const known = k === 'ghost_sekar' || save.met.includes(k);
+    const known = k === 'ghost_sekar' || k === 'npc_freya' || save.met.includes(k);
     $('viewer-canvas').classList.toggle('hidden', !known); $('viewer-unknown').classList.toggle('hidden', known);
     if (!known) { $('viewer-clips').innerHTML = ''; $('viewer-desc').textContent = 'Belum pernah ditemui. Temui penghuni ini di dalam permainan untuk membuka wujudnya.'; return; }
     const clips = viewer.show(k);
     const cl = $('viewer-clips'); cl.innerHTML = '';
     clips.forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { viewer.playClip(n); for (const x of cl.children) x.classList.toggle('on', x === b); }; cl.appendChild(b); });
-    $('viewer-desc').textContent = k === 'ghost_sekar' ? SEKAR.gallery : (ENTITY_INFO[k].hint || ENTITY_INFO[k].death);
+    $('viewer-desc').textContent = k === 'ghost_sekar' ? SEKAR.gallery : k === 'npc_freya' ? FREYA.gallery : (ENTITY_INFO[k].hint || ENTITY_INFO[k].death);
   };
   RESIDENTS.forEach((k) => {
     const b = document.createElement('button'); b.textContent = save.met.includes(k) ? ENTITY_INFO[k].name : '???'; b.dataset.k = k;
@@ -566,6 +566,7 @@ function buildRooms() {
   });
   // v2.17: Sekar is not a resident (she helps); always shown so her model can be checked
   { const b = document.createElement('button'); b.textContent = '🕯 ' + SEKAR.name; b.dataset.k = 'ghost_sekar'; b.onclick = () => showModel('ghost_sekar'); pick.appendChild(b); }
+  { const b = document.createElement('button'); b.textContent = '📷 ' + FREYA.name; b.dataset.k = 'npc_freya'; b.onclick = () => showModel('npc_freya'); pick.appendChild(b); }
   showModel(RESIDENTS[0]);
   viewer.start();
 }
@@ -613,7 +614,8 @@ function showEnding(t, gr = null, newB = [], ending = 'leave') {
     .map((k) => `<div class="cast">${portrait(k, met.has(k))}<span>${met.has(k) ? ENTITY_INFO[k].name : '???'}</span>${save.trueEnding && FINALE.who[k] ? `<small>${FINALE.who[k]}</small>` : ''}</div>`).join('');
   // v2.17: Sekar, who showed the way (not a resident, so not in LEVELS)
   const sekarCast = `<div class="cast">${portrait('sekar', true)}<span>${SEKAR.name}</span>${save.trueEnding ? `<small>${FINALE.who.sekar}</small>` : ''}</div>`;
-  $('ending-cast').innerHTML = cast + sekarCast;
+  const freyaCast = `<div class="cast">${portrait('freya', true)}<span>${FREYA.name}</span>${save.trueEnding ? `<small>${FINALE.who.freya}</small>` : ''}</div>`;
+  $('ending-cast').innerHTML = cast + sekarCast + freyaCast;
   $('ending-stats').textContent = (gr ? `Peringkat ${gr.rank}  ·  ` : '') + (newB.length ? newB.map((b) => `${b.icon} ${b.name}`).join('  ·  ') + '  ·  ' : '') + `Waktu rekaman terakhir ${fmt(t)}  ·  Kaset rahasia ${save.tapes.length}/${LEVELS.length}  ·  Penghuni ditemui ${save.met.length}`;
   $('ending-credits').style.animationDelay = '3.6s';
   show('ending');

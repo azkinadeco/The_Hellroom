@@ -23,43 +23,43 @@ const VOID_ = -2;
 
 // brand plates: background, frame, letters[, font]
 const BRAND = {
-  'SOGO': ['#f4f1ea', '#c8102e', '#c8102e', 'Georgia, serif'],
-  'LOTTE MART': ['#d6001c', '#d6001c', '#ffffff'],
-  'MATAHARI': ['#f5f1e6', '#e0581f', '#d0201a'],
-  'H&M': ['#ffffff', '#ffffff', '#e50010'],
-  'UNIQLO': ['#e60012', '#e60012', '#ffffff'],
-  'ZARA': ['#111111', '#111111', '#f0f0f0', 'Georgia, serif'],
-  'MARKS & SPENCER': ['#0e3b2e', '#0e3b2e', '#e8e4d8', 'Georgia, serif'],
-  'PULL&BEAR': ['#161616', '#161616', '#ffffff'],
-  'STRADIVARIUS': ['#ffffff', '#ffffff', '#1a1a1a', 'Georgia, serif'],
-  'BERSHKA': ['#111111', '#111111', '#ffffff'],
-  'GRAMEDIA': ['#0b4ea2', '#0b4ea2', '#ffffff'],
-  'TIMEZONE': ['#1b1464', '#f5c400', '#f5c400'],
-  'STARBUCKS': ['#00704a', '#00704a', '#ffffff'],
-  'J.CO': ['#4a2c1d', '#e9c46a', '#f2e6c8'],
-  'BREADTALK': ['#f2efe6', '#5b3a29', '#5b3a29'],
-  'CHATIME': ['#5b2d82', '#5b2d82', '#ffffff'],
-  'KOPI KENANGAN': ['#1d1d1b', '#c8a165', '#f2e6c8'],
-  'EXCELSO': ['#3b1f14', '#d4b483', '#f0e2c0', 'Georgia, serif'],
-  'SOLARIA': ['#c8102e', '#ffd200', '#ffffff'],
-  'MINISO': ['#e60033', '#e60033', '#ffffff'],
-  'OSINIM': ['#e60033', '#e60033', '#ffffff'],
-  'GUARDIAN': ['#ffffff', '#e2001a', '#00337f'],
-  'WATSONS': ['#00a0af', '#00a0af', '#ffffff'],
-  'SEPHORA': ['#000000', '#000000', '#ffffff'],
-  'ERAFONE': ['#ed1c24', '#ed1c24', '#ffffff'],
-  'iBOX': ['#f5f5f5', '#bbbbbb', '#222222'],
-  'BATA': ['#e2001a', '#e2001a', '#ffffff'],
-  'SPORT STATION': ['#111111', '#f39200', '#ffffff'],
-  'OPTIK MELAWAI': ['#0d3c84', '#0d3c84', '#ffffff'],
-  'CHARLES & KEITH': ['#111111', '#111111', '#e8e8e8', 'Georgia, serif'],
-  'CHIPMUNKS': ['#ffde00', '#e30613', '#e30613'],
-  'INFORMA': ['#ffffff', '#e30613', '#e30613'],
-  'AZKO': ['#e30613', '#e30613', '#ffffff'],
-  'CINEMA XXI': ['#111111', '#c9a14a', '#c9a14a'],
-  'IMAX': ['#0a0a0a', '#2a6fdb', '#ffffff'],
+  'SENJA': ['#f4f1ea', '#c8102e', '#c8102e', 'Georgia, serif'],
+  'LESTARI MART': ['#d6001c', '#d6001c', '#ffffff'],
+  'CAHAYA': ['#f5f1e6', '#e0581f', '#d0201a'],
+  'R&W': ['#ffffff', '#ffffff', '#e50010'],
+  'UNIKA': ['#e60012', '#e60012', '#ffffff'],
+  'NARA': ['#111111', '#111111', '#f0f0f0', 'Georgia, serif'],
+  'MARLOW & SONS': ['#0e3b2e', '#0e3b2e', '#e8e4d8', 'Georgia, serif'],
+  'KAIN&BENANG': ['#161616', '#161616', '#ffffff'],
+  'STRADA': ['#ffffff', '#ffffff', '#1a1a1a', 'Georgia, serif'],
+  'BELKA': ['#111111', '#111111', '#ffffff'],
+  'PUSTAKA RIA': ['#0b4ea2', '#0b4ea2', '#ffffff'],
+  'ZONA WAKTU': ['#1b1464', '#f5c400', '#f5c400'],
+  'BINTANG KOPI': ['#00704a', '#00704a', '#ffffff'],
+  'DONAT JO': ['#4a2c1d', '#e9c46a', '#f2e6c8'],
+  'ROTI BICARA': ['#f2efe6', '#5b3a29', '#5b3a29'],
+  'TEH WAKTU': ['#5b2d82', '#5b2d82', '#ffffff'],
+  'KOPI LUPA': ['#1d1d1b', '#c8a165', '#f2e6c8'],
+  'EXELIA': ['#3b1f14', '#d4b483', '#f0e2c0', 'Georgia, serif'],
+  'SURYANI': ['#c8102e', '#ffd200', '#ffffff'],
+  'MINIKO': ['#e60033', '#e60033', '#ffffff'],
+  'OKINIM': ['#e60033', '#e60033', '#ffffff'],
+  'PENJAGA': ['#ffffff', '#e2001a', '#00337f'],
+  'WATERSON': ['#00a0af', '#00a0af', '#ffffff'],
+  'SAPHIRA': ['#000000', '#000000', '#ffffff'],
+  'ERA SELULAR': ['#ed1c24', '#ed1c24', '#ffffff'],
+  'iKOTAK': ['#f5f5f5', '#bbbbbb', '#222222'],
+  'SEPATU BATU': ['#e2001a', '#e2001a', '#ffffff'],
+  'STASIUN SPORT': ['#111111', '#f39200', '#ffffff'],
+  'OPTIK MELATI': ['#0d3c84', '#0d3c84', '#ffffff'],
+  'CHARLOTTE & KIM': ['#111111', '#111111', '#e8e8e8', 'Georgia, serif'],
+  'TUPAI-TUPAI': ['#ffde00', '#e30613', '#e30613'],
+  'RUMAHKU': ['#ffffff', '#e30613', '#e30613'],
+  'AZKA': ['#e30613', '#e30613', '#ffffff'],
+  'BIOSKOP XIII': ['#111111', '#c9a14a', '#c9a14a'],
+  'LAYAR MAX': ['#0a0a0a', '#2a6fdb', '#ffffff'],
   'FOOD COURT': ['#141414', '#3fa7b3', '#7fe3ee'],
-  'CELEBRITY FITNESS': ['#111111', '#e30613', '#ffffff'],
+  'SELEBRITI GYM': ['#111111', '#e30613', '#ffffff'],
   'DISEWAKAN': ['#efefe9', '#9a9a92', '#6a6a64'],
 };
 const brandStyle = (name) => (BRAND[name] || ['#ece6d8', '#a8342c', '#a8342c']).join(',');
@@ -112,25 +112,25 @@ function pakuwon(b, rng, def) {
   b.lift(22, 10, 'N', [0, 1, 2]);
 
   // ---------------------------------------------------------- LG (F0)
-  shop(F0, 1, 1, 4, 16, 'SOGO', 'mdept', 'E', 'open');
-  shop(F0, 31, 1, 34, 16, 'LOTTE MART', 'mmarket', 'W', 'open');
-  shop(F0, 5, 4, 7, 6, 'J.CO', 'mcafe', 'S');
-  shop(F0, 8, 4, 10, 6, 'GUARDIAN', 'mbeauty', 'S', 'half');
-  shop(F0, 11, 4, 12, 6, 'ERAFONE', 'mtech', 'S', 'closed');
-  shop(F0, 14, 4, 16, 5, 'BREADTALK', 'mcafe', 'S');
+  shop(F0, 1, 1, 4, 16, 'SENJA', 'mdept', 'E', 'open');
+  shop(F0, 31, 1, 34, 16, 'LESTARI MART', 'mmarket', 'W', 'open');
+  shop(F0, 5, 4, 7, 6, 'DONAT JO', 'mcafe', 'S');
+  shop(F0, 8, 4, 10, 6, 'PENJAGA', 'mbeauty', 'S', 'half');
+  shop(F0, 11, 4, 12, 6, 'ERA SELULAR', 'mtech', 'S', 'closed');
+  shop(F0, 14, 4, 16, 5, 'ROTI BICARA', 'mcafe', 'S');
   shop(F0, 17, 4, 18, 5, 'DISEWAKAN', 'mvacant', 'S');
-  shop(F0, 19, 4, 21, 5, 'WATSONS', 'mbeauty', 'S', 'dark');
-  shop(F0, 22, 4, 24, 6, 'STARBUCKS', 'mcafe', 'S');
-  shop(F0, 25, 4, 27, 6, 'BATA', 'mshoe', 'S', 'half');
-  shop(F0, 28, 4, 30, 6, 'SPORT STATION', 'mfash', 'S');
-  shop(F0, 5, 11, 7, 13, 'OPTIK MELAWAI', 'mtech', 'N');
+  shop(F0, 19, 4, 21, 5, 'WATERSON', 'mbeauty', 'S', 'dark');
+  shop(F0, 22, 4, 24, 6, 'BINTANG KOPI', 'mcafe', 'S');
+  shop(F0, 25, 4, 27, 6, 'SEPATU BATU', 'mshoe', 'S', 'half');
+  shop(F0, 28, 4, 30, 6, 'STASIUN SPORT', 'mfash', 'S');
+  shop(F0, 5, 11, 7, 13, 'OPTIK MELATI', 'mtech', 'N');
   shop(F0, 8, 11, 10, 13, 'DISEWAKAN', 'mvacant', 'N');
-  shop(F0, 11, 11, 13, 13, 'SEPHORA', 'mbeauty', 'N', 'dark');
-  shop(F0, 14, 12, 16, 13, 'iBOX', 'mtech', 'N');
-  shop(F0, 19, 12, 21, 13, 'CHATIME', 'mcafe', 'N', 'closed');
-  shop(F0, 22, 11, 24, 13, 'CHARLES & KEITH', 'mfash', 'N');
-  shop(F0, 25, 11, 27, 13, 'SOLARIA', 'mcafe', 'N', 'dark');
-  shop(F0, 28, 11, 30, 13, 'KOPI KENANGAN', 'mcafe', 'N', 'closed');
+  shop(F0, 11, 11, 13, 13, 'SAPHIRA', 'mbeauty', 'N', 'dark');
+  shop(F0, 14, 12, 16, 13, 'iKOTAK', 'mtech', 'N');
+  shop(F0, 19, 12, 21, 13, 'TEH WAKTU', 'mcafe', 'N', 'closed');
+  shop(F0, 22, 11, 24, 13, 'CHARLOTTE & KIM', 'mfash', 'N');
+  shop(F0, 25, 11, 27, 13, 'SURYANI', 'mcafe', 'N', 'dark');
+  shop(F0, 28, 11, 30, 13, 'KOPI LUPA', 'mcafe', 'N', 'closed');
   back(F0, 5, 1, 8, 2, 'mushola', 'MUSHOLA', 'S');
   back(F0, 9, 1, 12, 2, 'moffice', 'KANTOR PENGELOLA', 'S', { door: true });
   back(F0, 14, 1, 17, 2, 'mstore', 'RUANG PANEL', 'S');
@@ -142,48 +142,48 @@ function pakuwon(b, rng, def) {
   back(F0, 22, 15, 30, 16, 'mstore', 'GUDANG', 'N', { dark: true, door: true });
 
   // ---------------------------------------------------------- GF (F1)
-  shop(F1, 1, 1, 4, 16, 'SOGO', 'mdept', 'E', 'dark', { crowd: true });
-  const mata = shop(F1, 31, 1, 34, 16, 'MATAHARI', 'mdept', 'W', 'open');
-  shop(F1, 5, 4, 7, 6, 'ZARA', 'mfash', 'S');
-  shop(F1, 8, 4, 10, 6, 'PULL&BEAR', 'mfash', 'S', 'half');
-  shop(F1, 11, 4, 12, 6, 'STRADIVARIUS', 'mfash', 'S', 'dark');
-  shop(F1, 14, 4, 18, 5, 'H&M', 'mfash', 'S');
-  shop(F1, 19, 4, 21, 5, 'BERSHKA', 'mfash', 'S', 'closed');
-  shop(F1, 22, 4, 27, 6, 'UNIQLO', 'mfash', 'S');
-  shop(F1, 28, 4, 30, 6, 'MARKS & SPENCER', 'mfash', 'S', 'half');
+  shop(F1, 1, 1, 4, 16, 'SENJA', 'mdept', 'E', 'dark', { crowd: true });
+  const mata = shop(F1, 31, 1, 34, 16, 'CAHAYA', 'mdept', 'W', 'open');
+  shop(F1, 5, 4, 7, 6, 'NARA', 'mfash', 'S');
+  shop(F1, 8, 4, 10, 6, 'KAIN&BENANG', 'mfash', 'S', 'half');
+  shop(F1, 11, 4, 12, 6, 'STRADA', 'mfash', 'S', 'dark');
+  shop(F1, 14, 4, 18, 5, 'R&W', 'mfash', 'S');
+  shop(F1, 19, 4, 21, 5, 'BELKA', 'mfash', 'S', 'closed');
+  shop(F1, 22, 4, 27, 6, 'UNIKA', 'mfash', 'S');
+  shop(F1, 28, 4, 30, 6, 'MARLOW & SONS', 'mfash', 'S', 'half');
   // the south row is one shop, eight times; the last one reads backwards
   const same = [[5, 7], [8, 10], [11, 13], [14, 16], [17, 18], [19, 21], [22, 24], [25, 27], [28, 30]];
-  same.forEach(([a, c], i) => shop(F1, a, a >= 14 && c <= 21 ? 12 : 11, c, 14, i === same.length - 1 ? 'OSINIM' : 'MINISO', 'msame', 'N', 'open', { same: i, mirror: i === same.length - 1 }));
+  same.forEach(([a, c], i) => shop(F1, a, a >= 14 && c <= 21 ? 12 : 11, c, 14, i === same.length - 1 ? 'OKINIM' : 'MINIKO', 'msame', 'N', 'open', { same: i, mirror: i === same.length - 1 }));
   back(F1, 5, 1, 8, 2, 'mushola', 'RUANG LAKTASI', 'S');
   back(F1, 9, 1, 12, 2, 'mstore', 'GUDANG', 'S', { door: true });
   back(F1, 14, 1, 23, 2, 'mtoilet', 'TOILET', 'S', { noLock: true });
   back(F1, 24, 1, 30, 2, 'mstore', 'GUDANG KEBERSIHAN', 'S');
 
   // ---------------------------------------------------------- UG (F2)
-  const xxi = shop(F2, 1, 6, 4, 11, 'CINEMA XXI', 'mxxi', 'E', 'open');
+  const xxi = shop(F2, 1, 6, 4, 11, 'BIOSKOP XIII', 'mxxi', 'E', 'open');
   const st1 = F2.room(1, 1, 4, 5, 'mstudio', { sign: 'STUDIO 1', dark: true, noLights: true });
   F2.door(st1, 2, 5, 'S');
   const st2 = F2.room(1, 12, 4, 16, 'mstudio', { sign: 'STUDIO 2 — IMAX', dark: true, noLights: true, imax: true });
   F2.door(st2, 2, 12, 'N');
   void xxi;
   shop(F2, 31, 6, 34, 16, 'FOOD COURT', 'mfood', 'W', 'open', { wide: false });
-  shop(F2, 5, 4, 10, 6, 'GRAMEDIA', 'mbook', 'S');
-  shop(F2, 11, 4, 12, 6, 'KOPI KENANGAN', 'mcafe', 'S', 'dark');
-  shop(F2, 14, 4, 16, 5, 'CHIPMUNKS', 'mkids', 'S');
+  shop(F2, 5, 4, 10, 6, 'PUSTAKA RIA', 'mbook', 'S');
+  shop(F2, 11, 4, 12, 6, 'KOPI LUPA', 'mcafe', 'S', 'dark');
+  shop(F2, 14, 4, 16, 5, 'TUPAI-TUPAI', 'mkids', 'S');
   shop(F2, 17, 4, 18, 5, 'DISEWAKAN', 'mvacant', 'S', 'dark');
-  shop(F2, 19, 4, 21, 5, 'EXCELSO', 'mcafe', 'S', 'half');
-  shop(F2, 22, 4, 27, 6, 'TIMEZONE', 'marcade', 'S');
-  shop(F2, 28, 4, 30, 6, 'CELEBRITY FITNESS', 'mvacant', 'S', 'closed');
-  shop(F2, 5, 11, 10, 14, 'INFORMA', 'mhome', 'N');
-  shop(F2, 11, 11, 13, 14, 'AZKO', 'mhome', 'N', 'half');
+  shop(F2, 19, 4, 21, 5, 'EXELIA', 'mcafe', 'S', 'half');
+  shop(F2, 22, 4, 27, 6, 'ZONA WAKTU', 'marcade', 'S');
+  shop(F2, 28, 4, 30, 6, 'SELEBRITI GYM', 'mvacant', 'S', 'closed');
+  shop(F2, 5, 11, 10, 14, 'RUMAHKU', 'mhome', 'N');
+  shop(F2, 11, 11, 13, 14, 'AZKA', 'mhome', 'N', 'half');
   shop(F2, 14, 12, 16, 14, 'DISEWAKAN', 'mvacant', 'N');
   shop(F2, 17, 12, 18, 14, 'TUTUP', 'mvacant', 'N', 'closed');
-  shop(F2, 19, 12, 21, 14, 'CHIPMUNKS', 'mkids', 'N', 'dark');
-  shop(F2, 23, 11, 27, 14, 'IMAX', 'mvacant', 'N', 'closed');
-  shop(F2, 28, 11, 30, 14, 'SOLARIA', 'mcafe', 'N', 'closed');
+  shop(F2, 19, 12, 21, 14, 'TUPAI-TUPAI', 'mkids', 'N', 'dark');
+  shop(F2, 23, 11, 27, 14, 'LAYAR MAX', 'mvacant', 'N', 'closed');
+  shop(F2, 28, 11, 30, 14, 'SURYANI', 'mcafe', 'N', 'closed');
   F2.hall(22, 11, 22, 14);
   back(F2, 22, 15, 24, 16, 'mstore', 'GUDANG BIOSKOP', 'N', { dark: true });
-  back(F2, 5, 1, 8, 2, 'mstore', 'GUDANG XXI', 'S');
+  back(F2, 5, 1, 8, 2, 'mstore', 'GUDANG XIII', 'S');
   const start = back(F2, 9, 1, 12, 2, 'msecurity', 'RUANG KEAMANAN', 'S', { noLock: true, door: true });
   back(F2, 14, 1, 18, 2, 'mprojector', 'RUANG PROYEKTOR', 'S', { dark: true, noLights: true, door: true });
   back(F2, 19, 1, 24, 2, 'moffice', 'KANTOR', 'S');
