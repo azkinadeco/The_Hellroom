@@ -2189,6 +2189,7 @@ export class Game {
     lines.push(this.powered ? '□ Keluar lewat pintu darurat' : '□ Pintu darurat (terkunci)');
     const next = !this.diff.noAssist && this.settings.assist !== false ? this.getNextObjective() : null;
     if (next) lines.push(`▸ Petunjuk: ${next.label} (Lantai ${next.floorK + 1}${next.roomName ? ' · ' + next.roomName : ''})`);
+    if (this.rules && this.rules.sekar && this.rules.sekar.last) lines.push('🕯 ' + this.rules.sekar.last);
     return lines.join('\n');
   }
 

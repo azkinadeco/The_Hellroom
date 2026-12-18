@@ -180,6 +180,7 @@ export const FINALE = {
     pale: 'Jojo Pratama · 3-C, absen 9', spider: 'Bu Ratna · wali kelas 3-C', gaper: 'Rina Wulandari · 3-C, absen 22',
     shade: 'Pak Harjo · penjaga sekolah', centipede: 'Tim renang 3-C', echo: 'Teman sekelas 3-C',
     maya: 'Maya Anjani · subjek 7, Proyek Absen',
+    sekar: 'Sekar · 3-C, absen 27, yang membawa lilin',
   },
 };
 // kept for older references (archive hint)
@@ -221,4 +222,25 @@ export const MAYA = {
     'MAYA: "Jangan berhenti! Ini terakhir kali aku bisa!"',
     'MAYA: "Pergi! Rekam semuanya — biar ada yang ingat kita!"',
   ],
+};
+
+// v2.17 Sekar (src/ghost.js): the 3-C girl whose name Bu Ratna still calls. A ghost, but solid:
+// she holds a candle, appears a few times per chapter and tells you where the next thing is.
+export const SEKAR = {
+  name: 'Sekar',
+  gallery: 'Sekar, kelas 3-C. Namanya masih dipanggil Bu Ratna setiap absen, tapi ia tidak pernah menjawab. Ia tidak memburu siapa pun. Beberapa kali di setiap bab ia muncul membawa lilin, menoleh ke arah yang harus kamu tuju, dan membisikkan di mana barang berikutnya: lantai dan ruangannya. Ikuti arah tatapannya. Ia tidak pernah datang saat kamu dikejar.',
+  meet: {
+    1: 'SEKAR: "Kamu kakaknya Jojo, kan? Dia sering cerita soal kamu."',
+    2: 'SEKAR: "Bu Ratna masih manggil namaku tiap pagi. Aku nggak pernah jawab."',
+    3: 'SEKAR: "Jangan lihat aku lama-lama. Mereka ikut lihat."',
+    4: 'SEKAR: "Lilinku tinggal sedikit. Kalau padam, aku nggak bisa nunjukin jalan lagi."',
+    5: 'SEKAR: "Aku duduk di sebelah Jojo dulu. Bangku nomor dua dari jendela."',
+    6: 'SEKAR: "Ini yang terakhir. Habis ini kamu jalan sendiri ke 3-C."',
+  },
+  hint: {
+    fuse: ['SEKAR: "Sekringnya… di {place}."', 'SEKAR: "Yang kamu cari ada di {place}. Pelan-pelan."', 'SEKAR: "Satu lagi. {place}."'],
+    key: ['SEKAR: "Pintu yang terkunci itu… kuncinya di {place}."', 'SEKAR: "Kuncinya. {place}. Jangan lari."'],
+    fusebox: ['SEKAR: "Kotak panelnya di {place}. Pasang semuanya di sana."', 'SEKAR: "Panel. {place}. Lampunya harus nyala."'],
+    exit: ['SEKAR: "Pintu darurat. {place}. Cepat."', 'SEKAR: "Keluar lewat {place}. Jangan nengok."'],
+  },
 };

@@ -1,5 +1,6 @@
 // Small turntable for inspecting the residents' Blender models in the menu.
 import * as THREE from 'three';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 
 export class ModelViewer {
   constructor(canvas, assets) {
@@ -39,15 +40,26 @@ export class ModelViewer {
   show(kind) {
     this._init();
     if (this.obj) this.scene.remove(this.obj);
-    const key = 'entity_' + kind;
-    this.obj = this.assets.models[key].clone(true);
+    // residents are entity_<kind>; other characters (Sekar) pass their model key
+    const key = this.assets.models['entity_' + kind] ? 'entity_' + kind : kind;
+    const src = this.assets.models[key];
+    let skinned = false;
+    src.traverse((o) => { if (o.isSkinnedMesh) skinned = true; });
+    this.obj = skinned ? skClone(src) : src.clone(true);
+    if (skinned) this.obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     this.scene.add(this.obj);
     this.mixer = new THREE.AnimationMixer(this.obj);
     this.clips = this.assets.animations[key] || [];
-    const box = new THREE.Box3().setFromObject(this.obj);
-    const size = box.getSize(new THREE.Vector3());
-    this.target = new THREE.Vector3(0, size.y * 0.5, 0);
-    this.dist = Math.max(size.x, size.y, size.z) * 1.9 + 0.6;
+    if (skinned) {
+      // a skinned mesh's box is not reliable before its first pose: frame a standing figure
+      this.target = new THREE.Vector3(0, 0.9, 0);
+      this.dist = 2.9;
+    } else {
+      const box = new THREE.Box3().setFromObject(this.obj);
+      const size = box.getSize(new THREE.Vector3());
+      this.target = new THREE.Vector3(0, size.y * 0.5, 0);
+      this.dist = Math.max(size.x, size.y, size.z) * 1.9 + 0.6;
+    }
     this.playClip(this.clips.find((c) => c.name === 'Idle') ? 'Idle' : this.clips[0]?.name);
     return this.clips.map((c) => c.name);
   }

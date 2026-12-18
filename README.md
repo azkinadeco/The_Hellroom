@@ -307,8 +307,18 @@ src/level/builder.js          mesh dinding/lantai, prop instanced, pintu, item
 src/level/*.js                mal, kolam, arsitektur, tempat sembunyi, variasi prop
 src/render/                   baked lighting, shader VHS, dressing, decal cerita
 src/ai/                       otak penghuni + pathfinding
+src/rules.js, ghost.js        aturan tiap bab, Maya, Sekar (hantu siswi pembawa lilin yang menunjukkan lokasi)
 src/player.js, world.js       gerak, kolisi
 src/interact.js, hud.js, input.js (keyboard, sentuh, gamepad), audio.js, story.js
 blender/                      pipeline aset Blender
 assets/                       hasil ekspor Blender
 ```
+
+## Kredit aset pihak ketiga
+
+- **Sekar** (`assets/models/ghost_sekar.glb`): berdasarkan model "Chill girl" oleh **onurdk1**
+  ([Sketchfab](https://sketchfab.com/3d-models/chill-girl-c7110840ed40400d978af7e0283d61f2)), lisensi
+  [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Diubah: diperkecil ke ~44 ribu segitiga, gelas jadi lilin,
+  kaki diluruskan (kaki kanan dicerminkan dari kaki kiri), sol sepatu dibangun ulang, warna dibuat pucat seperti hantu,
+  di-rig dan dianimasikan di Blender (`blender/build_sekar.py`). File sumber `chill_girl.glb` tidak ikut di repo.
+

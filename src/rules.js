@@ -6,12 +6,14 @@
 //   BAB IV  Padam      rolling blackout with a countdown: a torch left on in the dark gives you away to Pak Harjo
 //   BAB V   Peluit     the coach's whistle: anyone still in the water when it ends is found
 //   II-VI   Maya       the escaped Proyek Absen subject is glimpsed once per chapter; in III-V she tears a resident off you once
+//   I-VI    Sekar      v2.17: the ghost student with the candle shows the way a few times per chapter (src/ghost.js)
 //   all     Bel Terakhir  once the power is back, every few seconds the residents learn where you are, until you hide or get out
 // Everything is telegraphed first (caption + sound), then judged; passing a test calms the resident down.
 import * as THREE from 'three';
 import { cloneWithBake } from './level/builder.js';
 import { randomReachableCell } from './ai/path.js';
 import { MAYA } from './story.js';
+import { SekarGhost } from './ghost.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TMP = new THREE.Vector3();
 
@@ -29,6 +31,7 @@ export class ChapterRules {
     this.maya = null;
     this.mayaAt = this.id >= 2 ? rnd(55, 95) : Infinity;   // when she shows herself
     this.mayaSaved = false;
+    this.sekar = new SekarGhost(this);
   }
 
   // the resident(s) of the chapter
@@ -49,6 +52,7 @@ export class ChapterRules {
     if (this.id === 1) this.updateListen();
     if (this.id === 3) this.updateBlink(dt);
     this.updateMaya(dt);
+    this.sekar.update(dt);
     if (this.ev) { this.runEvent(dt); return; }
     if (g.powered) return;                       // after the power: only the last bell
     this.next -= dt;
@@ -241,5 +245,5 @@ export class ChapterRules {
     return true;
   }
 
-  dispose() { document.body.classList.remove('rec-stutter'); this.blinkT = 0; if (this.maya) { this.maya.obj.parent && this.maya.obj.parent.remove(this.maya.obj); this.maya = null; } }
+  dispose() { this.sekar.dispose(); document.body.classList.remove('rec-stutter'); this.blinkT = 0; if (this.maya) { this.maya.obj.parent && this.maya.obj.parent.remove(this.maya.obj); this.maya = null; } }
 }
