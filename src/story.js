@@ -1,9 +1,8 @@
 // Lore notes found in each level, plus intro / outro text.
 export const INTRO = [
-  'Juni 1996. Tiga puluh satu siswa kelas 3-C SMA Wijayakusuma ikut kelas tambahan malam. Bel pulang berbunyi pukul sembilan, lalu tidak pernah berhenti.',
-  'Paginya, kelas 3-C tidak ada lagi di denah sekolah. Nama mereka hilang dari buku absen. Orang tua mereka tidak ingat pernah punya anak. Hanya satu orang yang masih ingat: kakak Jojo.',
-  'Setahun kemudian, malam sebelum gedung lama dibongkar, Laura menemukan handycam adiknya di meja guru. Kasetnya sudah diputar ulang ke awal.',
-  'Ia menekan REC dan masuk.',
+  'Rekaman ini ditemukan di dalam handycam merek lama, di gudang SMA Wijayakusuma yang terbakar pada 1997.',
+  'Pemiliknya terakhir terlihat masuk ke "The Hellroom", ruangan yang tidak pernah tercatat di denah sekolah.',
+  'Tekan tombol PLAY.',
 ];
 
 export const NOTES = {

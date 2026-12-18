@@ -5,6 +5,7 @@
 // Audio files live in: assets/audio/voice/mimi/<id>.mp3
 
 export const MIMI_VOICE_ID = 'cgSgspJ2msm6clMCkdW9'; // Jessica (Young 18yo female)
+export const MAYA_VOICE_ID = 'EXAVITQu4vr4xnSDxMaL'; // Sarah (premade, young) - Maya, v2.15
 export const VOICE_ENGINE = 'eleven_v3';
 export const VOICE_LANG = 'id';
 export const MIMI_AUDIO_DIR = 'assets/audio/voice/mimi';
@@ -35,13 +36,12 @@ export const VOICE_CLIPS = [
   // ===================== INTRO & ENDING (3) =====================
   {
     id: 'intro_start',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'intro',
     channel: 'dialogue',
     priority: 8,
     preset: 'narration',
-    tts: '[whispers] Jojo... Kakak datang. Kakak masih ingat kamu.',
-    sub: 'Jojo... Kakak datang. Kakak masih ingat kamu.',
+    tts: '[whispers] Kameranya nyala. [sighs] Harusnya aku nggak ke sini.',
+    sub: 'Kameranya nyala... harusnya aku nggak masuk ke sini.',
   },
   {
     id: 'ending_normal',
@@ -54,7 +54,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'ending_true',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
@@ -409,7 +408,6 @@ export const VOICE_CLIPS = [
   // ===================== v2.14 STORY BEATS & FINALE =====================
   {
     id: 'beat_1',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'story',
     channel: 'dialogue',
     priority: 6,
@@ -419,7 +417,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'beat_2',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'story',
     channel: 'dialogue',
     priority: 6,
@@ -447,7 +444,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'beat_5',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'story',
     channel: 'dialogue',
     priority: 6,
@@ -466,7 +462,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'finale_call',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
@@ -476,7 +471,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'finale_leave',
-    pending: true, // v2.14 rename Dimas -> Jojo: old take says the old name; regenerate after the ElevenLabs quota resets (2027-01-14)
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
@@ -486,7 +480,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'finale_stay',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'ending',
     channel: 'dialogue',
     priority: 10,
@@ -495,10 +488,81 @@ export const VOICE_CLIPS = [
     sub: 'Kakak di sini. Kakak nggak ke mana-mana.',
   },
 
+  // ===================== v2.15 MAYA (voice: Sarah, premade) =====================
+  {
+    id: 'maya_seen_3',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 7,
+    preset: 'whisper',
+    tts: '[whispers] Kamu bukan orang Proyek. Kamu bawa kamera. Pergi dari sini sebelum mereka nyuntik kamu juga.',
+    sub: 'MAYA: Kamu bukan orang Proyek. Kamu bawa kamera. Pergi dari sini sebelum mereka nyuntik kamu juga.',
+  },
+  {
+    id: 'maya_seen_4',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 7,
+    preset: 'whisper',
+    tts: '[sighs] Dulu namaku lengkap. Sekarang tinggal Maya. Kalau itu juga lupa, aku jadi kayak mereka.',
+    sub: 'MAYA: Dulu namaku lengkap. Sekarang tinggal Maya. Kalau itu juga lupa, aku jadi kayak mereka.',
+  },
+  {
+    id: 'maya_seen_5',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 7,
+    preset: 'whisper',
+    tts: '[whispers] Jojo? Anak yang nggak punya mata itu? Dia selalu dengerin langkah... kayak nunggu seseorang.',
+    sub: 'MAYA: Jojo? Anak yang nggak punya mata itu? Dia selalu dengerin langkah... kayak nunggu seseorang.',
+  },
+  {
+    id: 'maya_seen_6',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 7,
+    preset: 'whisper',
+    tts: '[whispers] Kelas tiga C di ujung museum. Aku antar sampai pintu. Aku nggak bisa masuk. Aku udah setengah mereka.',
+    sub: 'MAYA: Kelas 3-C di ujung museum. Aku antar sampai pintu. Aku nggak bisa masuk — aku udah setengah mereka.',
+  },
+  {
+    id: 'maya_rescue_1',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 9,
+    preset: 'scared',
+    tts: '[shouting] Lari! Aku nggak bisa nahan dia lama!',
+    sub: 'MAYA: Lari! Aku nggak bisa nahan dia lama!',
+  },
+  {
+    id: 'maya_rescue_2',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 9,
+    preset: 'scared',
+    tts: '[shouting] Jangan berhenti! Ini terakhir kali aku bisa!',
+    sub: 'MAYA: Jangan berhenti! Ini terakhir kali aku bisa!',
+  },
+  {
+    id: 'maya_rescue_3',
+    voiceId: MAYA_VOICE_ID,
+    category: 'maya',
+    channel: 'dialogue',
+    priority: 9,
+    preset: 'scared',
+    tts: '[shouting] Pergi! Rekam semuanya, biar ada yang ingat kita!',
+    sub: 'MAYA: Pergi! Rekam semuanya — biar ada yang ingat kita!',
+  },
+
   // ===================== SECRET VHS TAPES (6) =====================
   {
     id: 'tape_1',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'tape',
     channel: 'dialogue',
     priority: 7,
@@ -508,7 +572,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'tape_2',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'tape',
     channel: 'dialogue',
     priority: 7,
@@ -518,7 +581,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'tape_3',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'tape',
     channel: 'dialogue',
     priority: 7,
@@ -528,7 +590,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'tape_4',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'tape',
     channel: 'dialogue',
     priority: 7,
@@ -538,7 +599,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'tape_5',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'tape',
     channel: 'dialogue',
     priority: 7,
@@ -548,7 +608,6 @@ export const VOICE_CLIPS = [
   },
   {
     id: 'tape_6',
-    pending: true, // v2.14 line rewritten; MP3 not regenerated yet (ElevenLabs quota) - subtitle only
     category: 'tape',
     channel: 'dialogue',
     priority: 7,

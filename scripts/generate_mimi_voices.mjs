@@ -64,6 +64,12 @@ function resolveElevenLabsKey() {
   return '';
 }
 
+// backup account (Voice Lab .env.local ELEVENLABS_API_KEY_2): used when the first key runs out of quota
+function resolveBackupKey() {
+  if (process.env.ELEVENLABS_API_KEY_2?.trim()) return process.env.ELEVENLABS_API_KEY_2.trim();
+  return readEnvFileKey(path.join(VOICELAB_DIR, '.env.local'), 'ELEVENLABS_API_KEY_2') || readEnvFileKey(path.join(VOICELAB_DIR, '.env'), 'ELEVENLABS_API_KEY_2');
+}
+
 async function checkQuota(apiKey) {
   const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
     headers: { 'xi-api-key': apiKey },
@@ -80,7 +86,7 @@ async function checkQuota(apiKey) {
 
 async function synthesizeV3Dialogue(apiKey, clip) {
   const preset = VOICE_PRESETS[clip.preset] || VOICE_PRESETS.whisper;
-  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${MIMI_VOICE_ID}`, {
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${clip.voiceId || MIMI_VOICE_ID}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -149,13 +155,19 @@ async function main() {
     return;
   }
 
-  const apiKey = resolveElevenLabsKey();
+  const keys = [resolveElevenLabsKey(), resolveBackupKey()].filter((k, i, a) => k && a.indexOf(k) === i);
+  // start on the first key that still has room for at least the first clip
+  let ki = 0;
+  for (; ki < keys.length; ki++) { const q = await checkQuota(keys[ki]).catch(() => null); if (q && q.remaining > 200) break; }
+  if (ki >= keys.length) ki = 0;
+  let apiKey = keys[ki];
   if (!apiKey) {
     console.error('ERROR: ELEVENLABS_API_KEY not found!');
     process.exit(1);
   }
 
   const quota = await checkQuota(apiKey);
+  console.log(`Key ${ki + 1}/${keys.length}${ki > 0 ? ' (akun cadangan)' : ''}`);
   console.log(`ElevenLabs Quota (${quota.tier}): ${quota.used}/${quota.limit} used (${quota.remaining} remaining)`);
 
   let ok = 0;
@@ -172,9 +184,15 @@ async function main() {
       ok++;
       console.log(`OK (${(buf.length / 1024).toFixed(1)} KB)`);
     } catch (err) {
+      const quotaErr = String(err.message).includes('401') || String(err.message).includes('402') || String(err.message).includes('quota_exceeded');
+      if (quotaErr && ki + 1 < keys.length) {
+        ki++; apiKey = keys[ki];
+        console.log(`quota habis -> pindah ke akun cadangan (key ${ki + 1}), ulangi ${clip.id}`);
+        i--; continue;
+      }
       failed++;
       console.log(`FAIL: ${err.message}`);
-      if (String(err.message).includes('401') || String(err.message).includes('402') || String(err.message).includes('quota_exceeded')) {
+      if (quotaErr) {
         console.error('Stopping early due to auth/quota error.');
         break;
       }

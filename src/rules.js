@@ -189,7 +189,7 @@ export class ChapterRules {
       if (!Y.leaving && this.onScreen(Y.x, 1.2, Y.z, 0.85) && g.world.los(p.pos.x, p.pos.z, Y.x, Y.z)) Y.seen += dt;
       if (!Y.leaving && (Y.seen > 0.9 || d < 5.5 || Y.life <= 0)) {
         Y.leaving = 2.2;
-        if (Y.seen > 0.2) { this.say(MAYA.seen[this.id], 6.5); g.stats.mayaSeen = (g.stats.mayaSeen || 0) + 1; }
+        if (Y.seen > 0.2) { if (!(this.id >= 3 && g.voice && g.voice.play('maya_seen_' + this.id, { delay: 0.2 }))) this.say(MAYA.seen[this.id], 6.5); g.stats.mayaSeen = (g.stats.mayaSeen || 0) + 1; }
         Y.obj.rotation.y += Math.PI;   // turns her back to you
       }
       if (Y.leaving) {
@@ -235,7 +235,7 @@ export class ChapterRules {
     g.chasers.delete(entity); if (g.onChaseEnd) g.onChaseEnd(entity);
     g.audio.impact(); g.audio.scream(entity.pos); g.input.rumble(300, 0.9);
     if (!g.clear) { g.glitch = Math.max(g.glitch || 0, 0.6); g.schedule(0.4, () => { g.glitch = 0; }); }
-    this.say(MAYA.rescue[this.id - 3], 4.5);
+    if (!(g.voice && g.voice.play('maya_rescue_' + (this.id - 2)))) this.say(MAYA.rescue[this.id - 3], 4.5);
     g.stats.mayaSaves = (g.stats.mayaSaves || 0) + 1;
     if (obj) g.schedule(2.4, () => { obj.parent && obj.parent.remove(obj); });
     return true;
