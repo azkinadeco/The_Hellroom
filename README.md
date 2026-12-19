@@ -307,7 +307,8 @@ src/level/builder.js          mesh dinding/lantai, prop instanced, pintu, item
 src/level/*.js                mal, kolam, arsitektur, tempat sembunyi, variasi prop
 src/render/                   baked lighting, shader VHS, dressing, decal cerita
 src/ai/                       otak penghuni + pathfinding
-src/rules.js, ghost.js        aturan tiap bab, Maya, Sekar (hantu siswi pembawa lilin yang menunjukkan lokasi)
+src/rules.js, ghost.js        aturan tiap bab, Maya, Viola (hantu siswi pembawa lilin yang menunjukkan lokasi
+                              dan, di kunjungan terakhir tiap bab, menceritakan kisahnya sendiri)
 src/freya.js                  Bu Freya, guru kesenian 3-C yang masih hidup: bercerita + memberi bantuan sekali per bab
 src/tasks.js                  tugas khusus tiap bab (absen, rekaman, lilin, pengumuman, katup, foto kelas): wajib sebelum pintu darurat
 src/player.js, world.js       gerak, kolisi
@@ -316,9 +317,17 @@ blender/                      pipeline aset Blender
 assets/                       hasil ekspor Blender
 ```
 
+## Alur cerita (v2.20)
+
+- Kartu bab II–VI dibuka dengan **"Sebelumnya…"** (ringkasan bab sebelumnya) dan satu baris **TUJUAN**
+  (jumlah sekring, kunci, tugas bab, lalu pintu darurat).
+- **Jurnal Laura** di Arsip: satu entri per bab yang sudah diselesaikan, berisi apa yang Laura ketahui sejauh ini.
+- **Viola** (dulu Sekar) punya kisah sendiri: ia yang pertama hilang, dan Jojo ikut ke sini karena mencarinya.
+  Kisahnya dituntaskan di ketiga akhir cerita.
+
 ## Kredit aset pihak ketiga
 
-- **Sekar** (`assets/models/ghost_sekar.glb`): berdasarkan model "Chill girl" oleh **onurdk1**
+- **Viola** (`assets/models/ghost_viola.glb`): berdasarkan model "Chill girl" oleh **onurdk1**
   ([Sketchfab](https://sketchfab.com/3d-models/chill-girl-c7110840ed40400d978af7e0283d61f2)), lisensi
   [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Diubah: diperkecil ke ~44 ribu segitiga, gelas jadi lilin,
   kaki diluruskan (kaki kanan dicerminkan dari kaki kiri), sol sepatu dibangun ulang, warna asli di-bake ulang dari

@@ -33,7 +33,7 @@ export class ModelViewer {
     this.scene.add(new THREE.HemisphereLight(0xd8dccf, 0x1a1512, 0.9));
     const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(2, 4, 3); this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x8fa6ff, 1.2); rim.position.set(-3, 2, -3); this.scene.add(rim);
-    // soft fill from the camera, used for characters whose face would sit in shadow (Sekar)
+    // soft fill from the camera, used for characters whose face would sit in shadow (Viola)
     this.fill = new THREE.DirectionalLight(0xfff4ea, 0); this.scene.add(this.fill);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 40), new THREE.MeshStandardMaterial({ color: 0x2a2b28, roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2; this.scene.add(floor);
@@ -42,7 +42,7 @@ export class ModelViewer {
   show(kind) {
     this._init();
     if (this.obj) this.scene.remove(this.obj);
-    // residents are entity_<kind>; other characters (Sekar) pass their model key
+    // residents are entity_<kind>; other characters (Viola) pass their model key
     const key = this.assets.models['entity_' + kind] ? 'entity_' + kind : kind;
     const src = this.assets.models[key];
     let skinned = false;

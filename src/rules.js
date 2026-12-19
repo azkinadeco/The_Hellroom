@@ -7,14 +7,14 @@
 //   BAB V   Peluit     the coach's whistle: anyone still in the water when it ends is found
 //   II-VI   Maya       the escaped Proyek Absen subject is glimpsed once per chapter; in III-V she tears a resident off you once
 //   I-VI    Bu Freya   v2.19: the 3-C art teacher, alive, tells the story once per chapter and gives you something (src/freya.js)
-//   I-VI    Sekar      v2.17: the ghost student with the candle shows the way a few times per chapter (src/ghost.js)
+//   I-VI    Viola      v2.17: the ghost student with the candle shows the way a few times per chapter (src/ghost.js)
 //   all     Bel Terakhir  once the power is back, every few seconds the residents learn where you are, until you hide or get out
 // Everything is telegraphed first (caption + sound), then judged; passing a test calms the resident down.
 import * as THREE from 'three';
 import { cloneWithBake } from './level/builder.js';
 import { randomReachableCell } from './ai/path.js';
 import { MAYA } from './story.js';
-import { SekarGhost } from './ghost.js';
+import { ViolaGhost } from './ghost.js';
 import { FreyaNPC } from './freya.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TMP = new THREE.Vector3();
@@ -33,7 +33,7 @@ export class ChapterRules {
     this.maya = null;
     this.mayaAt = this.id >= 2 ? rnd(55, 95) : Infinity;   // when she shows herself
     this.mayaSaved = false;
-    this.sekar = new SekarGhost(this);
+    this.viola = new ViolaGhost(this);
     this.freya = new FreyaNPC(this);
   }
 
@@ -55,7 +55,7 @@ export class ChapterRules {
     if (this.id === 1) this.updateListen();
     if (this.id === 3) this.updateBlink(dt);
     this.updateMaya(dt);
-    this.sekar.update(dt);
+    this.viola.update(dt);
     this.freya.update(dt);
     if (this.ev) { this.runEvent(dt); return; }
     if (g.powered) return;                       // after the power: only the last bell
@@ -91,7 +91,7 @@ export class ChapterRules {
     this.ev = { kind: 'absen', t: 0, call: 5.5, end: 11, loud: 0 };
     const e = g.entities[0];
     if (e) g.audio.scream({ x: e.pos.x, y: 2.5, z: e.pos.z });
-    this.say('🕷 Dari langit-langit, Bu Ratna mulai mengabsen: "…Anton. Rina. Sekar…"', 5);
+    this.say('🕷 Dari langit-langit, Bu Ratna mulai mengabsen: "…Anton. Rina. Viola…"', 5);
     g.hint('absen', 'Saat Bu Ratna memanggil namamu, JANGAN bersuara: berhenti atau jongkok. Kalau kamu bersuara, ia tahu kamu di mana.', 6);
   }
   // ---------------------------------------------------------------- BAB IV
@@ -249,5 +249,5 @@ export class ChapterRules {
     return true;
   }
 
-  dispose() { this.sekar.dispose(); this.freya.dispose(); document.body.classList.remove('rec-stutter'); this.blinkT = 0; if (this.maya) { this.maya.obj.parent && this.maya.obj.parent.remove(this.maya.obj); this.maya = null; } }
+  dispose() { this.viola.dispose(); this.freya.dispose(); document.body.classList.remove('rec-stutter'); this.blinkT = 0; if (this.maya) { this.maya.obj.parent && this.maya.obj.parent.remove(this.maya.obj); this.maya = null; } }
 }

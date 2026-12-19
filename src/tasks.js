@@ -30,14 +30,14 @@ export const TASKS = {
     done: 'Kaset terakhir berhenti berputar. Di blok sel, semua pintu terdengar terbuka sekali. Pintu darurat tidak lagi terkunci.',
   },
   3: {
-    name: 'Lilin untuk Sekar', icon: '🕯', verb: 'Nyalakan lilin', doing: 'Menyalakan lilin', count: 3, hold: 2.6, noise: 0.35, every: 0.7, model: 'candle',
-    intro: 'Sekar bilang lilinnya hampir habis. Ada tiga lilin padam di bangsal ini. Nyalakan semuanya.',
+    name: 'Lilin untuk Viola', icon: '🕯', verb: 'Nyalakan lilin', doing: 'Menyalakan lilin', count: 3, hold: 2.6, noise: 0.35, every: 0.7, model: 'candle',
+    intro: 'Viola bilang lilinnya hampir habis. Ada tiga lilin padam di bangsal ini. Nyalakan semuanya.',
     lines: [
-      'Lilin pertama menyala. Di dinding sebelahnya tergores: SEKAR 27. Hurufnya kecil, rapi.',
+      'Lilin pertama menyala. Di dinding sebelahnya tergores: VIOLA 27. Hurufnya kecil, rapi.',
       'Lilin kedua. Bau kapur barus. Kamu ingat bau seragam Jojo waktu pulang sekolah.',
       'Lilin ketiga. Sesaat bayanganmu berdua di dinding, padahal kamu sendirian.',
     ],
-    done: 'Tiga lilin menyala. Dari ujung lorong, suara Sekar: "Makasih, Kak." Pintu darurat terbuka.',
+    done: 'Tiga lilin menyala. Dari ujung lorong, suara Viola: "Makasih, Kak." Pintu darurat terbuka.',
   },
   4: {
     name: 'Pengumuman', icon: '📢', verb: 'Bicara di pengeras suara', doing: 'Mengumumkan', count: 1, hold: 6, noise: 1.4, every: 0.8, model: 'intercom', alarm: true,
@@ -52,7 +52,7 @@ export const TASKS = {
     intro: 'Pintu darurat terendam. Kuras kolamnya: dua katup besi, berderit keras setiap putaran.',
     lines: [
       'Katup pertama berputar. Air mulai turun. Di dasar kolam, peluit pelatih tersangkut di saringan.',
-      'Katup kedua. Air surut sampai lantai. Di keramik dasar kolam tertulis dengan spidol: JOJO 9, RINA 22, SEKAR 27.',
+      'Katup kedua. Air surut sampai lantai. Di keramik dasar kolam tertulis dengan spidol: JOJO 9, RINA 22, VIOLA 27.',
     ],
     done: 'Kolam kering. Jalan ke pintu darurat terbuka.',
   },
@@ -62,7 +62,7 @@ export const TASKS = {
     lines: [
       'Potongan 1: barisan belakang. Rina, tertawa, menutupi mulut.',
       'Potongan 2: Bu Ratna di pinggir, satu-satunya yang menatap kamera.',
-      'Potongan 3: Sekar memegang papan nama kelas. Lilin belum ada di tangannya.',
+      'Potongan 3: Viola memegang papan nama kelas. Lilin belum ada di tangannya.',
       'Potongan 4: Jojo, bangku nomor dua dari jendela, menoleh ke samping. Ke arah kamera yang kamu pegang sekarang.',
     ],
     done: 'Fotonya utuh lagi. Tiga puluh satu anak. Pintu darurat terbuka ke kelas 3-C.',
@@ -229,7 +229,7 @@ export class ChapterTask {
     this.active = null;
   }
 
-  // the next station for the objective guide / Sekar
+  // the next station for the objective guide / Viola
   next() {
     if (this.complete) return null;
     const g = this.g, p = g.player;

@@ -45,7 +45,7 @@ export const ENDING = 'Pintu darurat terbuka ke Kelas 3-C. Lagi.';
 // Together they are what lets Laura bring him home (see FINALE).
 export const TAPES = {
   1: { title: 'KASET #1 — "Kelas Tambahan"', body: '[Rekaman goyang. Suara anak laki-laki, enam belas tahun, berbisik. Ini suara Jojo.]\\n\\n"Tes. Tes. Ini kamera Kak Laura, jangan bilang-bilang. Malam ini kelas tambahan, katanya cuma sampai jam sembilan.\\n\\nSekarang jam sembilan lewat… jamnya nggak gerak. Belnya bunyi terus. Bu Ratna bilang jangan keluar kelas. Anton keluar."\\n\\n[Di lorong, sesuatu yang putih merangkak melewati pintu. Jojo menahan napas. Rekaman terputus.]' },
-  2: { title: 'KASET #2 — "Absen"', body: '[Kamera menyorot ke atas. Langit-langit penuh jaring putih.]\\n\\nJojo: "Bu Ratna… itu Bu Ratna. Dia masih ngabsen kami. Satu-satu. Dari atas."\\n\\n[Suara perempuan, terbalik, sangat jauh: "Anton. Rina. Sekar. Jojo…"]\\n\\nJojo: "Jangan jawab. Kalau dijawab, dia tahu kamu di mana."\\n\\n[Jeritan. Rekaman terputus.]' },
+  2: { title: 'KASET #2 — "Absen"', body: '[Kamera menyorot ke atas. Langit-langit penuh jaring putih.]\\n\\nJojo: "Bu Ratna… itu Bu Ratna. Dia masih ngabsen kami. Satu-satu. Dari atas."\\n\\n[Suara perempuan, terbalik, sangat jauh: "Anton. Rina. Viola. Jojo…"]\\n\\nJojo: "Jangan jawab. Kalau dijawab, dia tahu kamu di mana."\\n\\n[Jeritan. Rekaman terputus.]' },
   3: { title: 'KASET #3 — "Yang Lupa"', body: '[Bangsal rumah sakit. Ranjang-ranjang kosong. Jojo duduk di lantai, kamera di pangkuan.]\\n\\n"Rina tadi nanya namaku. Dia lupa. Teman sebangku sendiri.\\n\\nTerus mulutnya mulai… melebar. Kayak yang lupa itu bukan cuma kepalanya.\\n\\nKalau aku lupa siapa aku, aku jadi kayak mereka ya?"\\n\\n[Diam lama. Lalu, pelan:] "Namaku Jojo Pratama. Kakakku Laura. Rumahku Jalan Kenari 12."' },
   4: { title: 'KASET #4 — "Yang Mati Lampu"', body: '[Lorong mal, toko-toko kosong. Suara Jojo serak.]\\n\\n"Pak Harjo yang matiin lampu. Penjaga sekolah. Dia bilang, kalau gelap, yang di luar nggak bisa lihat kita.\\n\\nTapi di gelap dia jadi banyak mata.\\n\\nAku udah nggak ingat muka Ibu. Aku cuma ingat suaranya. Kak Laura… suara Kakak masih ingat."\\n\\n[Bisikan sangat dekat mikrofon. Rekaman terputus.]' },
   5: { title: 'KASET #5 — "Bergabung"', body: '[Kolam putih yang sangat terang. Air tenang.]\\n\\nJojo, hampir tidak terdengar: "Tim renang nggak tenggelam. Mereka saling pegang tangan biar nggak ada yang hilang sendirian. Terus jadi satu.\\n\\nMataku sakit kalau lihat lampu. Telingaku makin tajam. Aku bisa dengar langkah dari ujung gedung.\\n\\nKalau Kakak nemu kaset ini… jangan lari dari yang merangkak. Dengerin dia dulu."\\n\\n[Jeritan banyak mulut. Rekaman terputus.]' },
@@ -154,6 +154,7 @@ export const FINALE = {
       'Kamu berjalan melewati bangku nomor sembilan tanpa menoleh. Ia tidak mengangkat kepala.',
       'Cahaya di balik pintu hangat. Bel berhenti. Untuk pertama kalinya, tidak ada yang mengikutimu.',
       'Di ambang pintu, Maya bersandar pada lengannya yang hitam. "Setidaknya satu dari kita keluar," katanya. Ia tidak ikut.',
+      'Di ujung lorong, lilin Viola mengecil. Tidak ada yang memanggil namanya. Nyalanya padam sendiri.',
       'Pagi itu gedung lama dibongkar. Kamu berdiri di antara penonton dan tidak tahu kenapa kamu menangis.',
       'Di kamarmu ada satu bangku kosong di meja makan yang tidak pernah kamu pakai. Kamu tidak ingat sejak kapan.',
       'Di gudang sekolah, sebuah handycam kembali ke meja guru. Kasetnya sudah diputar ulang ke awal.',
@@ -163,6 +164,7 @@ export const FINALE = {
       'Ia mengangkat kepala. Wajahnya hanya satu sobekan. Ia memiringkan kepala ke arah suaramu, mendengarkan, lama sekali.',
       'Ia tidak ingat. Kasetnya tidak cukup. Buktinya tidak cukup. Tapi kamu ingat, dan itu sudah lebih dari yang dimiliki siapa pun di ruangan ini.',
       'Dari lorong, Maya melihat kalian lama. Lalu ia menutup pintunya pelan-pelan, supaya tidak ada lagi yang masuk.',
+      'Viola meletakkan lilinnya di meja kalian, di antara kamu dan Jojo. "Biar Kakak nggak gelap," bisiknya.',
       'Kamu duduk di bangku kosong di sebelahnya. Kamu meletakkan handycam di meja, masih merekam, supaya ada yang tetap mengingat kalian berdua.',
       'Di papan tulis, kapur bergerak sendiri. HADIR 32 · PULANG 0.',
     ] },
@@ -171,6 +173,7 @@ export const FINALE = {
       'Kamu memutar keenam kasetnya, satu per satu. Suaranya sendiri memenuhi kelas: namanya, nama kakaknya, alamat rumah mereka.',
       'Sobekan di wajahnya merapat. Di bawahnya ada mata, merah karena menangis. "Kak… suara Kakak."',
       'Ia menggenggam tanganmu. Di sepanjang lorong, patung-patung tanpa wajah menoleh ke arah pintu, lalu satu per satu mulai berjalan pulang.',
+      'Jojo berhenti di bangku nomor dua dari jendela. "Viola." Gadis dengan lilin itu menoleh. Kamu mendengarnya menjawab, pelan sekali: "Hadir." Lalu ia meniup lilinnya.',
       'Maya menunggu di ujung lorong. Saat cahaya pagi menyentuh lengannya, cakarnya rontok satu per satu seperti kapur. "Rekam aku juga," katanya. Kamu merekamnya.',
       'Pagi. Halaman sekolah. Bel masuk berbunyi sekali, lalu berhenti. Di papan tulis yang kalian tinggalkan: HADIR 31 · PULANG 31.',
     ] },
@@ -180,7 +183,7 @@ export const FINALE = {
     pale: 'Jojo Pratama · 3-C, absen 9', spider: 'Bu Ratna · wali kelas 3-C', gaper: 'Rina Wulandari · 3-C, absen 22',
     shade: 'Pak Harjo · penjaga sekolah', centipede: 'Tim renang 3-C', echo: 'Teman sekelas 3-C',
     maya: 'Maya Anjani · subjek 7, Proyek Absen',
-    sekar: 'Sekar · 3-C, absen 27, yang membawa lilin',
+    viola: 'Viola · 3-C, absen 27, yang pertama hilang dan membawa lilin',
     freya: 'Bu Freya · guru kesenian 3-C, yang memegang kamera',
   },
 };
@@ -225,26 +228,55 @@ export const MAYA = {
   ],
 };
 
-// v2.17 Sekar (src/ghost.js): the 3-C girl whose name Bu Ratna still calls. A ghost, but solid:
+// v2.17 Viola (src/ghost.js): the 3-C girl whose name Bu Ratna still calls. A ghost, but solid:
 // she holds a candle, appears a few times per chapter and tells you where the next thing is.
-export const SEKAR = {
-  name: 'Sekar',
-  gallery: 'Sekar, kelas 3-C. Namanya masih dipanggil Bu Ratna setiap absen, tapi ia tidak pernah menjawab. Ia tidak memburu siapa pun. Beberapa kali di setiap bab ia muncul membawa lilin, menoleh ke arah yang harus kamu tuju, dan membisikkan di mana barang berikutnya: lantai dan ruangannya. Ikuti arah tatapannya. Ia tidak pernah datang saat kamu dikejar.',
+export const VIOLA = {
+  name: 'Viola',
+  gallery: 'Viola, kelas 3-C. Namanya masih dipanggil Bu Ratna setiap absen, tapi ia tidak pernah menjawab. Ia tidak memburu siapa pun. Beberapa kali di setiap bab ia muncul membawa lilin, menoleh ke arah yang harus kamu tuju, dan membisikkan di mana barang berikutnya: lantai dan ruangannya. Ikuti arah tatapannya. Ia tidak pernah datang saat kamu dikejar.',
   meet: {
-    1: 'SEKAR: "Kamu kakaknya Jojo, kan? Dia sering cerita soal kamu."',
-    2: 'SEKAR: "Bu Ratna masih manggil namaku tiap pagi. Aku nggak pernah jawab."',
-    3: 'SEKAR: "Jangan lihat aku lama-lama. Mereka ikut lihat."',
-    4: 'SEKAR: "Lilinku tinggal sedikit. Kalau padam, aku nggak bisa nunjukin jalan lagi."',
-    5: 'SEKAR: "Aku duduk di sebelah Jojo dulu. Bangku nomor dua dari jendela."',
-    6: 'SEKAR: "Ini yang terakhir. Habis ini kamu jalan sendiri ke 3-C."',
+    1: 'VIOLA: "Kamu kakaknya Jojo, kan? Dia sering cerita soal kamu."',
+    2: 'VIOLA: "Bu Ratna masih manggil namaku tiap pagi. Aku nggak pernah jawab."',
+    3: 'VIOLA: "Jangan lihat aku lama-lama. Mereka ikut lihat."',
+    4: 'VIOLA: "Lilinku tinggal sedikit. Kalau padam, aku nggak bisa nunjukin jalan lagi."',
+    5: 'VIOLA: "Aku duduk di sebelah Jojo dulu. Bangku nomor dua dari jendela."',
+    6: 'VIOLA: "Ini yang terakhir. Habis ini kamu jalan sendiri ke 3-C."',
   },
   hint: {
-    fuse: ['SEKAR: "Sekringnya… di {place}."', 'SEKAR: "Yang kamu cari ada di {place}. Pelan-pelan."', 'SEKAR: "Satu lagi. {place}."'],
-    key: ['SEKAR: "Pintu yang terkunci itu… kuncinya di {place}."', 'SEKAR: "Kuncinya. {place}. Jangan lari."'],
-    fusebox: ['SEKAR: "Kotak panelnya di {place}. Pasang semuanya di sana."', 'SEKAR: "Panel. {place}. Lampunya harus nyala."'],
-    exit: ['SEKAR: "Pintu darurat. {place}. Cepat."', 'SEKAR: "Keluar lewat {place}. Jangan nengok."'],
-    task: ['SEKAR: "{task}… yang berikutnya di {place}."', 'SEKAR: "Jangan lupa {task}. Ada di {place}."'],
+    fuse: ['VIOLA: "Sekringnya… di {place}."', 'VIOLA: "Yang kamu cari ada di {place}. Pelan-pelan."', 'VIOLA: "Satu lagi. {place}."'],
+    key: ['VIOLA: "Pintu yang terkunci itu… kuncinya di {place}."', 'VIOLA: "Kuncinya. {place}. Jangan lari."'],
+    fusebox: ['VIOLA: "Kotak panelnya di {place}. Pasang semuanya di sana."', 'VIOLA: "Panel. {place}. Lampunya harus nyala."'],
+    exit: ['VIOLA: "Pintu darurat. {place}. Cepat."', 'VIOLA: "Keluar lewat {place}. Jangan nengok."'],
+    task: ['VIOLA: "{task}… yang berikutnya di {place}."', 'VIOLA: "Jangan lupa {task}. Ada di {place}."'],
   },
+  // v2.20 her own story, one piece per chapter, told on her last visit of the chapter
+  memory: {
+    1: 'VIOLA: "Malam itu listrik mati. Aku yang bawa lilin dari ruang OSIS. Semua ngikutin cahayaku… ke bus itu."',
+    2: 'VIOLA: "Aku nggak pernah jawab absen Bu Ratna. Kalau aku jawab, aku resmi \'hadir\' di sini. Selamanya."',
+    3: 'VIOLA: "Rina minta aku nyalain lilin tiap malam. Biar dia nggak sendirian di gelap. Aku nyalain terus, sampai lilinku habis duluan."',
+    4: 'VIOLA: "Pak Harjo pernah bilang lilinku bahaya. Dia benar. Cahaya kecil pun bikin mereka tahu kita di mana."',
+    5: 'VIOLA: "Aku yang pertama hilang, Kak. Jojo nyariin aku. Makanya dia ikut ke sini."',
+    6: 'VIOLA: "Kalau Jojo pulang… bilang aku nggak marah. Aku cuma pengin ada yang manggil namaku sekali lagi."',
+  },
+};
+
+// v2.20 Story so far: shown on the chapter card of BAB II-VI (BAB I has INTRO), so a player who
+// comes back after a day knows who Laura is looking for, what happened last, and why she goes on.
+export const RECAP = {
+  1: 'Laura mencari adiknya, Jojo Pratama, yang hilang bersama 30 teman sekelasnya di Kelas 3-C. Satu-satunya petunjuk: handycam sekolah yang menyimpan rekaman malam itu.',
+  2: 'Sebelumnya: di Sekolah Senyap, Laura menemukan lembar absen Jojo yang masih diisi HADIR, dengan tulisan tangan Jojo sendiri. Pintu daruratnya tidak menuju keluar. Pintu itu menuju blok sel.',
+  3: 'Sebelumnya: di Blok Isolasi, Bu Ratna mengabsen dari langit-langit. Rekaman Jojo menyebut anak-anak dipanggil dengan nomor, dan Jojo nomor sembilan. Di bawah blok sel ada papan PROYEK ABSEN, dengan nama Maya Anjani di urutan ketujuh.',
+  4: 'Sebelumnya: di Bangsal Hening, Rina yang lupa namanya sendiri hanya bergerak saat tidak dilihat. Laura menyalakan lilin untuk Viola, teman sekelas Jojo yang selalu menunjukkan jalan.',
+  5: 'Sebelumnya: di Plaza Abadi, Pak Harjo si penjaga sekolah menjadi bayangan yang membenci cahaya. Jojo mulai lupa wajah ibunya. Ia hanya ingat suara kakaknya.',
+  6: 'Sebelumnya: di Kolam Pualam, tim renang 3-C saling berpegangan sampai menjadi satu tubuh. Jojo bilang telinganya makin tajam. Bel itu memanggil dari dekat sekali. Dari kelasnya.',
+};
+// v2.20 Jurnal Laura (Arsip): unlocked when a chapter is cleared. What she knows now, in her words.
+export const JOURNAL = {
+  1: { title: 'Jurnal Laura — Hari 1', body: 'Jojo hilang tanggal 1 Maret. Sekolah bilang ia "pindah". Tapi di lembar absennya ia masih HADIR sampai hari ini, dan HADIR itu tulisannya sendiri.\n\nYang merangkak di lorong itu tidak punya mata. Ia mendengar. Aku belajar berjalan pelan.\n\nBu Freya masih hidup. Ia yang dulu memegang kamera ini.\n\nJojo, aku datang.' },
+  2: { title: 'Jurnal Laura — Proyek Absen', body: 'Sekarang aku tahu namanya: PROYEK ABSEN. Anak-anak yang dianggap "tidak hadir" dipindahkan ke tempat ini supaya angka kehadiran sekolah selalu sempurna.\n\nBu Ratna ikut menandatanganinya. Sekarang ia tergantung di bawah sesuatu berkaki empat dan tidak bisa berhenti mengabsen.\n\nJangan jawab kalau namamu dipanggil.' },
+  3: { title: 'Jurnal Laura — Yang Lupa', body: 'Rina, teman sebangku Jojo, lupa namanya sendiri. Setelah lupa, tubuhnya ikut berubah.\n\nItu aturannya: yang lupa siapa dirinya menjadi penghuni.\n\nJojo menyebut namanya, nama kakaknya, dan alamat rumah di kaset. Ia sedang berusaha tidak lupa. Aku harus sampai sebelum ia kalah.\n\nViola menunjukkan jalan dengan lilinnya. Ia ada di daftar absen yang sama.' },
+  4: { title: 'Jurnal Laura — Pak Harjo', body: 'Pak Harjo membukakan gerbang untuk mobil-mobil yang menjemput anak-anak. Ia tidak tahu mobil itu ke mana. Waktu tahu, sudah terlambat.\n\nSekarang ia adalah gelap itu sendiri.\n\nJojo sudah lupa wajah Ibu. Ia masih ingat suaraku. Jadi aku terus bicara ke kamera, supaya ada suaraku di setiap kaset.' },
+  5: { title: 'Jurnal Laura — Bergabung', body: 'Tim renang tidak tenggelam. Mereka berpegangan supaya tidak ada yang hilang sendirian, lalu menjadi satu.\n\nViola yang pertama hilang. Jojo mencarinya, dan karena itu ia ikut ke sini.\n\nJojo bilang: jangan lari dari yang merangkak. Dengarkan dia dulu.\n\nYang merangkak di BAB I tidak punya mata, dan ia selalu mendengarkan langkah. Aku tidak mau memikirkannya.' },
+  6: { title: 'Jurnal Laura — Bangku Nomor Sembilan', body: 'Patung-patung itu teman sekelas Jojo. Bu Freya menghitung mereka naik bus: tiga puluh satu. Tidak ada yang menghitung yang pulang.\n\nKelas 3-C ada di balik pintu terakhir.\n\nKalau ia tidak mengenaliku, aku punya kasetnya: suaranya sendiri, menyebut namanya. Dan aku punya rekaman setiap penghuni, bukti bahwa mereka dulu manusia.\n\nAku akan memanggil namanya. Yang keras.' },
 };
 
 // v2.19 Bu Freya (src/freya.js): the 3-C art teacher, alive and hiding. Once per chapter she tells
@@ -283,7 +315,7 @@ export const FREYA = {
     3: { gift: 'wedge', lines: [
       '"Rina takut gelap sejak kecil. Di bangsal ini lampunya tidak pernah dimatikan, supaya mereka tidak bisa tidur dan tidak bisa kabur."',
       '"Sekarang dia cuma bergerak waktu tidak ada yang melihat. Kameramu kadang berkedip. Di detik itu dia bebas."',
-      '"Sekar ikut menolongmu, ya? Anak itu dari dulu selalu bawa lilin waktu mati lampu. Dia yang paling berani di kelas."',
+      '"Viola ikut menolongmu, ya? Anak itu dari dulu selalu bawa lilin waktu mati lampu. Dia yang paling berani di kelas."',
     ] },
     4: { gift: 'battery', lines: [
       '"Pak Harjo penjaga sekolah. Tiap malam dia yang menyalakan semua lampu, dan dia yang membukakan gerbang waktu mobil-mobil itu datang menjemput anak-anak."',

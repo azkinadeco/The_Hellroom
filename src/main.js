@@ -8,7 +8,8 @@ import { LEVELS, DIFFICULTY, endlessDef, DEV_ROOMS, RESIDENTS, ENDLESS_MODS, VER
 import { ENTITY_INFO } from './ai/creatures.js';
 import { ModelViewer } from './viewer.js';
 import { BADGES, awardBadges, gradeRun, parOf } from './badges.js';
-import { INTRO, ENDING, NOTES, TAPES, FILMS, FILM_NEED, TIPS, TRUE_FILMS, FINALE, BRIDGE, SEKAR, FREYA } from './story.js';
+import { INTRO, ENDING, NOTES, TAPES, FILMS, FILM_NEED, TIPS, TRUE_FILMS, FINALE, BRIDGE, VIOLA, FREYA, RECAP, JOURNAL } from './story.js';
+import { TASKS } from './tasks.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'hellroom.save.v2';
@@ -286,11 +287,20 @@ function startLevel(index, test = null) {
   $('intro-code').textContent = def.code;
   $('intro-name').textContent = def.name;
   $('intro-sub').textContent = def.subtitle;
-  $('intro-text').textContent = index === 0 && !test ? INTRO.join('\n\n') : tipLine();
+  const story = !test && !def.ng && RECAP[def.id];
+  $('intro-text').textContent = story ? [index === 0 ? INTRO.join('\n\n') : RECAP[def.id], goalLine(def), index === 0 ? '' : tipLine()].filter(Boolean).join('\n\n')
+    : index === 0 && !test ? INTRO.join('\n\n') : tipLine();
   show('intro');
   if (index === 0 && !test) { audio.init(); voice.play('intro_start', { cooldown: 15 }); }
 }
 
+// v2.20 what this chapter asks, in one line, so the loop is clear before the tape starts
+const goalLine = (def) => {
+  const T = TASKS[def.id], parts = [`${def.fuses} sekring untuk kotak panel`];
+  if (def.keys) parts.push(def.keys > 1 ? `${def.keys} kunci` : 'satu kunci');
+  if (T) parts.push(`${T.icon} ${T.name}`);
+  return 'TUJUAN: ' + parts.join(' · ') + ' · lalu pintu darurat.';
+};
 const tipLine = () => 'Tip: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
 const modText = (def) => (def.mods && def.mods.length ? def.mods.map((k) => `☠ ${ENDLESS_MODS[k].name} — ${ENDLESS_MODS[k].desc}`).join('\n') : '');
 // one seed per run: the whole descent is fixed the moment you start it, and a
@@ -481,6 +491,9 @@ function buildArchive() {
       b.onclick = () => { noteFromArchive = true; $('note-title').textContent = title; $('note-body').textContent = body; show('note'); };
       list.appendChild(b);
     };
+    // v2.20 Laura's journal for the chapter, once it has been cleared
+    const J = JOURNAL[l.id];
+    if (J) add('📓 ' + J.title, save.unlocked > LEVELS.indexOf(l) + 1 || save.endingSeen, J.title, J.body);
     (NOTES[l.id] || []).forEach((n, i) => add('📄 ' + n.title, found.has(l.id + ':' + i), n.title, n.body));
     const tp = TAPES[l.id];
     if (tp) add('📼 ' + tp.title, tapes.has(String(l.id)), tp.title, tp.body);
@@ -552,20 +565,20 @@ function buildRooms() {
   const showModel = (k) => {
     for (const b of pick.children) b.classList.toggle('on', b.dataset.k === k);
     // not met yet: a blank card with a question mark, no model, no name, no clues
-    const known = k === 'ghost_sekar' || k === 'npc_freya' || save.met.includes(k);
+    const known = k === 'ghost_viola' || k === 'npc_freya' || save.met.includes(k);
     $('viewer-canvas').classList.toggle('hidden', !known); $('viewer-unknown').classList.toggle('hidden', known);
     if (!known) { $('viewer-clips').innerHTML = ''; $('viewer-desc').textContent = 'Belum pernah ditemui. Temui penghuni ini di dalam permainan untuk membuka wujudnya.'; return; }
     const clips = viewer.show(k);
     const cl = $('viewer-clips'); cl.innerHTML = '';
     clips.forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { viewer.playClip(n); for (const x of cl.children) x.classList.toggle('on', x === b); }; cl.appendChild(b); });
-    $('viewer-desc').textContent = k === 'ghost_sekar' ? SEKAR.gallery : k === 'npc_freya' ? FREYA.gallery : (ENTITY_INFO[k].hint || ENTITY_INFO[k].death);
+    $('viewer-desc').textContent = k === 'ghost_viola' ? VIOLA.gallery : k === 'npc_freya' ? FREYA.gallery : (ENTITY_INFO[k].hint || ENTITY_INFO[k].death);
   };
   RESIDENTS.forEach((k) => {
     const b = document.createElement('button'); b.textContent = save.met.includes(k) ? ENTITY_INFO[k].name : '???'; b.dataset.k = k;
     b.onclick = () => showModel(k); pick.appendChild(b);
   });
-  // v2.17: Sekar is not a resident (she helps); always shown so her model can be checked
-  { const b = document.createElement('button'); b.textContent = '🕯 ' + SEKAR.name; b.dataset.k = 'ghost_sekar'; b.onclick = () => showModel('ghost_sekar'); pick.appendChild(b); }
+  // v2.17: Viola is not a resident (she helps); always shown so her model can be checked
+  { const b = document.createElement('button'); b.textContent = '🕯 ' + VIOLA.name; b.dataset.k = 'ghost_viola'; b.onclick = () => showModel('ghost_viola'); pick.appendChild(b); }
   { const b = document.createElement('button'); b.textContent = '📷 ' + FREYA.name; b.dataset.k = 'npc_freya'; b.onclick = () => showModel('npc_freya'); pick.appendChild(b); }
   showModel(RESIDENTS[0]);
   viewer.start();
@@ -612,10 +625,10 @@ function showEnding(t, gr = null, newB = [], ending = 'leave') {
   const met = new Set(save.met);
   const cast = LEVELS.map((l) => l.entities[0].type).filter((k, i, a) => a.indexOf(k) === i)
     .map((k) => `<div class="cast">${portrait(k, met.has(k))}<span>${met.has(k) ? ENTITY_INFO[k].name : '???'}</span>${save.trueEnding && FINALE.who[k] ? `<small>${FINALE.who[k]}</small>` : ''}</div>`).join('');
-  // v2.17: Sekar, who showed the way (not a resident, so not in LEVELS)
-  const sekarCast = `<div class="cast">${portrait('sekar', true)}<span>${SEKAR.name}</span>${save.trueEnding ? `<small>${FINALE.who.sekar}</small>` : ''}</div>`;
+  // v2.17: Viola, who showed the way (not a resident, so not in LEVELS)
+  const violaCast = `<div class="cast">${portrait('viola', true)}<span>${VIOLA.name}</span>${save.trueEnding ? `<small>${FINALE.who.viola}</small>` : ''}</div>`;
   const freyaCast = `<div class="cast">${portrait('freya', true)}<span>${FREYA.name}</span>${save.trueEnding ? `<small>${FINALE.who.freya}</small>` : ''}</div>`;
-  $('ending-cast').innerHTML = cast + sekarCast + freyaCast;
+  $('ending-cast').innerHTML = cast + violaCast + freyaCast;
   $('ending-stats').textContent = (gr ? `Peringkat ${gr.rank}  ·  ` : '') + (newB.length ? newB.map((b) => `${b.icon} ${b.name}`).join('  ·  ') + '  ·  ' : '') + `Waktu rekaman terakhir ${fmt(t)}  ·  Kaset rahasia ${save.tapes.length}/${LEVELS.length}  ·  Penghuni ditemui ${save.met.length}`;
   $('ending-credits').style.animationDelay = '3.6s';
   show('ending');

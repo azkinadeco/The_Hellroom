@@ -1,4 +1,4 @@
-// v2.17 Sekar: the ghost student with the candle (assets/models/ghost_sekar.glb, blender/build_sekar.py).
+// v2.17 Viola: the ghost student with the candle (assets/models/ghost_viola.glb, blender/build_sekar.py).
 // A few times in every story chapter she stands somewhere you can see her, waits to be noticed, turns
 // toward where you need to go and tells you (floor + room of the next fuse / key / panel / exit),
 // walks a few steps that way and is gone in a glitch of the tape. She is solid (never see-through),
@@ -8,13 +8,13 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { bakeMaterial } from './render/bake.js';
 import { findPath, randomReachableCell } from './ai/path.js';
 import { CELL } from './config.js';
-import { SEKAR } from './story.js';
+import { VIOLA } from './story.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TMP = new THREE.Vector3();
 const WALK = 0.85;   // m/s
 
-export class SekarGhost {
+export class ViolaGhost {
   constructor(rules) {
     this.r = rules;
     this.g = rules.g;
@@ -26,14 +26,14 @@ export class SekarGhost {
     this.next = rnd(28, 45);     // first appearance
     this.t = 0;
     this.metOnce = false;
-    this.ok = !!(this.id && this.g.assets.models.ghost_sekar && (this.g.assets.animations.ghost_sekar || []).length);
+    this.ok = !!(this.id && this.g.assets.models.ghost_viola && (this.g.assets.animations.ghost_viola || []).length);
   }
 
   // one skinned instance per chapter, in the level's baked-light material
   build() {
     if (this.root) return this.root;
     const g = this.g;
-    const root = skClone(g.assets.models.ghost_sekar);
+    const root = skClone(g.assets.models.ghost_viola);
     const mats = new Map();
     root.traverse((o) => {
       if (!o.isMesh) return;
@@ -51,7 +51,7 @@ export class SekarGhost {
     this.mats = [...mats.values()];
     this.mixer = new THREE.AnimationMixer(root);
     this.actions = {};
-    for (const c of g.assets.animations.ghost_sekar) this.actions[c.name] = this.mixer.clipAction(c);
+    for (const c of g.assets.animations.ghost_viola) this.actions[c.name] = this.mixer.clipAction(c);
     this.root = root;
     return root;
   }
@@ -108,7 +108,7 @@ export class SekarGhost {
   }
 
   hintText(o) {
-    const lines = SEKAR.hint[o.type] || SEKAR.hint.fuse;
+    const lines = VIOLA.hint[o.type] || VIOLA.hint.fuse;
     return lines[this.shown % lines.length].replace('{place}', this.place(o)).replace('{task}', o.task || '');
   }
 
@@ -192,7 +192,7 @@ export class SekarGhost {
     const o = g.getNextObjective() || this.obj_;
     this.state = 'point'; this.pt = 2.6;
     this.shown++;
-    g.stats.sekarHints = (g.stats.sekarHints || 0) + 1;
+    g.stats.violaHints = (g.stats.violaHints || 0) + 1;
     // turn toward the way she will go (the next waypoint: stairs, lift or the target itself)
     const nx = o ? o.navX : this.x, nz = o ? o.navZ : this.z;
     const [sx, sz] = g.map.cellOf(this.x, this.z), [tx, tz] = g.map.cellOf(nx, nz);
@@ -201,13 +201,16 @@ export class SekarGhost {
     const first = this.path[0] ? g.map.center(this.path[0][0], this.path[0][1]) : [nx, nz];
     this.obj.rotation.y = Math.atan2(first[0] - this.x, first[1] - this.z) + 0.35;   // body angled, the clip turns her head the rest
     this.play('Point', true, 0.25);
-    const intro = !this.metOnce && SEKAR.meet[this.id];
+    const intro = !this.metOnce && VIOLA.meet[this.id];
     this.metOnce = true;
     const say = (t, dur) => g.hud.caption(t, dur, 2);
     this.next = this.t + rnd(85, 140);       // the next visit, a while later
     if (o) this.last = this.hintText(o);
     if (intro) { say(intro, 5); if (o) g.schedule(4.2, () => say(this.hintText(o), 6)); }
     else if (o) say(this.hintText(o), 6);
+    // v2.20 on her last visit of the chapter she tells a piece of her own story
+    const mem = this.shown >= this.max && VIOLA.memory && VIOLA.memory[this.id];
+    if (mem) { this.pt = 3.4; g.schedule(intro ? 10.5 : 6.3, () => { if (g.player.alive && !g.chasers.size) { say(mem, 7); g.stats.violaMemory = this.id; } }); }
     g.audio.whisper({ x: this.x, y: 1.4, z: this.z }, 0.5);
   }
 

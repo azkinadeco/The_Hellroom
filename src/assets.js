@@ -37,8 +37,8 @@ export const MODEL_KEYS = [
   'boy_seated', 'boy_stand', 'item_handycam',
   // v2.15 Maya (blender/props16.py)
   'maya_half',
-  // v2.17 Sekar, the ghost student (blender/build_sekar.py, skinned + 5 clips)
-  'ghost_sekar',
+  // v2.17 Viola, the ghost student (blender/build_sekar.py, skinned + 5 clips)
+  'ghost_viola',
   // v2.19 Bu Freya, the 3-C art teacher (blender/build_freya.py, skinned + 5 clips)
   'npc_freya',
 ];
@@ -69,7 +69,7 @@ const FALLBACK = {
   morgue_drawer: [0.85, 2.05, 1.0, 0xb9bdbd],
   entity_spider: [1.8, 2.3, 1.8, 0x5a4a52], entity_clock: [0.9, 2.2, 0.7, 0x6b4a2e], entity_weaver: [1.2, 2.0, 1.2, 0x8a3a30],
   entity_echo: [1.6, 2.0, 1.2, 0x8a3a30], entity_squid: [1.6, 2.0, 1.6, 0x6a5a78],
-  boy_seated: [0.4, 0.9, 0.5, 0xcfcabd], boy_stand: [0.4, 1.6, 0.3, 0xcfcabd], item_handycam: [0.09, 0.11, 0.2, 0x232325], maya_half: [0.5, 1.58, 0.35, 0x3a2e33], ghost_sekar: [0.45, 1.62, 0.3, 0xb9bcc4], npc_freya: [0.45, 1.72, 0.3, 0x8a7a55],
+  boy_seated: [0.4, 0.9, 0.5, 0xcfcabd], boy_stand: [0.4, 1.6, 0.3, 0xcfcabd], item_handycam: [0.09, 0.11, 0.2, 0x232325], maya_half: [0.5, 1.58, 0.35, 0x3a2e33], ghost_viola: [0.45, 1.62, 0.3, 0xb9bcc4], npc_freya: [0.45, 1.72, 0.3, 0x8a7a55],
   entity_pale: [0.5, 1.0, 1.4, 0xcdc4bd], entity_gaper: [0.5, 1.7, 0.5, 0xb59287],
   // Batch 19 variety props: [w, h, d, colour, y]
   globe_stand: [0.4, 1.0, 0.4, 0x2c5f8a], upright_piano: [1.45, 1.25, 0.6, 0x151313], bag_pile: [0.8, 0.4, 0.6, 0x27324a],

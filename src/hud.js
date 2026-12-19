@@ -29,7 +29,7 @@ export class HUD {
     this.toastEl.classList.add('show');
     this.toastT = dur;
   }
-  // prio: a caption that must be read (Sekar's directions) is not overwritten by sound captions
+  // prio: a caption that must be read (Viola's directions) is not overwritten by sound captions
   caption(text, dur = 2.4, prio = 0) {
     if (this.capT > 0 && (this.capPrio || 0) > prio) return;
     this.capPrio = prio;
