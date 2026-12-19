@@ -2,6 +2,7 @@
 // procedural fallback so the game still runs if a file is missing.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HIDE } from './config.js';
 
 export const MODEL_KEYS = [
@@ -37,11 +38,13 @@ export const MODEL_KEYS = [
   'boy_seated', 'boy_stand', 'item_handycam',
   // v2.15 Maya (blender/props16.py)
   'maya_half',
-  // v2.17 Viola, the ghost student (blender/build_sekar.py, skinned + 5 clips)
-  'ghost_viola',
   // v2.19 Bu Freya, the 3-C art teacher (blender/build_freya.py, skinned + 5 clips)
   'npc_freya',
 ];
+// v2.20 loaded after the title is up, in the background (big): Viola is the original "Chill girl"
+// model untouched (blender/build_viola.py, ~1.5M triangles, meshopt-packed). Until it arrives she
+// simply does not appear, and the gallery waits for it.
+export const LATE_KEYS = ['ghost_viola'];
 export const TEXTURE_KEYS = ['floor_tile', 'floor_classroom', 'wall_hall', 'wall_classroom', 'ceiling_tile', 'stain_decal',
   'pool_floor', 'pool_wall', 'pool_ceiling', 'pool_water', 'mall_floor', 'mall_wall', 'mall_ceiling', 'bk_wallpaper', 'bk_carpet', 'bk_ceiling', 'paving', 'hosp_floor', 'hosp_wall', 'forest_ground', 'forest_wall', 'lift_wall', 'asphalt', 'house_wall', 'marble', 'gallery_wall', 'cell_wall'];
 
@@ -102,8 +105,19 @@ export class Assets {
     this.missing = [];
   }
 
+  makeLoader() { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l; }
+  // background models (LATE_KEYS): resolves when all are in; models[k] stays unset until then
+  loadLate() {
+    if (this.late) return this.late;
+    const loader = this.makeLoader();
+    this.late = Promise.all(LATE_KEYS.map((k) => loader.loadAsync(`assets/models/${k}.glb`)
+      .then((g) => { prepareModel(g.scene); this.models[k] = g.scene; this.animations[k] = g.animations || []; })
+      .catch((e) => { console.warn('[assets] late model failed:', k, e && e.message); this.missing.push(k); })));
+    return this.late;
+  }
+
   async load(onProgress) {
-    const loader = new GLTFLoader();
+    const loader = this.makeLoader();
     const texLoader = new THREE.TextureLoader();
     const total = MODEL_KEYS.length + TEXTURE_KEYS.length;
     let done = 0;

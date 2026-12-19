@@ -1,4 +1,4 @@
-import { Assets } from './assets.js';
+import { Assets, LATE_KEYS } from './assets.js';
 import { Audio } from './audio.js';
 import { VoiceManager } from './voice.js';
 import { Input, DEFAULT_BINDS, BIND_LABELS, keyLabel } from './input.js';
@@ -568,6 +568,12 @@ function buildRooms() {
     const known = k === 'ghost_viola' || k === 'npc_freya' || save.met.includes(k);
     $('viewer-canvas').classList.toggle('hidden', !known); $('viewer-unknown').classList.toggle('hidden', known);
     if (!known) { $('viewer-clips').innerHTML = ''; $('viewer-desc').textContent = 'Belum pernah ditemui. Temui penghuni ini di dalam permainan untuk membuka wujudnya.'; return; }
+    if (LATE_KEYS.includes(k) && !assets.models[k]) {
+      // a background model still on its way (Viola): say so and show it the moment it arrives
+      $('viewer-clips').innerHTML = ''; $('viewer-desc').textContent = 'Memuat model…';
+      assets.loadLate().then(() => { if (pick.querySelector('.on') && pick.querySelector('.on').dataset.k === k) showModel(k); });
+      return;
+    }
     const clips = viewer.show(k);
     const cl = $('viewer-clips'); cl.innerHTML = '';
     clips.forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { viewer.playClip(n); for (const x of cl.children) x.classList.toggle('on', x === b); }; cl.appendChild(b); });
@@ -899,6 +905,7 @@ function calibrate() {
 
 async function boot() {
   await assets.load((f) => { $('load-bar').style.width = (f * 100).toFixed(0) + '%'; });
+  assets.loadLate();
   applyCustom();
   voice.init();
   game = new Game({ canvas: $('game'), assets, audio, voice, input, hud, settings: save.settings, ui });

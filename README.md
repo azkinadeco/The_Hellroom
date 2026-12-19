@@ -327,12 +327,12 @@ assets/                       hasil ekspor Blender
 
 ## Kredit aset pihak ketiga
 
-- **Viola** (`assets/models/ghost_viola.glb`): berdasarkan model "Chill girl" oleh **onurdk1**
+- **Viola** (`assets/models/ghost_viola.glb`): model "Chill girl" oleh **onurdk1**
   ([Sketchfab](https://sketchfab.com/3d-models/chill-girl-c7110840ed40400d978af7e0283d61f2)), lisensi
-  [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Diubah: diperkecil ke ~44 ribu segitiga, gelas jadi lilin,
-  kaki diluruskan (kaki kanan dicerminkan dari kaki kiri), sol sepatu dibangun ulang, warna asli di-bake ulang dari
-  model penuh (muka tetap muka asli) dan hanya kulitnya dibuat putih pucat,
-  di-rig dan dianimasikan di Blender (`blender/build_sekar.py`). File sumber `chill_girl.glb` tidak ikut di repo.
+  [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Modelnya dipakai **utuh** (mesh, UV, tekstur, dan pose asli
+  tidak diubah). Yang ditambahkan: rig tubuh atas + 5 animasi dan lilin di gelasnya (`blender/build_viola.py`), lalu
+  dikompres untuk web tanpa simplifikasi (`scripts/pack_viola.sh`, meshopt). Dimuat di latar belakang setelah menu
+  muncul. File sumber `chill_girl.glb` tidak ikut di repo. (`blender/build_sekar.py` versi lama, tidak dipakai lagi.)
 - **Bu Freya** (`assets/models/npc_freya.glb`): tubuh dasar dari file karakter `Freya.blend` milik pengembang (tidak ikut di repo).
   Seragam guru (kemeja khaki, celana kain, sepatu) dibentuk dari tubuh itu di Blender, plus animasi Idle/Walk/Talk/Beckon/Scared
   (`blender/build_freya.py`).

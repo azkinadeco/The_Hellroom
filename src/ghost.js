@@ -1,4 +1,4 @@
-// v2.17 Viola: the ghost student with the candle (assets/models/ghost_viola.glb, blender/build_sekar.py).
+// v2.17 Viola: the ghost student with the candle (assets/models/ghost_viola.glb, blender/build_viola.py: the original model, untouched).
 // A few times in every story chapter she stands somewhere you can see her, waits to be noticed, turns
 // toward where you need to go and tells you (floor + room of the next fuse / key / panel / exit),
 // walks a few steps that way and is gone in a glitch of the tape. She is solid (never see-through),
@@ -26,7 +26,6 @@ export class ViolaGhost {
     this.next = rnd(28, 45);     // first appearance
     this.t = 0;
     this.metOnce = false;
-    this.ok = !!(this.id && this.g.assets.models.ghost_viola && (this.g.assets.animations.ghost_viola || []).length);
   }
 
   // one skinned instance per chapter, in the level's baked-light material
@@ -112,8 +111,24 @@ export class ViolaGhost {
     return lines[this.shown % lines.length].replace('{place}', this.place(o)).replace('{task}', o.task || '');
   }
 
+  // the model loads in the background after the title (assets.LATE_KEYS)
+  get ok() { return !!(this.id && this.g.assets.models.ghost_viola && (this.g.assets.animations.ghost_viola || []).length); }
+
+  // the model is big (the untouched original): upload it to the GPU once, out of sight, as the chapter
+  // starts, so her first appearance does not stall a frame
+  warm() {
+    const g = this.g;
+    if (this.warmed || !g.levelRoot) return;
+    if (this.warmObj) { this.warmObj.parent && this.warmObj.parent.remove(this.warmObj); this.warmObj = null; this.warmed = true; return; }
+    const root = this.build();
+    root.position.set(g.player.pos.x, -40, g.player.pos.z);
+    g.levelRoot.add(root); this.warmObj = root;
+    if (g.renderer && g.renderer.compile && g.camera) try { g.renderer.compile(g.scene || g.levelRoot, g.camera); } catch (e) { /* first render compiles it */ }
+  }
+
   update(dt) {
     if (!this.ok) return;
+    if (!this.warmed) { this.warm(); return; }
     const g = this.g, p = g.player;
     this.t += dt;
     if (this.mixer && this.obj) this.mixer.update(dt);
@@ -220,5 +235,5 @@ export class ViolaGhost {
     if (!this.path || !this.path.length) this.hide(true);
   }
 
-  dispose() { this.hide(false); this.root = null; }
+  dispose() { this.hide(false); if (this.warmObj && this.warmObj.parent) this.warmObj.parent.remove(this.warmObj); this.warmObj = null; this.root = null; }
 }
